@@ -1,6 +1,6 @@
 # YamahaMusicCastApp — Home Audio
 
-**A personal, local multiroom audio controller for Yamaha MusicCast.**
+**A configurable, local multiroom audio controller for Yamaha MusicCast.**
 
 Home Audio was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
 
@@ -24,7 +24,20 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - iPhone Home Screen icon inspired by classic silver Hi-Fi equipment.
 - Local, dependency-free Python backend with HTML, CSS and JavaScript; no application framework or cloud backend.
 
-## The installation
+## Configure it for your own home
+
+The application is not tied to the owner's equipment, room names, IP addresses, network brand or listening habits. The installation below is an example of a real-world setup, not a required configuration.
+
+Use Settings in the web interface to:
+
+- Discover your own supported MusicCast devices or add them by IP address.
+- Name rooms according to your preferences.
+- Create up to three listening presets with your own names, icons, rooms, sources, group leader, optional starting volumes and exclusive playback behaviour.
+- Optionally configure the RCA Vinyl shortcut, or hide it entirely if you do not use it.
+
+Settings are saved locally; no source-code changes are needed to configure a different household. Available sources and controls depend on each Yamaha model and its firmware. The models below have been tested on real hardware; other MusicCast models may expose different capabilities.
+
+## Example installation (the author's home)
 
 | Room | Yamaha model |
 | --- | --- |
@@ -34,7 +47,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 | De Grieze | YAS-306 |
 | De Zwarte | YAS-306 |
 
-The controller runs on a 24/7 Ubuntu server connected to the same Deco M9 Plus mesh network. The app is independent of the router brand; the three listening presets can be configured for any supported MusicCast installation.
+In this example, the controller runs on a 24/7 Ubuntu server connected to a Deco M9 Plus mesh network. Neither this server configuration nor the Deco system is required; the controller and MusicCast devices need to be reachable on the same trusted local network.
 
 ## Getting started
 
@@ -52,7 +65,7 @@ The repository owner did not write application code by hand. Instead, the owner 
 
 ## Scope
 
-This is a personal project, not a commercial product or an official Yamaha application. The user interface is Dutch; the documentation is English. No new audio hardware was required.
+This began as a personal project and is now a configurable controller for other MusicCast households. It is not a commercial product or an official Yamaha application. The user interface is Dutch; the documentation is English. No new audio hardware was required.
 
 Use only on a trusted local network. There is no user login or TLS, and the web app must not be exposed publicly.
 
