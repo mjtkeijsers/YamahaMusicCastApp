@@ -345,10 +345,37 @@ section:has(#sources) { display: none; }
     background:var(--green-d);
     border-color:#6eaa92;
 }
-.speaker-label {min-width:0;overflow-wrap:anywhere}
-.speaker-label b,.speaker-label small {display:block}
-.speaker-label b {font-size:13px;font-weight:600}
-.speaker-label small {font-size:11px;margin-top:3px}
+.speaker-cabinet {
+    width:24px;
+    height:36px;
+    flex-shrink:0;
+    border:1.5px solid currentColor;
+    border-radius:4px;
+    color:var(--muted);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:space-evenly;
+}
+.speaker-output.on .speaker-cabinet {color:var(--green)}
+.speaker-tweeter {
+    width:6px;
+    height:6px;
+    border:1.3px solid currentColor;
+    border-radius:50%;
+}
+.speaker-driver {
+    width:17px;
+    height:17px;
+    border:1.3px solid currentColor;
+    border-radius:50%;
+    display:grid;
+    place-items:center;
+    font-size:11px;
+    line-height:1;
+    font-weight:700;
+}
+.speaker-label {flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;font-weight:600}
 .speaker-state {font-size:12px;color:var(--muted);flex-shrink:0}
 .speaker-output.on .speaker-state {color:var(--green);font-weight:600}
 .speaker-name-group {margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}

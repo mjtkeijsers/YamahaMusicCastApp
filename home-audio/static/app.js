@@ -771,6 +771,12 @@ $('savePreset').onclick=async()=>{
 function speakerLabel(d,channel) {
     return d.speaker_names?.[channel]||'Speakers '+channel.toUpperCase();
 }
+function speakerIcon(channel) {
+    const icon=el('span','speaker-cabinet');
+    icon.setAttribute('aria-hidden','true');
+    icon.append(el('span','speaker-tweeter'),el('span','speaker-driver',channel.toUpperCase()));
+    return icon;
+}
 function renderSpeakers(d,active) {
     const channels=Object.entries(d.speakers||{});
     if(!channels.length)return null;
@@ -787,9 +793,10 @@ function renderSpeakers(d,active) {
         b.disabled=!active||typeof enabled!=='boolean'||!d.device_id;
         if(typeof enabled==='boolean')b.setAttribute('aria-pressed',String(enabled));
         b.setAttribute('aria-label',d.name+' · '+label+' · Speakers '+channel.toUpperCase());
-        const text=el('div','speaker-label');
-        text.append(el('b',null,label),el('small',null,'Speaker '+channel.toUpperCase()));
-        b.append(text,el('span','speaker-state',enabled===true?'Aan':enabled===false?'Uit':'—'));
+        b.append(speakerIcon(channel));
+        if(label!=='Speakers '+channel.toUpperCase())
+            b.append(el('b','speaker-label',label));
+        b.append(el('span','speaker-state',enabled===true?'Aan':enabled===false?'Uit':'—'));
         row.append(b);
     }
     return row;
