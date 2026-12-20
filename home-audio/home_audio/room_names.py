@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING
 
+from .speakers import validate_speaker_names
 from .types import Error, JsonObject
 
 if TYPE_CHECKING:
@@ -148,6 +149,7 @@ def save_settings(controller: "DeviceController", b: JsonObject) -> str:
             names[ip] = value
         else:
             names[ip] = value[:60] or ip
+    speaker_names = validate_speaker_names(controller, b.get("speaker_names", {}))
     _protect_unbound_roles(controller, names)
 
     if sync:
@@ -183,6 +185,10 @@ def save_settings(controller: "DeviceController", b: JsonObject) -> str:
     controller.cfg.update(main=main, satellite=sat)
     if show_vinyl is not None:
         controller.cfg["show_vinyl"] = show_vinyl
+    for identity, labels in speaker_names.items():
+        controller.cfg.setdefault("speaker_names", {}).setdefault(identity, {}).update(
+            labels
+        )
     controller.save()
     return "Instellingen opgeslagen."
 

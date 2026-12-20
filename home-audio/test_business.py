@@ -532,6 +532,133 @@ class BusinessTests(unittest.TestCase):
         with self.assertRaises(Error):
             self.c.dispatch({"action": "settings", "show_vinyl": "false"})
 
+    def test_speaker_outputs_are_independent_and_follow_hardware_state(self) -> None:
+        ds = {d["ip"]: d for d in self.c.state()["devices"]}
+        self.assertEqual(ds[self.a]["speakers"], {"a": True, "b": False})
+        self.assertEqual(ds[self.y]["speakers"], {})
+        self.fake.calls.clear()
+        command = {"action": "speaker", "ip": self.a, "device_id": self.a}
+        self.c.dispatch({**command, "channel": "b", "enabled": True})
+        self.assertEqual(
+            self.fake.mutations("system/setSpeakerB"),
+            [(self.a, {"enable": "true"}, None)],
+        )
+        self.assertEqual(self.c.snapshot(self.a)["speakers"], {"a": True, "b": True})
+        self.c.dispatch({**command, "channel": "a", "enabled": False})
+        self.assertEqual(self.c.snapshot(self.a)["speakers"], {"a": False, "b": True})
+        self.assertEqual(self.fake.mutations("main/setPower"), [])
+        self.assertEqual(self.fake.mutations("main/setVolume"), [])
+        # A physical front-panel change is observed on the next state poll.
+        self.fake.demo.devices[self.a]["speakers"]["speaker_a"] = True
+        self.assertEqual(self.c.snapshot(self.a)["speakers"], {"a": True, "b": True})
+
+    def test_speaker_outputs_refuse_unsupported_standby_and_wrong_identity(
+        self,
+    ) -> None:
+        self.c.state()
+        command = {
+            "action": "speaker",
+            "ip": self.a,
+            "device_id": self.a,
+            "channel": "b",
+            "enabled": True,
+        }
+        for changes in (
+            {"enabled": "true"},
+            {"channel": "c"},
+            {"device_id": "wrong"},
+            {"ip": self.y, "device_id": self.y},
+        ):
+            with self.subTest(changes=changes), self.assertRaises(Error):
+                self.c.dispatch({**command, **changes})
+        self.c.setting(self.a, "power", "standby")
+        with self.assertRaisesRegex(Error, "eerst aan"):
+            self.c.dispatch(command)
+        self.c.setting(self.a, "power", "on")
+        self.fake.overrides[self.a, "system/getDeviceInfo"] = {
+            "device_id": "replacement"
+        }
+        with self.assertRaisesRegex(Error, "Apparaat-ID gewijzigd"):
+            self.c.dispatch(command)
+        self.assertEqual(self.fake.mutations("system/setSpeakerB"), [])
+
+    def test_failed_speaker_read_is_not_reported_as_off_or_offline(self) -> None:
+        self.c.state()
+        self.fake.overrides[self.a, "system/getFuncStatus"] = Error("timeout")
+        snapshot = self.c.snapshot(self.a)
+        self.assertTrue(snapshot["online"])
+        self.assertEqual(snapshot["speakers"], {"a": None, "b": None})
+        self.assertIn("timeout", snapshot["speaker_error"])
+        with self.assertRaises(Error):
+            self.c.dispatch(
+                {
+                    "action": "speaker",
+                    "ip": self.a,
+                    "device_id": self.a,
+                    "channel": "b",
+                    "enabled": True,
+                }
+            )
+        self.assertEqual(self.fake.mutations("system/setSpeakerB"), [])
+
+    def test_speaker_command_requires_readback_confirmation(self) -> None:
+        self.c.state()
+        self.fake.overrides[self.a, "system/setSpeakerB"] = {"response_code": 0}
+        with self.assertRaisesRegex(Error, "niet bevestigd"):
+            self.c.dispatch(
+                {
+                    "action": "speaker",
+                    "ip": self.a,
+                    "device_id": self.a,
+                    "channel": "b",
+                    "enabled": True,
+                }
+            )
+
+    def test_speaker_names_persist_by_identity_and_do_not_switch_outputs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            live = Controller(False, path)
+            live.api = self.fake
+            live.add(self.a)
+            live.add(self.y)
+            live.state()
+            self.fake.calls.clear()
+            names = {self.a: {"a": " Binnen ", "b": "Terras"}}
+            live.dispatch({"action": "settings", "speaker_names": names})
+            self.assertFalse(any("/set" in path for _, path, _, _ in self.fake.calls))
+            recovered = Controller(False, path)
+            recovered.api = self.fake
+            self.assertEqual(
+                recovered.snapshot(self.a)["speaker_names"],
+                {"a": "Binnen", "b": "Terras"},
+            )
+            new = "192.168.99.17"
+            self.fake.demo.devices[new] = self.fake.demo.devices.pop(self.a)
+            self.fake.overrides[new, "system/getDeviceInfo"] = {
+                "model_name": "R-N602",
+                "device_id": self.a,
+            }
+            recovered.add(new)
+            recovered.state()
+            self.assertEqual(recovered.snapshot(new)["speaker_names"]["b"], "Terras")
+            for invalid in (
+                [],
+                {self.y: {"a": "No"}},
+                {self.a: {"x": "No"}},
+                {self.a: {"b": 12}},
+                {self.a: {"b": "x" * 41}},
+            ):
+                with self.subTest(invalid=invalid), self.assertRaises(Error):
+                    recovered.dispatch({"action": "settings", "speaker_names": invalid})
+            self.assertEqual(recovered.snapshot(new)["speaker_names"]["b"], "Terras")
+            recovered.dispatch(
+                {"action": "settings", "speaker_names": {self.a: {"b": ""}}}
+            )
+            self.assertEqual(
+                recovered.snapshot(new)["speaker_names"]["b"], "Speakers B"
+            )
+
     def test_quick_link_incremental_unlink_keeps_other_room(self) -> None:
         self.c.dispatch({"action": "quicklink", "leader": self.a, "peer": self.b})
         gid = self.c.topology()[self.a]["group_id"]

@@ -8,6 +8,7 @@ from typing import cast
 from .demo import Demo
 from .preset_config import migrate
 from .room_names import preset_rooms, remember_preset_devices
+from .speakers import speaker_snapshot
 from .transport import call, local_ip
 from .types import (
     ROOT,
@@ -158,9 +159,14 @@ class DeviceController:
             out["error"] = str(e)
         return out
 
+    def snapshot(self, ip: str) -> JsonObject:
+        d = self.status(ip)
+        speaker_snapshot(self, d)
+        return d
+
     def state(self) -> JsonObject:
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-            devices = list(pool.map(self.status, list(self.cfg["devices"])))
+            devices = list(pool.map(self.snapshot, list(self.cfg["devices"])))
         remember_preset_devices(self, probe_missing=False)
         changed = False
         for d in devices:

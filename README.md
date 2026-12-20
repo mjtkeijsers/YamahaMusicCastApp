@@ -4,7 +4,7 @@
 
 Home Audio was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
 
-**Current application version: v2.0.0 — Classic Silver Edition**
+**Current application version: v2.1.0 — Classic Silver Edition**
 
 ## Screenshot
 
@@ -18,6 +18,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Now Playing with album artwork, artist and album metadata, compact scrolling track titles and playback controls where supported.
 - Responsive individual volume and mute controls, plus a master volume that follows the current group or vinyl pair.
 - Individual source selection, sound-field control and quick Link / Unlink.
+- Independent speaker A/B switching on receivers that report those outputs, with customizable local labels (e.g. Inside and Terrace).
 - Local room aliases, optional Yamaha device renaming and on-demand name import; listening presets retain their device identities.
 - Up to three configurable one-tap listening presets, optional exclusive playback, all-house grouping, standby and Resync. The RCA Vinyl shortcut can be hidden.
 - Internet radio favourites and recent stations from the Yamaha device.
@@ -31,7 +32,7 @@ The application is not tied to the owner's equipment, room names, IP addresses, 
 Use Settings in the web interface to:
 
 - Discover your own supported MusicCast devices or add them by IP address.
-- Name rooms according to your preferences.
+- Name rooms according to your preferences, and give supported speaker A/B outputs meaningful labels.
 - Create up to three listening presets with your own names, icons, rooms, sources, group leader, optional starting volumes and exclusive playback behaviour.
 - Optionally configure the RCA Vinyl shortcut, or hide it entirely if you do not use it.
 
