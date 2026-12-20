@@ -663,6 +663,10 @@ function activeDaily(source) {
             d.status?.power==='on' &&
             d.dist?.role==='client' &&
             d.dist?.group_id===m.dist.group_id
+        ) &&
+        state.devices.every(d=>
+            [m.ip,e.ip,g.ip].includes(d.ip) ||
+            (d.online && d.status?.power==='standby')
         )
     );
 }

@@ -195,7 +195,9 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(active[0]["status"]["input"], "spotify")
         self.assertEqual(active[0]["dist"]["role"], "none")
 
-    def test_daily_presets_retain_existing_group_and_independent_room(self) -> None:
+    def test_daily_presets_retain_existing_group_and_stop_independent_room(
+        self,
+    ) -> None:
         self.c.setting(self.r, "power", "on")
         self.c.dispatch({"action": "listening_preset", "preset": "daily_spots"})
         top = self.c.topology()
@@ -207,7 +209,53 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(self.c.ready(self.a)["status"]["input"], "net_radio")
         self.assertEqual(self.c.topology()[self.a]["group_id"], gid)
         self.assertEqual(self.fake.mutations("dist/setServerInfo"), [])
+        self.assertEqual(self.c.ready(self.r)["status"]["power"], "standby")
+        self.assertEqual(self.c.ready(self.z)["status"]["power"], "standby")
+        self.assertEqual(self.fake.mutations("main/setPower"), [])
+
+    def test_switching_exclusive_presets_stops_previous_rooms(self) -> None:
+        scenarios = [
+            ("morning", {self.z}),
+            ("daily_net", {self.a, self.b, self.y}),
+            ("daily_spots", {self.a, self.b, self.y}),
+            ("morning", {self.z}),
+        ]
+        for preset, selected in scenarios:
+            with self.subTest(preset=preset):
+                self.c.listening_preset(preset)
+                active = {
+                    d["ip"]
+                    for d in self.c.state()["devices"]
+                    if d["status"]["power"] == "on"
+                }
+                self.assertEqual(active, selected)
+                for ip in set(self.c.cfg["devices"]) - selected:
+                    self.assertEqual(self.c.ready(ip)["dist"]["role"], "none")
+
+    def test_daily_stops_unrelated_group_without_rebuilding_daily_group(self) -> None:
+        self.c.listening_preset("daily_spots")
+        existing = self.c.topology()[self.a]["group_id"]
+        # Simulate the user manually starting a second group.
+        self.c.group(self.r, [self.z])
+        self.fake.calls.clear()
+        self.c.listening_preset("daily_net")
+        self.assertEqual(self.c.topology()[self.a]["group_id"], existing)
+        for ip in (self.r, self.z):
+            self.assertEqual(self.c.ready(ip)["status"]["power"], "standby")
+            self.assertEqual(self.c.ready(ip)["dist"]["role"], "none")
+        self.assertEqual(
+            self.fake.mutations("dist/setServerInfo"),
+            [(self.r, None, {"group_id": ""})],
+        )
+
+    def test_listening_preset_reports_failure_but_stops_other_unused_room(self) -> None:
+        self.c.setting(self.r, "power", "on")
+        self.c.setting(self.z, "power", "on")
+        self.fake.overrides[self.r, "main/setPower"] = Error("standby failed")
+        with self.assertRaisesRegex(Error, "overige ruimtes in standby"):
+            self.c.listening_preset("daily_net")
         self.assertEqual(self.c.ready(self.r)["status"]["power"], "on")
+        self.assertEqual(self.c.ready(self.z)["status"]["power"], "standby")
 
     def test_preset_rejects_missing_or_ambiguous_room_before_commands(self) -> None:
         self.c.cfg["devices"][self.z]["name"] = "Other"
