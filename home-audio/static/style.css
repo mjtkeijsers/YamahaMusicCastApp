@@ -134,7 +134,7 @@
     gap: 9px;
     margin-top: 9px;
 }
-#morningMood {
+.mood-grid.odd > :first-child {
     grid-column: span 2;
 }
 .preset.mood.active {
@@ -145,7 +145,7 @@
     .mood-grid {
         grid-template-columns: repeat(3,minmax(0,1fr));
     }
-    #morningMood {
+    .mood-grid.odd > :first-child {
         grid-column: span 1;
     }
 }
@@ -311,3 +311,15 @@ section:has(#sources) { display: none; }
             var(--np-duration, 8s) linear infinite alternate;
     }
 }
+
+
+#customPresets:empty {display:none}
+.preset-slot {display:flex;gap:8px;margin:8px 0}
+.preset-slot > :first-child {flex:1;text-align:left}
+.preset-room-edit {border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.preset-room-edit select {margin-bottom:8px}
+#presetForm > p {margin:12px 0}
+#presetEditor [hidden] {display:none}
+#vinyl[hidden] {display:none}
+.preset-grid.no-vinyl {grid-template-columns:repeat(3,minmax(0,1fr))}
+.preset-grid.no-vinyl .preset {padding:10px}

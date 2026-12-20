@@ -78,6 +78,8 @@ def _protect_unbound_roles(
     controller: "DeviceController", names: dict[str, str]
 ) -> None:
     """Do not lose the old alias before its preset ID has been captured."""
+    if "presets" in controller.cfg:
+        return
     remember_preset_devices(controller)
     for role in PRESET_ROLES:
         if role in controller.cfg.get("preset_devices", {}):
@@ -123,6 +125,9 @@ def save_settings(controller: "DeviceController", b: JsonObject) -> str:
             controller.known(ip)
     if main and main == sat:
         raise Error("Main en Satellite moeten verschillen.")
+    show_vinyl = b.get("show_vinyl")
+    if show_vinyl is not None and not isinstance(show_vinyl, bool):
+        raise Error("Ongeldige Vinyl-instelling.")
     sync = b.get("sync_yamaha", False)
     if not isinstance(sync, bool):
         raise Error("Ongeldige naaminstelling.")
@@ -176,6 +181,8 @@ def save_settings(controller: "DeviceController", b: JsonObject) -> str:
             controller.cfg["devices"][ip]["name"] = value
 
     controller.cfg.update(main=main, satellite=sat)
+    if show_vinyl is not None:
+        controller.cfg["show_vinyl"] = show_vinyl
     controller.save()
     return "Instellingen opgeslagen."
 

@@ -19,7 +19,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Responsive individual volume and mute controls, plus a master volume that follows the current group or vinyl pair.
 - Individual source selection, sound-field control and quick Link / Unlink.
 - Local room aliases, optional Yamaha device renaming and on-demand name import; listening presets retain their device identities.
-- Exclusive one-tap listening presets (unused rooms go into standby), all-house grouping, standby and Resync.
+- Up to three configurable one-tap listening presets, optional exclusive playback, all-house grouping, standby and Resync. The RCA Vinyl shortcut can be hidden.
 - Internet radio favourites and recent stations from the Yamaha device.
 - iPhone Home Screen icon inspired by classic silver Hi-Fi equipment.
 - Local, dependency-free Python backend with HTML, CSS and JavaScript; no application framework or cloud backend.
@@ -34,7 +34,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 | De Grieze | YAS-306 |
 | De Zwarte | YAS-306 |
 
-The controller runs on a 24/7 Ubuntu server connected to the same Deco M9 Plus mesh network. The app is independent of the router brand; the custom listening presets are specific to this installation.
+The controller runs on a 24/7 Ubuntu server connected to the same Deco M9 Plus mesh network. The app is independent of the router brand; the three listening presets can be configured for any supported MusicCast installation.
 
 ## Getting started
 

@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import cast
 
 from .demo import Demo
+from .preset_config import migrate
 from .room_names import preset_rooms, remember_preset_devices
 from .transport import call, local_ip
 from .types import (
@@ -161,9 +162,23 @@ class DeviceController:
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
             devices = list(pool.map(self.status, list(self.cfg["devices"])))
         remember_preset_devices(self, probe_missing=False)
+        changed = False
+        for d in devices:
+            record = self.cfg["devices"][d["ip"]]
+            identity = d.get("device_id")
+            if not record.get("device_id") and isinstance(identity, str) and identity:
+                record["device_id"] = identity
+                changed = True
+        if changed:
+            self.save()
+        migrate(self)
         return {
             "devices": devices,
             "preset_rooms": preset_rooms(self),
+            "presets": self.cfg.get("presets", []),
+            "show_vinyl": self.cfg.get(
+                "show_vinyl", bool(self.cfg["main"] and self.cfg["satellite"])
+            ),
             "main": self.cfg["main"],
             "satellite": self.cfg["satellite"],
             "demo": self.demo,

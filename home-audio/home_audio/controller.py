@@ -4,7 +4,8 @@ from typing import cast
 from .demo import Demo
 from .groups import GroupController
 from .media import playback, radio_action
-from .presets import listening_preset, vinyl
+from .preset_config import delete_preset, save_preset
+from .presets import activate_preset, listening_preset, vinyl
 from .room_names import import_names, save_settings
 from .transport import discover
 from .types import Error, JsonObject
@@ -50,6 +51,12 @@ class Controller(GroupController):
             return playback(self, b)
         if action == "quicklink":
             return self.quick_link(b["leader"], b["peer"], b.get("remove", False))
+        if action == "save_preset":
+            return save_preset(self, b.get("preset"))
+        if action == "delete_preset":
+            return delete_preset(self, b.get("id"))
+        if action == "activate_preset":
+            return activate_preset(self, b["id"])
         if action == "listening_preset":
             return self.listening_preset(b["preset"])
 
