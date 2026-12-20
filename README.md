@@ -41,7 +41,7 @@ See the [English installation and usage guide](home-audio/README.md) for require
 
 ## Development
 
-Run `make dev` to install pinned development tools into a local virtual environment, `make hooks` to enable the repository's pre-commit lint/type checks, `make lint` and `make test` before proposing changes. The test target enforces at least 80% combined Python statement/branch coverage using coverage.py. GitHub Actions runs lint and tests on pushes and pull requests using Python 3.10 and 3.12. See the [developer guide](home-audio/README.md#development-and-quality-checks) for details.
+For development, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Node.js. Run `make dev` to sync the local virtual environment with the committed `uv.lock`, `make hooks` to enable the repository's pre-commit lint/type checks, `make lint` and `make test` before proposing changes. The test target enforces at least 80% combined Python statement/branch coverage using coverage.py. The production server still runs with system Python, without uv or third-party packages. GitHub Actions uses uv with caching and runs lint and tests on pushes and pull requests using Python 3.10 and 3.12. See the [developer guide](home-audio/README.md#development-and-quality-checks) for details.
 
 ## How this project was made
 
