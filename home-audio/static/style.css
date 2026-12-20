@@ -311,3 +311,28 @@ section:has(#sources) { display: none; }
             var(--np-duration, 8s) linear infinite alternate;
     }
 }
+
+/* Match form-control text to the app, including Safari/iOS.
+   Keep the real select and its native picker; style only the closed control. */
+select {
+    -webkit-appearance: none;
+    appearance: none;
+    font: inherit;
+    letter-spacing: inherit;
+    line-height: 1.4;
+    padding-right: 36px;
+    background-image:
+        linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+        linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+}
+
+@media (forced-colors: active) {
+    select {
+        -webkit-appearance: auto;
+        appearance: auto;
+        background-image: none;
+    }
+}
