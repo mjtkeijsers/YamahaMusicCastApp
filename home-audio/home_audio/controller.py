@@ -71,6 +71,15 @@ class Controller(GroupController):
             return "Opdracht verzonden."
         if action == "group":
             return self.group(b["leader"], b["peers"])
+        if action == "whole":
+            leader = self.known(b["leader"])
+            return self.group(
+                leader,
+                [ip for ip in self.cfg["devices"] if ip != leader],
+                name="Hele huis",
+            )
+        if action == "resync":
+            return self.resync(b["leader"], b["peers"])
         if action == "unlink":
             self.detach([self.known(x) for x in b["ips"]], self.topology())
             return "Betrokken groepen ontkoppeld."
