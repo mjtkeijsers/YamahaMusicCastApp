@@ -18,7 +18,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 
 ## Features
 
-- Five interface languages, selectable in Settings and saved per browser or installed web app.
+- Five interface languages: Dutch, English, German, French and Traditional Chinese. Choose the language at the top of Settings; changes take effect immediately and are saved per browser or installed web app. See the [language section in the user manual](home-audio/README.md#interface-language).
 
 - Discover and control MusicCast receivers and soundbars on the local network.
 - Now Playing with album artwork, artist and album metadata, compact scrolling track titles and playback controls where supported.

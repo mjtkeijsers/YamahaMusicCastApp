@@ -78,6 +78,16 @@ The Yamaha API changes the main-zone and network names together; MusicCast and S
 
 Reserve the server and device IP addresses in your router, especially on a mesh network. The local `config.json` stores the device list and assignments; it is intentionally excluded from Git. Back it up separately; never commit your runtime configuration. Device controls and available inputs depend on firmware capabilities.
 
+## Interface language
+
+Open Settings (gear icon). The first option is **Taal / Language**: Nederlands, English, Deutsch,
+Français or 繁體中文 (Traditional Chinese). The change is immediate, no Save Settings button is needed, and the preference is stored in local
+browser storage. Dutch remains the default; each browser or installed web app can use its
+own language without changing shared device settings. User-defined names, preset names,
+music metadata, station names, protocol identifiers, and custom input labels are not
+translated. Native operating-system dialogs and unrecognized technical device errors
+retain their original language.
+
 ## Everyday controls
 
 | Control | Behaviour |
@@ -252,17 +262,7 @@ Created with ChatGPT through prompting and iterative collaboration, without manu
 
 
 
-## Language and localization
-
-Open Settings (gear icon) and choose **Taal / Language**: Nederlands, English, Deutsch,
-Français or 繁體中文 (Traditional Chinese). The change is immediate and stored in local
-browser storage. Dutch remains the default; each browser or installed web app can use its
-own language without changing shared device settings. User-defined names, preset names,
-music metadata, station names, protocol identifiers, and custom input labels are not
-translated. Native operating-system dialogs and unrecognized technical device errors
-retain their original language.
-
-### Maintaining translations
+## Maintaining translations
 
 All five languages share one source of truth: `static/translations.json`. Its `ui` section
 uses stable Dutch source-text keys; each entry must contain `nl`, `en`, `de`, `fr`, and
