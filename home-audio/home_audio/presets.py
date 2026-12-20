@@ -19,6 +19,22 @@ def vinyl(controller: GroupController) -> str:
     return "Vinyl: Main PHONO, Satellite CD. Geen MusicCast Link tussen deze apparaten."
 
 
+def _standby_others(controller: GroupController, selected: set[str]) -> None:
+    """Stop unused rooms, attempting every one even if a command fails."""
+    errors = []
+    for ip in controller.cfg["devices"]:
+        if ip in selected:
+            continue
+        try:
+            if controller.ready(ip)["status"]["power"] == "on":
+                controller.setting(ip, "power", "standby")
+        except Error as exc:
+            name = controller.cfg["devices"][ip]["name"]
+            errors.append(f"{name}: {exc}")
+    if errors:
+        raise Error("Niet alle overige ruimtes in standby: " + "; ".join(errors))
+
+
 def listening_preset(controller: GroupController, preset: str) -> str:
     remember_preset_devices(controller)
     rooms = preset_rooms(controller)
@@ -47,10 +63,7 @@ def listening_preset(controller: GroupController, preset: str) -> str:
         if d["status"]["input"] != "spotify" or d["status"]["power"] != "on":
             controller.setting(ip, "source", "spotify")
 
-        for other in controller.cfg["devices"]:
-            if other != ip:
-                if controller.ready(other)["status"]["power"] == "on":
-                    controller.setting(other, "power", "standby")
+        _standby_others(controller, {ip})
 
         return "Morning Mood: Spotify op " + controller.cfg["devices"][ip]["name"] + "."
 
@@ -66,6 +79,8 @@ def listening_preset(controller: GroupController, preset: str) -> str:
 
     top = controller.topology()
     master = top[leader]
+    selected = {leader, *peers}
+    others = [ip for ip in top if ip not in selected]
 
     already_linked = (
         master.get("role") == "server"
@@ -76,10 +91,16 @@ def listening_preset(controller: GroupController, preset: str) -> str:
             and controller.ready(x)["status"]["power"] == "on"
             for x in peers
         )
+        and all(
+            top[x].get("role") == "none"
+            or top[x].get("group_id") != master.get("group_id")
+            for x in others
+        )
     )
 
-    if not already_linked:
-        controller.detach([leader, *peers], top)
+    # Remove unrelated groups too. Preserve an exact existing daily group
+    # rather than interrupt its playback just to switch between daily sources.
+    controller.detach(others if already_linked else list(top), top)
 
     current = controller.ready(leader)["status"]
 
@@ -88,6 +109,8 @@ def listening_preset(controller: GroupController, preset: str) -> str:
 
     if not already_linked:
         controller.group(leader, peers)
+
+    _standby_others(controller, selected)
 
     label = "Daily Spots" if preset == "daily_spots" else "Daily Net"
     return (

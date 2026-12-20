@@ -102,10 +102,10 @@ Long titles scroll only when necessary; short titles stay still. The interface r
 | Resync | Rebuilds the current MusicCast group to recover from synchronisation problems. It does not measure or change Yamaha's audio buffering or timing. |
 | Alles uit (All off) | Places all known devices in standby. |
 | Morning Mood | Detaches existing groups and activates only De Zwarte with Spotify; other rooms are placed in standby. |
-| Daily Spots | LP hoek as leader, linked to Eethoek and De Grieze, with Spotify selected. |
-| Daily Net | Same three-room group, with Net Radio selected. |
+| Daily Spots | LP hoek as leader, linked to Eethoek and De Grieze, with Spotify selected; all other configured rooms go into standby. |
+| Daily Net | Same three-room group, with Net Radio selected; all other configured rooms go into standby. |
 
-All seven presets execute without a confirmation dialogue. Daily Spots and Daily Net retain the group when it already matches; other independent rooms are not deliberately powered off. Source selection does not guarantee that a streaming service has a playable session. The three listening presets use the original case-insensitive room names to migrate existing assignments once, then store stable Yamaha device IDs in the local `preset_devices` configuration. Renaming a room does not change its assignment. Rediscover a device if its IP changes; an unavailable or ambiguous ID fails safely rather than selecting another room by name. For a different household, the legacy seed roles or local device-ID assignments must be adapted; there is no preset editor yet.
+All seven presets execute without a confirmation dialogue. Morning Mood, Daily Spots and Daily Net are exclusive listening scenarios: unrelated groups are detached and rooms outside the selected preset are put into standby. Daily Spots and Daily Net retain the group when it already matches. A failure to put an unused room into standby is reported; the controller attempts the other unused rooms as well. Vinyl, manual room controls and whole-house grouping retain their existing behaviour. Source selection does not guarantee that a streaming service has a playable session. The three listening presets use the original case-insensitive room names to migrate existing assignments once, then store stable Yamaha device IDs in the local `preset_devices` configuration. Renaming a room does not change its assignment. Rediscover a device if its IP changes; an unavailable or ambiguous ID fails safely rather than selecting another room by name. For a different household, the legacy seed roles or local device-ID assignments must be adapted; there is no preset editor yet.
 
 ## API and implementation
 

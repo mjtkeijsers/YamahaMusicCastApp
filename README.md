@@ -19,7 +19,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Responsive individual volume and mute controls, plus a master volume that follows the current group or vinyl pair.
 - Individual source selection, sound-field control and quick Link / Unlink.
 - Local room aliases, optional Yamaha device renaming and on-demand name import; listening presets retain their device identities.
-- One-tap listening presets, all-house grouping, standby and Resync.
+- Exclusive one-tap listening presets (unused rooms go into standby), all-house grouping, standby and Resync.
 - Internet radio favourites and recent stations from the Yamaha device.
 - iPhone Home Screen icon inspired by classic silver Hi-Fi equipment.
 - Local, dependency-free Python backend with HTML, CSS and JavaScript; no application framework or cloud backend.
