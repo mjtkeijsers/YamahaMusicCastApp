@@ -1,0 +1,52 @@
+# YamahaMusicCastApp — Home Audio
+
+**A personal, local multiroom audio controller for Yamaha MusicCast.**
+
+Home Audio was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
+
+**Current application version: v1.9.3 — Classic Silver Edition**
+
+## Screenshot
+
+<img src="docs/home-audio-screenshot.png" alt="Home Audio playing Norah Jones on De Zwarte, with master volume, playback controls, presets and room cards" width="650">
+
+*Live screenshot from the owner's installation, with Morning Mood active.*
+
+## Features
+
+- Discover and control MusicCast receivers and soundbars on the local network.
+- Now Playing with album artwork, artist and album metadata, compact scrolling track titles and playback controls where supported.
+- Responsive individual volume and mute controls, plus a master volume that follows the current group or vinyl pair.
+- Individual source selection, sound-field control and quick Link / Unlink.
+- One-tap listening presets, all-house grouping, standby and Resync.
+- Internet radio favourites and recent stations from the Yamaha device.
+- iPhone Home Screen icon inspired by classic silver Hi-Fi equipment.
+- Local, dependency-free Python backend with HTML, CSS and JavaScript; no application framework or cloud backend.
+
+## The installation
+
+| Room | Yamaha model |
+| --- | --- |
+| LP hoek | R-N602 |
+| Eethoek | R-N402D |
+| Kantoor Audio | R-N602 |
+| De Grieze | YAS-306 |
+| De Zwarte | YAS-306 |
+
+The controller runs on a 24/7 Ubuntu server connected to the same Deco M9 Plus mesh network. The app is independent of the router brand; the custom listening presets are specific to this installation.
+
+## Getting started
+
+See the [English installation and usage guide](home-audio/README.md) for requirements, demo mode, Ubuntu service setup, device configuration, API details and troubleshooting.
+
+## How this project was made
+
+This entire application was created with ChatGPT through conversational prompting (GPT-6.2 is the model used in the current development session). ChatGPT generated the source code, interface and incremental changes, and helped troubleshoot the installation.
+
+The repository owner did not write application code by hand. Instead, the owner defined the requirements, made design decisions, applied the suggested commands, tested the app on the real hardware and iPhone, and gave feedback throughout the development process. The result is a genuine collaboration between a human and an AI coding assistant.
+
+## Scope
+
+This is a private, personal project, not a commercial product or an official Yamaha application. The user interface is Dutch; the documentation is English. No new audio hardware was required.
+
+Use only on a trusted local network. There is no user login or TLS, and the web app must not be exposed publicly.

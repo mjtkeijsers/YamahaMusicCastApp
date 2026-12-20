@@ -1,254 +1,169 @@
-# Home Audio 1.0 — lokale MusicCast-bediening
+# Home Audio — Installation and usage guide
 
-Een eigen, Nederlandstalige mobiele webapp voor jouw bestaande Yamaha-installatie.
-Geen account, abonnement, cloudserver of externe JavaScript-bibliotheek nodig.
-Werkt met Python 3.10+ (alleen standaardbibliotheek). Je iPhone en de computer
-waarop deze app draait gebruiken hetzelfde Deco-thuisnetwerk; een ethernetkabel
-door het huis is niet nodig.
+**Application version: v1.9.3** · [Project overview and screenshot](../README.md)
 
-## Jouw Ubuntu-server (192.168.1.63): aanbevolen installatie
+Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
-Gebruik je bestaande 24/7-server. De app hoeft niet op een nieuw apparaat te draaien.
+## Requirements
 
-1. Kopieer het ZIP-bestand naar je Ubuntu-server, bijvoorbeeld via SCP vanaf je
-   computer. Vervang `jouwgebruiker` door je echte Ubuntu-gebruikersnaam:
+- Python 3.10 or later (standard library only).
+- Yamaha MusicCast devices already configured on the home network.
+- A computer or server that remains available while the app is in use.
+- A browser (including Safari on iPhone).
+- A trusted local network with access between the server, phone and audio devices.
 
-       scp Home-Audio-MusicCast.zip jouwgebruiker@192.168.1.63:~/
+The original installation uses two R-N602 receivers, one R-N402D receiver and two YAS-306 soundbars on a seven-node Deco M9 Plus mesh. The general controls use reported device capabilities; other MusicCast models have not been tested.
 
-2. Log in en pak het uit:
+## Installation on Ubuntu
 
-       ssh jouwgebruiker@192.168.1.63
-       sudo apt update
-       sudo apt install python3 unzip
-       cd ~
-       unzip Home-Audio-MusicCast.zip
-       cd home-audio
+Clone the private repository using an authenticated GitHub account, then enter the application directory:
 
-3. Probeer eventueel eerst de demo:
+```bash
+git clone https://github.com/mjtkeijsers/YamahaMusicCastApp.git
+cd YamahaMusicCastApp/home-audio
+```
 
-       python3 server.py --demo --host 192.168.1.63
+If necessary, install Python using `sudo apt install python3`. The server does not require pip packages or Node.js.
 
-   Open http://192.168.1.63:8765 op je iPhone. Stop de demo met Ctrl+C.
+### Demo mode
 
-4. Installeer de automatische live-service als je normale Ubuntu-gebruiker:
+```bash
+python3 server.py --demo --host 127.0.0.1
+```
 
-       bash install-ubuntu.sh 192.168.1.63
-       sudo loginctl enable-linger "$USER"
+Open http://127.0.0.1:8765 on the same computer. Demo mode simulates Yamaha devices and does not send commands to your real receivers or persist their configuration. The installation-specific listening presets require matching room names; not every later feature has been tested in demo mode. Stop with Ctrl+C.
 
-   De service draait als jouw eigen gebruiker en start ook na reboot zonder
-   interactieve login. De installer bindt uitsluitend aan het aangegeven LAN-IP.
-   Is de poort al bezet? Geef als tweede argument een vrije poort op.
+### Start the live service
 
-5. Wanneer UFW actief is, laat alleen jouw vertrouwde subnet toe. Controleer
-   eerst met `ip -4 addr` of jouw subnet inderdaad 192.168.1.0/24 is:
+Use the server's actual local IPv4 address. The example below is the address in the owner's installation:
 
-       sudo ufw allow from 192.168.1.0/24 to 192.168.1.63 port 8765 proto tcp
+```bash
+bash install-ubuntu.sh 192.168.1.63
+sudo loginctl enable-linger "$USER"
+```
 
-   Wijzig de subnetregel als je werkelijke netmasker afwijkt. Geen portforward.
+The installer creates a user systemd service named `home-audio` and binds it to the specified LAN address. The second optional argument is the TCP port (default 8765). Run it as your normal user. If systemd reports a unit-file error, inspect the generated service (`systemctl --user cat home-audio`) and correct its paths before reloading and starting it. If the project directory is moved, update the service paths or rerun the installer.
 
-6. Open op de iPhone **http://192.168.1.63:8765**, voeg de apparaten toe en
-   zet de app via Safari > Delen op het beginscherm.
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now home-audio
+systemctl --user status home-audio --no-pager
+journalctl --user -u home-audio -f
+```
 
-Servicebeheer:
+For manual operation, `python3 server.py --host 192.168.1.63 --port 8765` starts the live application in a terminal. On Windows, use `py -3 server.py` with the appropriate host argument; macOS and Linux can use `python3`. The default host is all interfaces, so specify a trusted LAN address where possible.
 
-    systemctl --user status home-audio
-    journalctl --user -u home-audio -f
-    systemctl --user restart home-audio
-    systemctl --user stop home-audio
+Use a local firewall rule restricted to the actual trusted subnet if needed. Do not forward the port to the internet.
 
-De installatie is niet op jouw Ubuntu-server uitgevoerd vanuit ChatGPT;
-deze stappen zijn om lokaal via jouw eigen SSH-sessie uit te voeren.
+## iPhone setup
 
-## 1. Eerst veilig uitproberen (demo)
+1. Connect the iPhone to the same normal home Wi-Fi (not an isolated guest network).
+2. Open `http://192.168.1.63:8765` in Safari, replacing the IP address as appropriate.
+3. Use Share → Add to Home Screen; choose Open as Web App if offered.
+4. Open Home Audio from its Classic Silver Hi-Fi icon.
 
-Pak het ZIP-bestand uit. Open een terminal in de map `home-audio`.
+The server must remain available. This is a local web app, not an offline or native iOS application. Music continues playing on Yamaha devices even if the web app closes.
 
-**Windows:**
+## Device configuration
 
-    py -3 server.py --demo
+1. Power on the Yamahas and enable Network Standby where supported.
+2. Scroll down to Home Audio & Settings (gear icon). Select **Zoek apparaten** to discover devices using SSDP multicast (UDP 1900).
+3. If discovery misses a device, enter its local IPv4 address manually.
+4. Give each device a unique, recognisable room name.
+5. Assign Main (turntable input) and Satellite (RCA cable to the second receiver), and save the settings.
 
-**macOS / Linux / Raspberry Pi:**
+Reserve the server and device IP addresses in your router, especially on a mesh network. The local `config.json` stores the device list and assignments; it is intentionally excluded from Git. Back it up separately and keep the repository private. Device controls and available inputs depend on firmware capabilities.
 
-    python3 server.py --demo
+## Everyday controls
 
-Open op die computer http://127.0.0.1:8765. Je ziet vijf gesimuleerde Yamaha's.
-De demo voert geen netwerkopdrachten uit en schrijft geen configuratie weg.
-Probeer Hele huis, Vinyl, volumeregeling en de Sound Field-keuze uit.
-Stop de demo met Ctrl+C.
+| Control | Behaviour |
+| --- | --- |
+| Now Playing | Prefers the powered-on Main receiver, otherwise the only active room when there is one. Shows track, artist, album and artwork when metadata is available. |
+| Playback | Previous, play/pause and next when the source reports support for the command. Spotify Connect can still be used to select music. |
+| Master volume | Adjusts the current linked group, the active RCA vinyl pair or the selected playback device. Relative per-room volume offsets are preserved where possible, within device limits. |
+| Ruimtes (Rooms) | Per-device power, volume, mute and source list. Sliders send coalesced updates while being moved. |
+| Sound Field | Choose firmware-reported modes when supported (for example Stereo on the YAS-306). |
+| Quick Link / Unlink | Add or remove individual rooms from the current MusicCast group. A warning is retained for PHONO over MusicCast. |
+| Radio favourites | When the playback target is on Net Radio, select a recent or saved station and save the playing station in an available Yamaha preset slot. |
+| Groep samenstellen | Manually choose a group leader and members. Confirmations remain for manual regrouping and unlinking. |
 
-## 2. Live starten
+Long titles scroll only when necessary; short titles stay still. The interface respects the operating system's Reduce Motion preference. The central source selector is intentionally hidden because every room has its own source dropdown.
 
-Controleer dat Python 3.10 of nieuwer geïnstalleerd is. Start zonder --demo:
+## One-tap presets
 
-    py -3 server.py
+| Preset | Behaviour |
+| --- | --- |
+| Vinyl | Detaches the configured Main and Satellite from involved MusicCast groups, powers them on if necessary, selects PHONO on Main and CD (`line_cd` where advertised, otherwise `cd`) on Satellite. The RCA cable carries the sound; no digital Link is created between them. |
+| Hele huis (Whole house) | Uses Main as leader and links all other configured rooms. |
+| Resync | Rebuilds the current MusicCast group to recover from synchronisation problems. It does not measure or change Yamaha's audio buffering or timing. |
+| Alles uit (All off) | Places all known devices in standby. |
+| Morning Mood | Detaches existing groups and activates only De Zwarte with Spotify; other rooms are placed in standby. |
+| Daily Spots | LP hoek as leader, linked to Eethoek and De Grieze, with Spotify selected. |
+| Daily Net | Same three-room group, with Net Radio selected. |
 
-of:
+All seven presets execute without a confirmation dialogue. Daily Spots and Daily Net retain the group when it already matches; other independent rooms are not deliberately powered off. Source selection does not guarantee that a streaming service has a playable session. The three listening presets resolve the exact configured room names (case-insensitively); rename these in `server.py` if adapting the app to a different house.
 
-    python3 server.py
+## API and implementation
 
-Laat het terminalvenster open. De server luistert standaard op TCP-poort 8765
-van alle netwerkinterfaces. Open eerst op de computer http://127.0.0.1:8765.
-Als Windows Firewall vraagt om toegang: alleen op het **privé-thuisnetwerk**.
-
-Gebruik geen portforwarding, publieke tunnel of openbaar wifi-netwerk.
-Deze app heeft geen gebruikerslogin: iedereen op je vertrouwde LAN die de app
-kan bereiken kan de installatie bedienen. Een sessietoken en origin/Host-controle
-beschermen de opdrachten tegen gewone cross-site verzoeken, niet tegen andere LAN-gebruikers.
-De verbinding is HTTP, geen HTTPS.
-
-## 3. Op je iPhone
-
-Zoek het LAN IPv4-adres van de servercomputer, bijvoorbeeld 192.168.68.50
-(voorbeeld, niet jouw werkelijke adres):
-
-- Windows: voer `ipconfig` uit; zoek het IPv4-adres van de actieve wifi-adapter.
-- macOS: Systeeminstellingen > Netwerk > Wi-Fi > Details > TCP/IP.
-- Linux: `hostname -I` of de netwerkinstellingen.
-
-Verbind je iPhone met hetzelfde normale Deco-wifi-netwerk (niet het gastnetwerk).
-Open in Safari **http://192.168.68.50:8765** met je eigen serveradres.
-Tik op Delen > Zet op beginscherm. Open daarna Home Audio via het beginscherm.
-De computer/server moet aan blijven staan en niet in slaapstand gaan.
-Dit is een lokale webapp; geen offline service worker of native iOS-app.
-
-## 4. Apparaten vinden en benoemen
-
-Zet alle Yamaha's eerst aan. Ze moeten al met MusicCast en het thuisnetwerk
-geconfigureerd zijn. Open Instellingen (tandwiel) > Zoek apparaten.
-
-De app gebruikt SSDP / MediaRenderer discovery (multicast op UDP 1900) en
-controleert vervolgens de Yamaha YXC API. Als de mesh multicast tegenhoudt,
-voeg dan de vijf IP-adressen handmatig toe. In de Deco-app onder de verbonden
-apparaten vind je het huidige IP-adres van elk toestel.
-
-Geef de vijf apparaten herkenbare namen. Selecteer nadrukkelijk de R-N602
-waarop de platenspeler is aangesloten als **Main**, en de versterker die via
-jouw bestaande RCA-kabel op CD is aangesloten als **Satellite**. Welke van de
-twee R-N602's Main is, kan de app niet automatisch bepalen. Sla op.
-
-Bij voorkeur reserveer je alle vijf IP-adressen én het serveradres in de DHCP-
-instellingen van je Deco. Staat een apparaat offline na een IP-wijziging,
-zoek opnieuw of voeg zijn nieuwe IP toe; bij een herkenbaar device_id wordt de
-bestaande naam/toewijzing behouden.
-
-## 5. Bediening
-
-- **Bron kiezen:** kiest een door de firmware gemelde ingang op Main. De
-  app start niet automatisch een Spotify-account of selecteert een station;
-  Spotify Connect en de contentkeuze van de originele app blijven beschikbaar.
-- **Ruimtes:** aan/standby, afzonderlijke bron, volume, mute. Volume wordt als
-  native Yamaha-waarde getoond, geen dB of percentage. Het bereik en de stap
-  worden uit getFeatures gelezen; de huidige max_volume wordt gerespecteerd.
-- **Sound Field:** op toestellen die sound programs rapporteren, kies Stereo
-  of een andere werkelijk gemelde modus. Bij sommige firmware wordt de
-  instelling anders genoemd of niet aangeboden; dan verschijnt de keuzelijst niet.
-- **Hele huis:** gebruikt Main als Link-server en koppelt de vier andere
-  apparaten. Kies eerst de gewenste digitale bron en start de muziek.
-- **Groep samenstellen:** kies een leider en vink één of meer andere ruimtes aan.
-  Bevestig het groeperen. Bestaande groepen van die apparaten worden volledig
-  ontkoppeld; dit kan ook andere bekende leden van die groepen raken.
-- **Opnieuw linken:** bouwt de huidige groep van Main opnieuw op. Dit is geen
-  meting of automatische correctie van de audiovertraging.
-- **Groepsvolume:** +/- past het volume van actieve groepsleden aan met 5%
-  van ieder eigen volumebereik. Het is geen identieke dB-stap.
-- **Alles uit:** zet alle bekende toestellen in standby na bevestiging.
-- De actuele status wordt elke 4,5 seconden opnieuw opgehaald.
-
-### De speciale Vinyl-preset
-
-1. Controleert vooraf of Main PHONO en Satellite CD ondersteunen.
-2. Ontkoppelt bestaande MusicCast-groepen waar Main of Satellite deel van uitmaken.
-3. Schakelt zo nodig beide versterkers aan.
-4. Selecteert PHONO op Main en CD op Satellite.
-5. Maakt bewust geen Link-groep aan; de bestaande RCA-kabel zorgt voor het
-   analoge signaal. Volumes worden niet gewijzigd.
-
-Andere apparaten worden niet bewust uitgeschakeld, maar kunnen hun Link-
-verbinding verliezen. De preset regelt niet automatisch de voeding van je
-platenspeler en selecteert geen plaat.
-
-## 6. API-verificatie en firmware
-
-Yamaha's officiële compatibiliteitslijst vermeldt App Control en MusicCast Link
-voor R-N602, R-N402 en YAS-306. De Basic/Advanced YXC-specificaties beschrijven
-de onderstaande commando's. Dit is documentatieverificatie, geen hardwaretest
-op jouw exemplaren.
-
-| Mogelijkheid | R-N602 | R-N402 | YAS-306 | Test op jouw hardware |
-|---|---|---|---|---|
-| MusicCast app / Link | Ja | Ja | Ja | Status uitlezen, groep bouwen |
-| Power / volume / mute | Verwacht | Verwacht | Verwacht | getStatus / getFeatures |
-| Bronselectie | PHONO/CD enz. | CD/andere ingangen | TV/analoge/digitale ingangen | Alleen gerapporteerde bron-ID's |
-| Sound Field | Firmware-afhankelijk | Firmware-afhankelijk | Stereo/surround in MusicCast | Alleen indien API sound-program-ID's meldt |
-| Aan vanuit standby | Netwerkstandby vereist | Idem | Idem | Aan-knop testen |
-
-Gebruikte API-paden onder `/YamahaExtendedControl/v1/`:
+Control requests use the `/YamahaExtendedControl/v1/` prefix. The app discovers advertised capabilities using system and main endpoints, then uses distribution and netusb endpoints for groups and media.
 
 - `system/getDeviceInfo`, `system/getFeatures`, `system/getNameText`
-- `main/getStatus`, `main/getSoundProgramList`, `main/setInput`,
-  `main/setPower`, `main/setVolume`, `main/setMute`, `main/setSoundProgram`
-- `dist/getDistributionInfo`, POST `dist/setClientInfo` en
-  `dist/setServerInfo`, GET `dist/startDistribution`
+- `main/getStatus`, `main/setPower`, `main/setInput`, `main/setVolume`, `main/setMute`, `main/getSoundProgramList`, `main/setSoundProgram`
+- `dist/getDistributionInfo`, `dist/setClientInfo`, `dist/setServerInfo`, `dist/startDistribution`
+- `netusb/getPlayInfo`, `netusb/setPlayback`, `netusb/getRecentInfo`, `netusb/getPresetInfo`, `netusb/recallRecentItem`, `netusb/recallPreset`, `netusb/storePreset`
 
-Bij instellingen > API-diagnose per apparaat vind je de werkelijke firmware,
-API-versie, bronnen, volumebereiken, sound fields en Link-status. Een foutcode
-wordt weergegeven, niet stilzwijgend als succes beschouwd.
+Use Settings → API-diagnose per apparaat to see detected inputs, firmware, volume limits and available sound fields. The app checks reported capabilities and displays errors from the API rather than assuming success.
 
-Bronnen:
-- Yamaha MusicCast Products Compatibility:
-  https://nl.yamaha.com/nl/download/files/2916045/
-- Yamaha Extended Control API Specification (Basic), versie 2016, publieke kopie:
-  https://ccforum.userecho.com/uploaded/file/16006/4/1087/366923bcf3af8bdc3a78d534d7f9162a.pdf
-- Yamaha Extended Control API Specification (Advanced), publieke kopie:
-  https://community.symcon.de/uploads/short-url/vRXaJXAn6vI2DSQYMHF0aqLbdir.pdf
+Reference documentation used during development:
 
-## 7. Eerste live test (aanbevolen)
+- [Yamaha MusicCast compatibility list](https://nl.yamaha.com/nl/download/files/2916045/)
+- [Yamaha Extended Control API — Basic specification (public copy)](https://ccforum.userecho.com/uploaded/file/16006/4/1087/366923bcf3af8bdc3a78d534d7f9162a.pdf)
+- [Yamaha Extended Control API — Advanced specification (public copy)](https://community.symcon.de/uploads/short-url/vRXaJXAn6vI2DSQYMHF0aqLbdir.pdf)
 
-1. Vind en benoem alle apparaten. Bekijk API-diagnose.
-2. Test standby/aan en volume bij één versterker, op laag volume.
-3. Test afzonderlijk bronselectie voor CD. Test Stereo bij elke soundbar.
-4. Maak een groep van twee versterkers met internetradio. Controleer of ze
-   synchroon lopen. Voeg vervolgens de soundbars toe.
-5. Als een soundbar verspringt, probeer Opnieuw linken.
-6. Activeer Vinyl en controleer Main=PHONO, Satellite=CD en beide zonder Link.
-7. Test pas daarna Hele huis en Alles uit.
+## Security and privacy
 
-Een groep wordt niet gevormd als een bekend toestel niet bereikbaar is of een
-betrokken groep onbekende leden bevat. Dit is een bewuste conservatieve keuze
-om verouderde Link-informatie en ongewenste gedeeltelijke wijzigingen te
-vermijden. Zet de apparaten aan en maak ze bereikbaar; eventueel ontkoppel
-je een oude groep in de officiële app. De oude groep wordt niet automatisch
-hersteld als een nieuwe opdracht mislukt; de app probeert een gedeeltelijk
-nieuw gevormde groep wel op te ruimen. De status na de opdracht is leidend.
-Wacht bij een opbouwende groep totdat de apparaten stabiel zijn.
+The app is intended for a trusted private LAN only. It has no user login, no TLS and no cloud application backend. A request token and Host/Origin checks provide limited protection against ordinary cross-site requests, not against other users on the same LAN. Do not use public Wi-Fi, port forwarding or a public tunnel to expose this service. Spotify and internet radio still rely on their respective online services; radio artwork may load from an external provider.
 
-Vastlopende synchronisatie wordt niet fundamenteel opgelost: MusicCast
-blijft verantwoordelijk voor het audioverkeer, buffers en klokken.
-Geen account- of streamgegevens worden opgehaald of bewaard.
+## Troubleshooting
 
-## 8. Probleemoplossing
+- **App unreachable:** check the systemd service, LAN IP, firewall and Wi-Fi client isolation.
+- **Device not discovered:** add its current address manually and check multicast reachability.
+- **Device offline in standby:** check Network Standby or wake it manually.
+- **Playback command unavailable:** use a source that supports the command, or use Spotify Connect / the original MusicCast app to choose content.
+- **Audio out of sync:** try Resync. The app cannot fundamentally repair Yamaha's internal audio clocks or buffers. The analogue RCA Vinyl preset avoids network distribution between the two connected receivers.
+- **Configuration reset:** stop the service, make a private backup of `config.json` outside the repository, then remove or rename the local config and start the service again. Reconfigure the room assignments.
 
-- iPhone ziet server niet: controleer wifi, IP-adres, firewall, gastnetwerk-
-  isolatie en of de computer draait. Gebruik een lokaal IPv4-adres in Safari.
-- SSDP vindt niets: handmatig IP invoeren uit Deco; geen netwerkkabel nodig.
-- Toestel offline in standby: zet Network Standby aan via Yamaha-instellingen
-  waar ondersteund. Schakel anders handmatig in vóór gebruik.
-- API-fout: controleer het apparaattype, firmware, huidige ingang en diagnose.
-  Sommige netwerkbronnen kunnen alleen worden gekozen via Spotify Connect of
-  Yamaha's eigen contentbrowser.
-- Geen synchroon geluid: een app kan de interne MusicCast-buffer niet repareren.
-  Gebruik digitale bronnen voor Link of de RCA-preset voor vinyl.
-- Instellingen resetten: stop de server, hernoem config.json naar config.backup.json
-  en start opnieuw. Dit wijzigt niets op de Yamaha's.
+## Project structure and tests
 
-## 9. Broncode en tests
+| Path | Purpose |
+| --- | --- |
+| `server.py` | Python HTTP server, Yamaha API, discovery, configuration, groups and presets. |
+| `static/index.html` | Application structure. |
+| `static/app.js` | Interface, state refresh, live controls and interaction. |
+| `static/style.css` | Responsive visual design. |
+| `static/classic-silver.svg` / `.png` | Custom app icon. |
+| `install-ubuntu.sh` | User systemd installation. |
+| `test_home_audio.py` | Original eight automated simulator and HTTP tests. |
 
-- server.py — HTTP-server, Yamaha-API, lokale SSDP-detectie, instellingen, demo
-- static/ — eigen responsieve HTML/CSS/JavaScript-bediening
-- test_home_audio.py — 8 geautomatiseerde tests met gesimuleerde toestellen
+Run the existing test suite from the `home-audio` directory:
 
-Start tests met `python3 -m unittest -v` (Windows: `py -3 -m unittest -v`).
-De tests controleren bronnen, volumebegrenzing, Sound Field, groep→vinyl,
-onbekende leden, ongeldige groepen, opruimen bij falen en de lokale HTTP-API.
-De JavaScript-syntax is gecontroleerd. De daadwerkelijke iPhone-rendering en
-jouw Yamaha-firmware zijn nog niet getest.
+```bash
+python3 -m unittest -v
+```
+
+The original suite predates most v1.9.x enhancements and does not provide complete regression coverage. The owner has tested the live installation on the five Yamaha devices and iPhone, including volume, grouping, Vinyl, listening presets, radio selection and Resync. Other hardware and firmware combinations remain unverified.
+
+## Updating the installed copy
+
+From the repository root, review local changes and pull the latest committed version:
+
+```bash
+git status --short
+git pull --ff-only
+```
+
+Restart the service after changes to `server.py`; refresh the browser after frontend changes. Documentation-only updates require no restart. Keep your local configuration separate from Git history.
+
+## Project credits
+
+Created with ChatGPT through prompting and iterative collaboration, without manual application coding by the repository owner. GPT-6.2 is the model used in the current development session. The owner defined the requirements, made design decisions, deployed changes and verified them on real hardware. See the [project overview](../README.md).
