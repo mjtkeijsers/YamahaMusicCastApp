@@ -1,14 +1,30 @@
-"""Persistent, device-ID based listening presets and one-time migration."""
+"""Persistent, device-ID based listening presets."""
 
 from typing import TYPE_CHECKING
 
-from .types import Error, JsonObject, Preset, PresetRoom
+from .types import Configuration, Error, JsonObject, Preset, PresetRoom
 
 if TYPE_CHECKING:
     from .devices import DeviceController
 
 ICONS = ("sun", "music", "radio", "home", "moon", "record")
-SLOTS = ("morning", "daily_spots", "daily_net")
+SLOTS = ("preset_1", "preset_2", "preset_3")
+
+# Only translate historical storage keys; no room names or default presets.
+_LEGACY_SLOT_IDS: dict[str, str] = dict(
+    zip(("morning", "daily_spots", "daily_net"), SLOTS, strict=True)
+)
+
+
+def normalize_preset_slots(cfg: Configuration) -> None:
+    """Preserve saved preset contents, translating old slot IDs in memory."""
+    presets = cfg.get("presets", [])
+    ids = [_LEGACY_SLOT_IDS.get(p["id"], p["id"]) for p in presets]
+    if len(set(ids)) != len(ids) or any(slot not in SLOTS for slot in ids):
+        raise Error("Ongeldige of dubbele presetposities in configuratie.")
+    for p, slot in zip(presets, ids, strict=True):
+        p["id"] = slot
+    cfg["presets"] = presets
 
 
 def resolve(controller: "DeviceController", identity: str) -> str:
@@ -20,48 +36,6 @@ def resolve(controller: "DeviceController", identity: str) -> str:
     if len(matches) != 1:
         raise Error("Ruimte niet uniek gevonden: " + identity)
     return matches[0]
-
-
-def migrate(controller: "DeviceController") -> None:
-    if "presets" in controller.cfg or not controller.cfg["devices"]:
-        return
-    bindings = controller.cfg.get("preset_devices", {})
-    definitions = [
-        ("morning", "Morning Mood", "sun", "spotify", ["De Zwarte"]),
-        (
-            "daily_spots",
-            "Daily Spots",
-            "music",
-            "spotify",
-            ["LP hoek", "Eethoek", "De Grieze"],
-        ),
-        (
-            "daily_net",
-            "Daily Net",
-            "radio",
-            "net_radio",
-            ["LP hoek", "Eethoek", "De Grieze"],
-        ),
-    ]
-    presets: list[Preset] = []
-    for slot, name, icon, source, roles in definitions:
-        if all(role in bindings for role in roles):
-            rooms: list[PresetRoom] = [
-                {"device_id": bindings[role], "source": source if i == 0 else ""}
-                for i, role in enumerate(roles)
-            ]
-            presets.append(
-                {
-                    "id": slot,
-                    "name": name,
-                    "icon": icon,
-                    "mode": "linked" if len(rooms) > 1 else "separate",
-                    "exclusive": True,
-                    "rooms": rooms,
-                }
-            )
-    controller.cfg["presets"] = presets
-    controller.save()
 
 
 def source_for(source: str, device: JsonObject) -> str:

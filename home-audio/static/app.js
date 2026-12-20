@@ -641,7 +641,7 @@ function quickLinkButton(d) {
 }
 
 
-const presetSlots=['morning','daily_spots','daily_net'];
+const presetSlots=['preset_1','preset_2','preset_3'];
 const presetIcons={sun:'☀',music:'♫',radio:'≋',home:'⌂',moon:'☾',record:'▣'};
 function presetDevice(id) {
     const matches=state.devices.filter(d=>d.device_id===id);

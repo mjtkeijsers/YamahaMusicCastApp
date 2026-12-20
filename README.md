@@ -4,7 +4,7 @@
 
 Home Audio was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
 
-**Current application version: v2.1.2 — Classic Silver Edition**
+**Current application version: v2.1.3 — Classic Silver Edition**
 
 ## Screenshots — v2.1.1
 
@@ -39,7 +39,7 @@ Use Settings in the web interface to:
 
 - Discover your own supported MusicCast devices or add them by IP address.
 - Name rooms according to your preferences, and give supported speaker A/B outputs meaningful labels.
-- Create up to three listening presets with your own names, icons, rooms, sources, group leader, optional starting volumes and exclusive playback behaviour.
+- Create up to three listening presets (initially empty on new installations) with your own names, icons, rooms, sources, group leader, optional starting volumes and exclusive playback behaviour.
 - Optionally configure the RCA Vinyl shortcut, or hide it entirely if you do not use it.
 
 Settings are saved locally; no source-code changes are needed to configure a different household. Available sources and controls depend on each Yamaha model and its firmware. The models below have been tested on real hardware; other MusicCast models may expose different capabilities.

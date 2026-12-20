@@ -6,8 +6,7 @@ from pathlib import Path
 from typing import cast
 
 from .demo import Demo
-from .preset_config import migrate
-from .room_names import preset_rooms, remember_preset_devices
+from .preset_config import normalize_preset_slots
 from .speakers import speaker_snapshot
 from .transport import call, local_ip
 from .types import (
@@ -59,6 +58,7 @@ class DeviceController:
             self.cfg.update(main="192.168.99.1", satellite="192.168.99.2")
         elif self.config.exists():
             self.cfg.update(cast(Configuration, json.loads(self.config.read_text())))
+        normalize_preset_slots(self.cfg)
         self.meta: dict[str, JsonObject] = {}
 
     def save(self) -> None:
@@ -167,7 +167,6 @@ class DeviceController:
     def state(self) -> JsonObject:
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
             devices = list(pool.map(self.snapshot, list(self.cfg["devices"])))
-        remember_preset_devices(self, probe_missing=False)
         changed = False
         for d in devices:
             record = self.cfg["devices"][d["ip"]]
@@ -177,10 +176,8 @@ class DeviceController:
                 changed = True
         if changed:
             self.save()
-        migrate(self)
         return {
             "devices": devices,
-            "preset_rooms": preset_rooms(self),
             "presets": self.cfg.get("presets", []),
             "show_vinyl": self.cfg.get(
                 "show_vinyl", bool(self.cfg["main"] and self.cfg["satellite"])
