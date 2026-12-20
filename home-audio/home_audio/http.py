@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 from .controller import Controller
 from .transport import local_ip
 from .types import ROOT, Error, JsonObject
+from .vinyl_art import MAX_ART_REQUEST, art_revision, read_art, set_art
 
 
 def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
@@ -66,6 +67,12 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
                     return self.send({"recent": recent, "presets": presets})
                 except Exception as e:
                     return self.send({"error": str(e)}, 400)
+            if path == "/api/vinyl-art":
+                with controller.lock:
+                    art = read_art(controller.cfg)
+                if art is None:
+                    return self.send({"error": "Geen Vinyl-afbeelding."}, 404)
+                return self.send(art, ctype="image/jpeg")
             if path == "/api/state":
                 with controller.lock:
                     return self.send({**controller.state(), "token": token})
@@ -88,7 +95,7 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
         def do_POST(self) -> None:
             if (
                 not self.allowed_host()
-                or self.path != "/api/action"
+                or self.path not in ("/api/action", "/api/vinyl-art")
                 or self.headers.get("X-Home-Token") != token
             ):
                 return self.send({"error": "Niet toegestaan"}, 403)
@@ -97,12 +104,34 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
                 return self.send({"error": "Onjuiste origin"}, 403)
             try:
                 n = int(self.headers.get("Content-Length", 0))
-                if not 0 < n < 32000:
+                artwork = self.path == "/api/vinyl-art"
+                limit = MAX_ART_REQUEST if artwork else 32000
+                if not 0 < n < limit:
                     raise Error("Ongeldige aanvraag.")
                 b = json.loads(self.rfile.read(n))
                 with controller.lock:
-                    msg = controller.dispatch(b)
-                self.send({"message": msg})
+                    if artwork:
+                        if not isinstance(b, dict) or "image" not in b:
+                            raise Error("Ongeldige aanvraag.")
+                        previous = controller.cfg.get("vinyl_art")
+                        msg = set_art(controller.cfg, b["image"])
+                        try:
+                            controller.save()
+                        except OSError:
+                            if previous is None:
+                                controller.cfg.pop("vinyl_art", None)
+                            else:
+                                controller.cfg["vinyl_art"] = previous
+                            raise Error(
+                                "Vinyl-afbeelding kon niet worden opgeslagen."
+                            ) from None
+                        result = {
+                            "message": msg,
+                            "revision": art_revision(controller.cfg),
+                        }
+                    else:
+                        result = {"message": controller.dispatch(b)}
+                self.send(result)
             except Exception as e:
                 self.send({"error": str(e)}, 400)
 

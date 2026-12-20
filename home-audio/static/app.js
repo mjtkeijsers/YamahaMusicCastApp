@@ -24,7 +24,7 @@ const target=()=>{
 const groupRole=d=>d?.dist?.role||'none';
 function toast(msg,error=false){if($('presetEditor')?.open){const notice=$('presetMessage');notice.textContent=msg;notice.hidden=false;notice.classList.toggle('error-line',error)}let t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true},error?13000:5500)}
 async function refresh(force=false){if(volumeDragging||volumePending.size||loading||busy&&!force||document.hidden&&!force)return;loading=true;try{let r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw Error('Server niet bereikbaar');state=await r.json();token=state.token;if(!initialized){leader=state.main||state.devices[0]?.ip||'';initialized=true}if(!device(leader))leader=state.main||state.devices[0]?.ip||'';if(!document.querySelector('input[type=range]:active')&&!document.querySelector('.room select:focus'))render();}catch(e){$('connection').textContent='Server niet bereikbaar';if(force)toast(e.message,true)}finally{loading=false}}
-async function action(data){if(busy)return false;busy=true;document.body.setAttribute('aria-busy','true');try{let r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Home-Token':token},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.error||'Opdracht mislukt');toast(j.message);await refresh(true);return true}catch(e){toast(e.message,true);await refresh(true);return false}finally{busy=false;document.body.removeAttribute('aria-busy')}}
+async function action(data,path='/api/action'){if(busy)return false;busy=true;document.body.setAttribute('aria-busy','true');try{let r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Home-Token':token},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.error||'Opdracht mislukt');toast(j.message);if(path==='/api/vinyl-art'){state.vinyl_art=j.revision;renderNowPlaying(target())}await refresh(true);return true}catch(e){toast(e.message,true);await refresh(true);return false}finally{busy=false;document.body.removeAttribute('aria-busy')}}
 
 let volumePending = new Map();
 let volumeTimer = null;
@@ -518,15 +518,16 @@ renderTransport(m);
 
     const image = $('albumArt');
 
-    if (valid && p.albumart_url &&
-        p.albumart_url.startsWith(
-            '/YamahaRemoteControl/AlbumART/'
-        )) {
+    const vinyl = m?.online && m.ip === state.main &&
+        m.status?.power === 'on' && m.status?.input === 'phono';
+    const url = vinyl ? vinylArtURL() :
+        valid && p.albumart_url?.startsWith('/YamahaRemoteControl/AlbumART/')
+            ? 'http://'+m.ip+p.albumart_url : '';
 
-        const url = 'http://'+m.ip+p.albumart_url;
-
+    if (url) {
         if (image.getAttribute('src') !== url) {
             image.hidden = true;
+            $('artFallback').hidden = false;
             image.onload = () => {
                 image.hidden = false;
                 $('artFallback').hidden = true;
@@ -537,8 +538,8 @@ renderTransport(m);
             };
             image.src = url;
         }
-
     } else {
+        image.onload = image.onerror = null;
         image.hidden = true;
         image.removeAttribute('src');
         $('artFallback').hidden = false;
@@ -829,6 +830,7 @@ function collectSpeakerNames() {
 }
 
 function render(){
+ if ($('settings').open) renderVinylArtSettings();
  $('vinyl').hidden=!state.show_vinyl;
  $('vinyl').parentElement.classList.toggle('no-vinyl',!state.show_vinyl);
  renderListeningPresets();
@@ -959,7 +961,85 @@ $('whole').setAttribute('aria-pressed',String(wholeActive));
 $('vinyl').disabled=!state.main||!state.satellite;$('whole').disabled=!m||ds.length<2;$('repair').disabled=groupIPs(m).length<2;$('alloff').disabled=!ds.length;
  $('group').disabled=!leader||ds.length<2;$('unlink').disabled=!ds.length;
 }
-function settings(){renderSpeakerNames();$('showVinyl').checked=!!state.show_vinyl;$('syncYamaha').checked=false;let ds=state.devices;options($('mainRole'),ds.map(d=>[d.ip,d.name]),state.main,'Niet ingesteld');options($('satRole'),ds.map(d=>[d.ip,d.name]),state.satellite,'Niet ingesteld');$('nameFields').replaceChildren();for(let d of ds){let label=el('label',null,d.model+' · '+d.ip),row=el('div','inline'),input=el('input');input.value=d.name;input.dataset.ip=d.ip;let remove=btn('Vergeet','',async()=>{if(confirm('Verwijder dit apparaat alleen uit Home Audio?')&&await action({action:'forget',ip:d.ip}))settings()});row.append(input,remove);label.append(row);$('nameFields').append(label)}$('diagnostics').textContent=JSON.stringify(ds.map(d=>({ip:d.ip,model:d.model,online:d.online,firmware:d.firmware,api_version:d.api_version,inputs:d.inputs,volume_range:d.volume_range,sound_fields:d.modes,functions:d.functions,speakers:d.speakers,speaker_error:d.speaker_error,link:d.dist,error:d.error||d.link_error})),null,2)}
+function vinylArtURL() {
+    return state.vinyl_art ? '/api/vinyl-art?v='+encodeURIComponent(state.vinyl_art) : '';
+}
+
+function renderVinylArtSettings() {
+    const preview = $('vinylArtPreview'), url = vinylArtURL();
+    preview.hidden = !url;
+    if (url && preview.getAttribute('src') !== url) preview.src = url;
+    if (!url) preview.removeAttribute('src');
+    $('removeVinylArt').disabled = !url || vinylArtBusy;
+    $('vinylArtFile').disabled = vinylArtBusy;
+}
+
+let vinylArtBusy = false;
+
+async function resizeVinylArt(file) {
+    if (file.size > 20*1024*1024)
+        throw Error('Kies een afbeelding kleiner dan 20 MB.');
+    const url = URL.createObjectURL(file);
+    try {
+        const image = new Image();
+        await new Promise((resolve,reject) => {
+            image.onload = resolve;
+            image.onerror = () => reject(Error('Afbeelding niet leesbaar. Probeer JPEG of PNG.'));
+            image.src = url;
+        });
+        const scale = Math.min(1,512/Math.max(image.naturalWidth,image.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1,Math.round(image.naturalWidth*scale));
+        canvas.height = Math.max(1,Math.round(image.naturalHeight*scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw Error('Afbeelding verwerken niet mogelijk.');
+        ctx.fillStyle = '#131719';
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(image,0,0,canvas.width,canvas.height);
+        for (const quality of [.85,.65,.45]) {
+            const data = canvas.toDataURL('image/jpeg',quality);
+            const encoded = data.slice('data:image/jpeg;base64,'.length);
+            if (data.startsWith('data:image/jpeg;base64,') &&
+                encoded.length <= 4*(192*1024/3)) return encoded;
+        }
+        throw Error('Afbeelding is te groot na verkleinen.');
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
+async function changeVinylArt(file) {
+    if (vinylArtBusy) return;
+    if (busy) {
+        $('vinylArtMessage').textContent = 'Even wachten, probeer opnieuw.';
+        $('vinylArtFile').value = '';
+        return;
+    }
+    vinylArtBusy = true;
+    const notice = $('vinylArtMessage');
+    notice.textContent = file ? 'Afbeelding verwerken…' : 'Afbeelding verwijderen…';
+    renderVinylArtSettings();
+    try {
+        const image = file ? await resizeVinylArt(file) : null;
+        if (!await action({image},'/api/vinyl-art'))
+            throw Error('Opslaan mislukt. Probeer opnieuw.');
+        notice.textContent = file ? 'Afbeelding opgeslagen.' : 'Afbeelding verwijderd.';
+    } catch (e) {
+        notice.textContent = e.message;
+    } finally {
+        vinylArtBusy = false;
+        $('vinylArtFile').value = '';
+        renderVinylArtSettings();
+    }
+}
+
+$('vinylArtFile').onchange = e => {
+    const file = e.target.files[0];
+    if (file) changeVinylArt(file);
+};
+$('removeVinylArt').onclick = () => changeVinylArt(null);
+
+function settings(){renderVinylArtSettings();$('vinylArtMessage').textContent='';renderSpeakerNames();$('showVinyl').checked=!!state.show_vinyl;$('syncYamaha').checked=false;let ds=state.devices;options($('mainRole'),ds.map(d=>[d.ip,d.name]),state.main,'Niet ingesteld');options($('satRole'),ds.map(d=>[d.ip,d.name]),state.satellite,'Niet ingesteld');$('nameFields').replaceChildren();for(let d of ds){let label=el('label',null,d.model+' · '+d.ip),row=el('div','inline'),input=el('input');input.value=d.name;input.dataset.ip=d.ip;let remove=btn('Vergeet','',async()=>{if(confirm('Verwijder dit apparaat alleen uit Home Audio?')&&await action({action:'forget',ip:d.ip}))settings()});row.append(input,remove);label.append(row);$('nameFields').append(label)}$('diagnostics').textContent=JSON.stringify(ds.map(d=>({ip:d.ip,model:d.model,online:d.online,firmware:d.firmware,api_version:d.api_version,inputs:d.inputs,volume_range:d.volume_range,sound_fields:d.modes,functions:d.functions,speakers:d.speakers,speaker_error:d.speaker_error,link:d.dist,error:d.error||d.link_error})),null,2)}
 $('settingsOpen').onclick=()=>{settings();$('settings').showModal()};
 $('discover').onclick=async()=>{if(await action({action:'discover'}))settings()};
 $('add').onclick=async()=>{if(await action({action:'add',ip:$('ip').value.trim()})){$('ip').value='';settings()}};

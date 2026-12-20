@@ -380,3 +380,10 @@ section:has(#sources) { display: none; }
 .speaker-output.on .speaker-state {color:var(--green);font-weight:600}
 .speaker-name-group {margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 #speakerNameSettings[hidden] {display:none}
+
+.vinyl-art-settings {display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.vinyl-art-settings p {margin:0;color:var(--muted);font-size:.875rem}
+#vinylArtPreview {width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+#vinylArtPreview[hidden] {display:none}
+#vinylArtFile {min-width:0;width:100%;font:inherit}
+#vinylArtMessage:empty {display:none}

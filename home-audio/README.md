@@ -121,6 +121,8 @@ New installations start with three empty slots; the application does not infer p
 
 Vinyl is a separate, exclusive optional shortcut with the existing Main/Satellite RCA configuration. It does not change A/B speaker selection or volume. If any unused room fails to enter standby, the app reports the error and attempts to stop the other unused rooms as well. Hide or show it under **Instellingen → Geavanceerd → Toon Vinyl-preset**, then save Settings. Hiding it does not change the receivers or delete their assignments. It defaults to visible when Main and Satellite are configured. All other fixed controls retain their existing behaviour.
 
+For a personal vinyl image, open **Instellingen → Geavanceerd → Vinyl-afbeelding**, choose a photo, and the app immediately saves it locally. A preview and remove button are available in the same section. The browser converts supported images to JPEG (up to 512 pixels on the longest side); no additional Python dependencies or external image services are needed. The image is stored in the local configuration and appears when the configured Main is on and using PHONO. Spotify and internet radio artwork remain unchanged. As with other local settings, keep your configuration file private.
+
 ## API and implementation
 
 Control requests use the `/YamahaExtendedControl/v1/` prefix. The app discovers advertised capabilities using system and main endpoints, then uses distribution and netusb endpoints for groups and media.

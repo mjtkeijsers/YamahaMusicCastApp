@@ -18,6 +18,7 @@ from .types import (
     Topology,
     YamahaTransport,
 )
+from .vinyl_art import art_revision
 
 
 def ids(items: list[str | JsonObject]) -> list[str]:
@@ -182,6 +183,7 @@ class DeviceController:
             "show_vinyl": self.cfg.get(
                 "show_vinyl", bool(self.cfg["main"] and self.cfg["satellite"])
             ),
+            "vinyl_art": art_revision(self.cfg),
             "main": self.cfg["main"],
             "satellite": self.cfg["satellite"],
             "demo": self.demo,

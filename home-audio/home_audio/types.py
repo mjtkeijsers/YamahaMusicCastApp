@@ -48,6 +48,7 @@ class Preset(TypedDict):
 class Configuration(_RequiredConfiguration, total=False):
     presets: list[Preset]
     show_vinyl: bool
+    vinyl_art: str
     speaker_names: dict[str, dict[str, str]]
 
 
