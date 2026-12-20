@@ -358,6 +358,42 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(self.c.ready(self.a)["dist"]["role"], "none")
         self.assertEqual(self.c.ready(self.a)["status"]["volume"], 25)
 
+    def test_vinyl_is_exclusive_after_linked_preset_and_stops_other_group(self) -> None:
+        for slot in ("preset_2", "preset_3"):
+            with self.subTest(slot=slot):
+                self.c.dispatch({"action": "activate_preset", "id": slot})
+                self.c.group(self.r, [self.z])  # unrelated active group
+                self.c.dispatch({"action": "vinyl"})
+                state = self.c.state()["devices"]
+                self.assertEqual(
+                    {d["ip"] for d in state if d["status"]["power"] == "on"},
+                    {self.a, self.b},
+                )
+                self.assertTrue(all(d["dist"]["role"] == "none" for d in state))
+                self.assertEqual(self.c.ready(self.a)["status"]["input"], "phono")
+                self.assertEqual(self.c.ready(self.b)["status"]["input"], "cd")
+
+    def test_vinyl_reports_standby_failure_but_attempts_remaining_rooms(self) -> None:
+        self.c.dispatch({"action": "activate_preset", "id": "preset_2"})
+        self.c.setting(self.r, "power", "on")
+        self.c.setting(self.z, "power", "on")
+        self.fake.overrides[self.r, "main/setPower"] = Error("standby failed")
+        with self.assertRaisesRegex(Error, "overige ruimtes in standby"):
+            self.c.dispatch({"action": "vinyl"})
+        self.assertEqual(self.c.ready(self.r)["status"]["power"], "on")
+        self.assertEqual(self.c.ready(self.y)["status"]["power"], "standby")
+        self.assertEqual(self.c.ready(self.z)["status"]["power"], "standby")
+        self.assertEqual(self.c.ready(self.a)["status"]["input"], "phono")
+
+    def test_vinyl_validates_sources_before_stopping_other_rooms(self) -> None:
+        self.c.dispatch({"action": "activate_preset", "id": "preset_2"})
+        self.c.meta[self.a]["inputs"].remove("phono")
+        self.fake.calls.clear()
+        with self.assertRaisesRegex(Error, "PHONO ontbreekt"):
+            self.c.dispatch({"action": "vinyl"})
+        self.assertFalse(any("/set" in path for _, path, _, _ in self.fake.calls))
+        self.assertEqual(self.c.ready(self.y)["status"]["power"], "on")
+
     def test_single_room_preset_only_selected_soundbar(self) -> None:
         self.c.group(self.a, [self.b, self.y])
         self.c.dispatch({"action": "activate_preset", "id": "preset_1"})

@@ -924,7 +924,9 @@ const vinylActive = Boolean(
     vinylMain.status?.input === 'phono' &&
     ['cd','line_cd'].includes(vinylSat.status?.input) &&
     vinylMain.dist?.role === 'none' &&
-    vinylSat.dist?.role === 'none'
+    vinylSat.dist?.role === 'none' &&
+    ds.every(d=>d.ip===state.main || d.ip===state.satellite ||
+        (d.online && d.status?.power==='standby' && d.dist?.role==='none'))
 );
 
 $('vinyl').classList.toggle('active',vinylActive);

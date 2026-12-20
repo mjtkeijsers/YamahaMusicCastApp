@@ -1,6 +1,6 @@
 # Home Audio — Installation and usage guide
 
-**Application version: v2.1.3** · [Project overview and screenshots](../README.md)
+**Application version: v2.1.4** · [Project overview and screenshots](../README.md)
 
 Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
@@ -102,7 +102,7 @@ Receivers that return boolean `speaker_a` and/or `speaker_b` status in `system/g
 
 | Preset | Behaviour |
 | --- | --- |
-| Vinyl | Detaches the configured Main and Satellite from involved MusicCast groups, powers them on if necessary, selects PHONO on Main and CD (`line_cd` where advertised, otherwise `cd`) on Satellite. The RCA cable carries the sound; no digital Link is created between them. |
+| Vinyl | Detaches all known MusicCast groups, powers on the configured Main and Satellite if necessary, selects PHONO on Main and CD (`line_cd` where advertised, otherwise `cd`) on Satellite, and puts all other known rooms into standby. The RCA cable carries the sound; no digital Link is created between the pair. |
 | Hele huis (Whole house) | Uses Main as leader and links all other configured rooms. |
 | Resync | Rebuilds the current MusicCast group to recover from synchronisation problems. It does not measure or change Yamaha's audio buffering or timing. |
 | Alles uit (All off) | Places all known devices in standby. |
@@ -119,7 +119,7 @@ The three listening preset slots are editable under **Instellingen → Presets b
 
 New installations start with three empty slots; the application does not infer presets from room names. Existing saved presets are preserved, including labels, sources, volumes and device IDs. On upgrade from v2.0–v2.1.2 only the internal slot IDs are normalized to neutral IDs; the configuration is saved on the next normal save. If upgrading directly from a version before v2.0 without a saved `presets` list, upgrade via v2.1.2 first or configure the presets manually. Back up `config.json` before upgrading, especially if you might return to an older version. Device IDs rather than names or IP addresses are persisted in local `config.json`; rediscover devices after an IP change. Forgetting a device does not silently rebind its presets. Deleted presets are not recreated.
 
-Vinyl remains a separate optional shortcut with the existing Main/Satellite RCA configuration. Hide or show it under **Instellingen → Geavanceerd → Toon Vinyl-preset**, then save Settings. Hiding it does not change the receivers or delete their assignments. It defaults to visible when Main and Satellite are configured. All other fixed controls retain their existing behaviour.
+Vinyl is a separate, exclusive optional shortcut with the existing Main/Satellite RCA configuration. It does not change A/B speaker selection or volume. If any unused room fails to enter standby, the app reports the error and attempts to stop the other unused rooms as well. Hide or show it under **Instellingen → Geavanceerd → Toon Vinyl-preset**, then save Settings. Hiding it does not change the receivers or delete their assignments. It defaults to visible when Main and Satellite are configured. All other fixed controls retain their existing behaviour.
 
 ## API and implementation
 

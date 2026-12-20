@@ -13,10 +13,12 @@ def vinyl(controller: GroupController) -> str:
     for ip, src in [(a, "phono"), (b, cd_input)]:
         if src not in controller.ready(ip)["inputs"]:
             raise Error(f"{ip}: {src.upper()} ontbreekt.")
-    controller.detach([a, b], controller.topology())
+    top = controller.topology()
+    controller.detach(list(top), top)
     controller.setting(a, "source", "phono")
     controller.setting(b, "source", cd_input)
-    return "Vinyl: Main PHONO, Satellite CD. Geen MusicCast Link tussen deze apparaten."
+    _standby_others(controller, {a, b})
+    return "Vinyl: Main PHONO, Satellite CD via RCA. Overige ruimtes in standby."
 
 
 def _standby_others(controller: GroupController, selected: set[str]) -> None:
