@@ -72,6 +72,10 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
             files = {
                 "/": ("index.html", "text/html; charset=utf-8"),
                 "/app.js": ("app.js", "application/javascript; charset=utf-8"),
+                "/room-order.js": (
+                    "room-order.js",
+                    "application/javascript; charset=utf-8",
+                ),
                 "/style.css": ("style.css", "text/css; charset=utf-8"),
                 "/icon.svg": ("icon.svg", "image/svg+xml"),
                 "/classic-silver.png": ("classic-silver.png", "image/png"),
