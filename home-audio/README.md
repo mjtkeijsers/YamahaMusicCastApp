@@ -16,7 +16,7 @@ The original installation uses two R-N602 receivers, one R-N402D receiver and tw
 
 ## Installation on Ubuntu
 
-Clone the private repository using an authenticated GitHub account, then enter the application directory:
+Clone the repository, then enter the application directory (authenticate if required):
 
 ```bash
 git clone https://github.com/mjtkeijsers/YamahaMusicCastApp.git
@@ -72,7 +72,7 @@ The server must remain available. This is a local web app, not an offline or nat
 4. Give each device a unique, recognisable room name.
 5. Assign Main (turntable input) and Satellite (RCA cable to the second receiver), and save the settings.
 
-Reserve the server and device IP addresses in your router, especially on a mesh network. The local `config.json` stores the device list and assignments; it is intentionally excluded from Git. Back it up separately and keep the repository private. Device controls and available inputs depend on firmware capabilities.
+Reserve the server and device IP addresses in your router, especially on a mesh network. The local `config.json` stores the device list and assignments; it is intentionally excluded from Git. Back it up separately; never commit your runtime configuration. Device controls and available inputs depend on firmware capabilities.
 
 ## Everyday controls
 
@@ -101,7 +101,7 @@ Long titles scroll only when necessary; short titles stay still. The interface r
 | Daily Spots | LP hoek as leader, linked to Eethoek and De Grieze, with Spotify selected. |
 | Daily Net | Same three-room group, with Net Radio selected. |
 
-All seven presets execute without a confirmation dialogue. Daily Spots and Daily Net retain the group when it already matches; other independent rooms are not deliberately powered off. Source selection does not guarantee that a streaming service has a playable session. The three listening presets resolve the exact configured room names (case-insensitively); rename these in `server.py` if adapting the app to a different house.
+All seven presets execute without a confirmation dialogue. Daily Spots and Daily Net retain the group when it already matches; other independent rooms are not deliberately powered off. Source selection does not guarantee that a streaming service has a playable session. The three listening presets resolve the exact configured room names (case-insensitively); rename these in `home_audio/presets.py` if adapting the app to a different house.
 
 ## API and implementation
 
@@ -137,21 +137,58 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 
 | Path | Purpose |
 | --- | --- |
-| `server.py` | Python HTTP server, Yamaha API, discovery, configuration, groups and presets. |
+| `server.py` | Thin compatibility entry point, used by the existing systemd service. |
+| `home_audio/transport.py` | HTTP requests, local IP validation and SSDP discovery. |
+| `home_audio/devices.py` | Device capabilities, configuration, status and controls. |
+| `home_audio/groups.py` | Group topology, linking, unlinking and rollback. |
+| `home_audio/presets.py` | Vinyl and personal listening presets. |
+| `home_audio/media.py` | Transport commands and radio favourites. |
+| `home_audio/controller.py` | Routes browser actions to business logic. |
+| `home_audio/http.py` | HTTP interface, request validation and CLI. |
+| `home_audio/demo.py` / `types.py` | Device simulator and shared type definitions. |
 | `static/index.html` | Application structure. |
 | `static/app.js` | Interface, state refresh, live controls and interaction. |
 | `static/style.css` | Responsive visual design. |
 | `static/classic-silver.svg` / `.png` | Custom app icon. |
 | `install-ubuntu.sh` | User systemd installation. |
-| `test_home_audio.py` | Original eight automated simulator and HTTP tests. |
+| `test_home_audio.py`, `test_business.py`, `test_transport.py` | Automated regression tests using simulated Yamaha devices and local HTTP requests. |
 
-Run the existing test suite from the `home-audio` directory:
+## Development and quality checks
+
+From the repository root, with Python 3.10+ and Node.js available:
 
 ```bash
-python3 -m unittest -v
+make dev                      # pinned Ruff, Pyright and coverage.py in .venv
+make hooks                    # activate local Git pre-commit checks
+make lint                     # Ruff lint/format, Pyright, JavaScript syntax
+make test                     # unittest with a minimum 80% coverage gate
+make clean                    # remove generated Python and coverage caches
+make install HOST=192.168.1.63 PORT=8765  # install/restart the Ubuntu user service
 ```
 
-The original suite predates most v1.9.x enhancements and does not provide complete regression coverage. The owner has tested the live installation on the five Yamaha devices and iPhone, including volume, grouping, Vinyl, listening presets, radio selection and Resync. Other hardware and firmware combinations remain unverified.
+`make install` defaults to the owner's LAN address and port; change HOST for other
+installations. It does not install development tools. Run as a normal user.
+Enable linger separately if the service must run after log-out.
+
+The local hook runs lint and type checking before each commit after `make hooks`.
+The GitHub Actions workflow runs the same checks and unit tests on push and pull
+request, on Python 3.10 and 3.12. The Python type configuration uses Pyright's
+standard mode, typed configuration records, a transport protocol and annotations
+for function signatures. External Yamaha and browser JSON is intentionally typed
+as a dynamic mapping at that boundary, not a claim that arbitrary device payloads
+are fully statically validated.
+
+Coverage measures all application Python files, including the HTTP and transport
+layers, entry point and simulator; test files are excluded. Branch coverage is
+enabled, with the combined statement/branch score failing below 80%. Tests
+exercise actual control decisions and API commands, including volume limits,
+source activation, config persistence, device identity migration, group rollback,
+incremental unlinking, personal presets, radio slot selection, network failures
+and request validation. There is no physical hardware or Spotify account in CI.
+
+The original live installation has been tested by the owner. The refactored
+backend requires a fresh hardware smoke test before deployment; browser
+JavaScript is syntax-checked but not included in Python coverage.
 
 ## Updating the installed copy
 
@@ -162,8 +199,9 @@ git status --short
 git pull --ff-only
 ```
 
-Restart the service after changes to `server.py`; refresh the browser after frontend changes. Documentation-only updates require no restart. Keep your local configuration separate from Git history.
+Restart the service after changes to the Python backend; refresh the browser after frontend changes. Documentation-only updates require no restart. Keep your local configuration separate from Git history.
 
 ## Project credits
 
 Created with ChatGPT through prompting and iterative collaboration, without manual application coding by the repository owner. GPT-6.2 is the model used in the current development session. The owner defined the requirements, made design decisions, deployed changes and verified them on real hardware. See the [project overview](../README.md).
+

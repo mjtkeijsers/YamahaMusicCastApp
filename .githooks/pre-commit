@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+# Check the same tracked contents that will be committed, not unstaged edits.
+if ! git diff --quiet -- home-audio pyproject.toml Makefile requirements-dev.txt; then
+    echo "Stage or stash unstaged code/tooling changes before committing." >&2
+    exit 1
+fi
+make lint

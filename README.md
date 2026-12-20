@@ -39,6 +39,10 @@ The controller runs on a 24/7 Ubuntu server connected to the same Deco M9 Plus m
 
 See the [English installation and usage guide](home-audio/README.md) for requirements, demo mode, Ubuntu service setup, device configuration, API details and troubleshooting.
 
+## Development
+
+Run `make dev` to install pinned development tools into a local virtual environment, `make hooks` to enable the repository's pre-commit lint/type checks, `make lint` and `make test` before proposing changes. The test target enforces at least 80% combined Python statement/branch coverage using coverage.py. GitHub Actions runs lint and tests on pushes and pull requests using Python 3.10 and 3.12. See the [developer guide](home-audio/README.md#development-and-quality-checks) for details.
+
 ## How this project was made
 
 This entire application was created with ChatGPT through conversational prompting (GPT-6.2 is the model used in the current development session). ChatGPT generated the source code, interface and incremental changes, and helped troubleshoot the installation.
@@ -47,6 +51,7 @@ The repository owner did not write application code by hand. Instead, the owner 
 
 ## Scope
 
-This is a private, personal project, not a commercial product or an official Yamaha application. The user interface is Dutch; the documentation is English. No new audio hardware was required.
+This is a personal project, not a commercial product or an official Yamaha application. The user interface is Dutch; the documentation is English. No new audio hardware was required.
 
 Use only on a trusted local network. There is no user login or TLS, and the web app must not be exposed publicly.
+

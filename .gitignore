@@ -17,3 +17,13 @@ __pycache__/
 *.tmp
 *.log
 .DS_Store
+
+
+# Development and coverage output
+.ruff_cache/
+.pytest_cache/
+.pyright/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
