@@ -72,6 +72,10 @@ The server must remain available. This is a local web app, not an offline or nat
 4. Give each device a unique, recognisable room name.
 5. Assign Main (turntable input) and Satellite (RCA cable to the second receiver), and save the settings.
 
+Room names are local aliases by default. Edit them in Settings; select **Gewijzigde namen ook op Yamaha opslaan** to write only the edited names to the devices as well (maximum 64 UTF-8 bytes, non-empty). The app checks device identity and reads each name back before saving it locally. If a batch fails after some successful writes, already confirmed names are retained; the error identifies the failed device. Use **Haal namen op van Yamaha** to explicitly replace local aliases with the actual Yamaha names. Import is read-only on the hardware and only applies locally if all names can be read. An unreachable device is not automatically powered on.
+
+The Yamaha API changes the main-zone and network names together; MusicCast and Spotify may need to refresh. The checkbox defaults to off each time Settings opens.
+
 Reserve the server and device IP addresses in your router, especially on a mesh network. The local `config.json` stores the device list and assignments; it is intentionally excluded from Git. Back it up separately; never commit your runtime configuration. Device controls and available inputs depend on firmware capabilities.
 
 ## Everyday controls
@@ -101,13 +105,13 @@ Long titles scroll only when necessary; short titles stay still. The interface r
 | Daily Spots | LP hoek as leader, linked to Eethoek and De Grieze, with Spotify selected. |
 | Daily Net | Same three-room group, with Net Radio selected. |
 
-All seven presets execute without a confirmation dialogue. Daily Spots and Daily Net retain the group when it already matches; other independent rooms are not deliberately powered off. Source selection does not guarantee that a streaming service has a playable session. The three listening presets resolve the exact configured room names (case-insensitively); rename these in `home_audio/presets.py` if adapting the app to a different house.
+All seven presets execute without a confirmation dialogue. Daily Spots and Daily Net retain the group when it already matches; other independent rooms are not deliberately powered off. Source selection does not guarantee that a streaming service has a playable session. The three listening presets use the original case-insensitive room names to migrate existing assignments once, then store stable Yamaha device IDs in the local `preset_devices` configuration. Renaming a room does not change its assignment. Rediscover a device if its IP changes; an unavailable or ambiguous ID fails safely rather than selecting another room by name. For a different household, the legacy seed roles or local device-ID assignments must be adapted; there is no preset editor yet.
 
 ## API and implementation
 
 Control requests use the `/YamahaExtendedControl/v1/` prefix. The app discovers advertised capabilities using system and main endpoints, then uses distribution and netusb endpoints for groups and media.
 
-- `system/getDeviceInfo`, `system/getFeatures`, `system/getNameText`
+- `system/getDeviceInfo`, `system/getFeatures`, `system/getNameText`, `system/setNameText`
 - `main/getStatus`, `main/setPower`, `main/setInput`, `main/setVolume`, `main/setMute`, `main/getSoundProgramList`, `main/setSoundProgram`
 - `dist/getDistributionInfo`, `dist/setClientInfo`, `dist/setServerInfo`, `dist/startDistribution`
 - `netusb/getPlayInfo`, `netusb/setPlayback`, `netusb/getRecentInfo`, `netusb/getPresetInfo`, `netusb/recallRecentItem`, `netusb/recallPreset`, `netusb/storePreset`
@@ -142,6 +146,7 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 | `home_audio/devices.py` | Device capabilities, configuration, status and controls. |
 | `home_audio/groups.py` | Group topology, linking, unlinking and rollback. |
 | `home_audio/presets.py` | Vinyl and personal listening presets. |
+| `home_audio/room_names.py` | Stable preset assignments, local and Yamaha names, read-back verification. |
 | `home_audio/media.py` | Transport commands and radio favourites. |
 | `home_audio/controller.py` | Routes browser actions to business logic. |
 | `home_audio/http.py` | HTTP interface, request validation and CLI. |
@@ -220,4 +225,5 @@ Restart the service after changes to the Python backend; refresh the browser aft
 ## Project credits
 
 Created with ChatGPT through prompting and iterative collaboration, without manual application coding by the repository owner. GPT-6.2 is the model used in the current development session. The owner defined the requirements, made design decisions, deployed changes and verified them on real hardware. See the [project overview](../README.md).
+
 

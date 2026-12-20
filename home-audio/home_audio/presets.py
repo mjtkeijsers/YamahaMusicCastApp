@@ -1,5 +1,6 @@
 from .devices import clients
 from .groups import GroupController
+from .room_names import preset_rooms, remember_preset_devices
 from .types import Error
 
 
@@ -19,21 +20,25 @@ def vinyl(controller: GroupController) -> str:
 
 
 def listening_preset(controller: GroupController, preset: str) -> str:
-    def room(name: str) -> str:
-        matches = [
-            ip
-            for ip, d in controller.cfg["devices"].items()
-            if d.get("name", "").strip().casefold() == name.casefold()
-        ]
-        if len(matches) != 1:
-            raise Error("Ruimte niet uniek gevonden: " + name)
-        return matches[0]
+    remember_preset_devices(controller)
+    rooms = preset_rooms(controller)
+
+    def room(role: str) -> str:
+        if role not in rooms:
+            raise Error("Ruimte niet uniek gevonden: " + role)
+        ip = rooms[role]
+        identity = controller.api(ip, "system/getDeviceInfo").get("device_id")
+        if identity != controller.cfg.get("preset_devices", {}).get(role):
+            raise Error("Apparaat-ID gewijzigd; zoek apparaten opnieuw: " + role)
+        return ip
 
     if preset == "morning":
         ip = room("De Zwarte")
 
         if "spotify" not in controller.ready(ip)["inputs"]:
-            raise Error("Spotify niet beschikbaar op De Zwarte.")
+            raise Error(
+                "Spotify niet beschikbaar op " + controller.cfg["devices"][ip]["name"]
+            )
 
         top = controller.topology()
         controller.detach(list(top), top)
@@ -47,7 +52,7 @@ def listening_preset(controller: GroupController, preset: str) -> str:
                 if controller.ready(other)["status"]["power"] == "on":
                     controller.setting(other, "power", "standby")
 
-        return "Morning Mood: Spotify op De Zwarte."
+        return "Morning Mood: Spotify op " + controller.cfg["devices"][ip]["name"] + "."
 
     if preset not in ("daily_spots", "daily_net"):
         raise Error("Onbekende luisterpreset.")
@@ -85,4 +90,9 @@ def listening_preset(controller: GroupController, preset: str) -> str:
         controller.group(leader, peers)
 
     label = "Daily Spots" if preset == "daily_spots" else "Daily Net"
-    return label + ": LP hoek, Eethoek en De Grieze."
+    return (
+        label
+        + ": "
+        + ", ".join(controller.cfg["devices"][ip]["name"] for ip in [leader, *peers])
+        + "."
+    )

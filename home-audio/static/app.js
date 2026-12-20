@@ -635,10 +635,9 @@ function quickLinkButton(d) {
 }
 
 
-function presetRoom(name) {
-    return state.devices.find(d=>
-        d.name.trim().toLowerCase()===name.toLowerCase()
-    );
+function presetRoom(role) {
+    const ip = state.preset_rooms?.[role];
+    return ip ? device(ip) : undefined;
 }
 
 function activeDaily(source) {
@@ -670,6 +669,8 @@ function activeDaily(source) {
 
 function renderListeningPresets() {
     const z=presetRoom('De Zwarte');
+    $('morningMood').querySelector('small').textContent =
+        z ? 'Spotify · '+z.name : 'Spotify';
 
     const morningActive=Boolean(
         z?.online &&
@@ -831,11 +832,15 @@ $('whole').setAttribute('aria-pressed',String(wholeActive));
 $('vinyl').disabled=!state.main||!state.satellite;$('whole').disabled=!m||ds.length<2;$('repair').disabled=groupIPs(m).length<2;$('alloff').disabled=!ds.length;
  $('group').disabled=!leader||ds.length<2;$('unlink').disabled=!ds.length;
 }
-function settings(){let ds=state.devices;options($('mainRole'),ds.map(d=>[d.ip,d.name]),state.main,'Niet ingesteld');options($('satRole'),ds.map(d=>[d.ip,d.name]),state.satellite,'Niet ingesteld');$('nameFields').replaceChildren();for(let d of ds){let label=el('label',null,d.model+' · '+d.ip),row=el('div','inline'),input=el('input');input.value=d.name;input.dataset.ip=d.ip;let remove=btn('Vergeet','',async()=>{if(confirm('Verwijder dit apparaat alleen uit Home Audio?')&&await action({action:'forget',ip:d.ip}))settings()});row.append(input,remove);label.append(row);$('nameFields').append(label)}$('diagnostics').textContent=JSON.stringify(ds.map(d=>({ip:d.ip,model:d.model,online:d.online,firmware:d.firmware,api_version:d.api_version,inputs:d.inputs,volume_range:d.volume_range,sound_fields:d.modes,functions:d.functions,link:d.dist,error:d.error||d.link_error})),null,2)}
+function settings(){$('syncYamaha').checked=false;let ds=state.devices;options($('mainRole'),ds.map(d=>[d.ip,d.name]),state.main,'Niet ingesteld');options($('satRole'),ds.map(d=>[d.ip,d.name]),state.satellite,'Niet ingesteld');$('nameFields').replaceChildren();for(let d of ds){let label=el('label',null,d.model+' · '+d.ip),row=el('div','inline'),input=el('input');input.value=d.name;input.dataset.ip=d.ip;let remove=btn('Vergeet','',async()=>{if(confirm('Verwijder dit apparaat alleen uit Home Audio?')&&await action({action:'forget',ip:d.ip}))settings()});row.append(input,remove);label.append(row);$('nameFields').append(label)}$('diagnostics').textContent=JSON.stringify(ds.map(d=>({ip:d.ip,model:d.model,online:d.online,firmware:d.firmware,api_version:d.api_version,inputs:d.inputs,volume_range:d.volume_range,sound_fields:d.modes,functions:d.functions,link:d.dist,error:d.error||d.link_error})),null,2)}
 $('settingsOpen').onclick=()=>{settings();$('settings').showModal()};
 $('discover').onclick=async()=>{if(await action({action:'discover'}))settings()};
 $('add').onclick=async()=>{if(await action({action:'add',ip:$('ip').value.trim()})){$('ip').value='';settings()}};
-$('save').onclick=async()=>{let names={};for(let inp of $('nameFields').querySelectorAll('input'))names[inp.dataset.ip]=inp.value;if(await action({action:'settings',main:$('mainRole').value,satellite:$('satRole').value,names})){leader=state.main||leader;render();$('settings').close()}};
+$('importYamahaNames').onclick=async()=>{
+    if(!confirm('Vervang alle lokale kamernamen door de actuele Yamaha-namen? Niet-opgeslagen wijzigingen vervallen.'))return;
+    if(await action({action:'import_names'}))settings();
+};
+$('save').onclick=async()=>{let names={};for(let inp of $('nameFields').querySelectorAll('input'))names[inp.dataset.ip]=inp.value;if(await action({action:'settings',main:$('mainRole').value,satellite:$('satRole').value,names,sync_yamaha:$('syncYamaha').checked})){leader=state.main||leader;render();$('settings').close()}};
 $('leader').onchange=()=>{leader=$('leader').value;members.delete(leader);render()};
 $('refresh').onclick=()=>refresh(true);
 $('mainPower').onclick=()=>{let m=target();if(m)cmd(m.ip,'power',m.status?.power==='on'?'standby':'on')};
@@ -908,3 +913,4 @@ refresh(true);setInterval(()=>refresh(),4500);document.addEventListener('visibil
             .observe(hero, {childList:true, subtree:true});
     }
 }
+

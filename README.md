@@ -18,6 +18,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Now Playing with album artwork, artist and album metadata, compact scrolling track titles and playback controls where supported.
 - Responsive individual volume and mute controls, plus a master volume that follows the current group or vinyl pair.
 - Individual source selection, sound-field control and quick Link / Unlink.
+- Local room aliases, optional Yamaha device renaming and on-demand name import; listening presets retain their device identities.
 - One-tap listening presets, all-house grouping, standby and Resync.
 - Internet radio favourites and recent stations from the Yamaha device.
 - iPhone Home Screen icon inspired by classic silver Hi-Fi equipment.
@@ -54,4 +55,5 @@ The repository owner did not write application code by hand. Instead, the owner 
 This is a personal project, not a commercial product or an official Yamaha application. The user interface is Dutch; the documentation is English. No new audio hardware was required.
 
 Use only on a trusted local network. There is no user login or TLS, and the web app must not be exposed publicly.
+
 
