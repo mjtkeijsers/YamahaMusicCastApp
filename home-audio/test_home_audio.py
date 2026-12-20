@@ -92,7 +92,11 @@ class Tests(unittest.TestCase):
         t.start()
         base = f"http://127.0.0.1:{srv.server_port}"
         try:
-            self.assertIn(b"Home Audio", urllib.request.urlopen(base).read())
+            page = urllib.request.urlopen(base).read()
+            self.assertIn(b"Home Audio", page)
+            self.assertIn(b'src="/room-order.js"', page)
+            with urllib.request.urlopen(base + "/room-order.js") as asset:
+                self.assertIn(b"function orderRoomCards", asset.read())
             state = json.load(urllib.request.urlopen(base + "/api/state"))
             data = json.dumps(
                 {"action": "device", "ip": self.a, "kind": "source", "value": "cd"}

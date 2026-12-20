@@ -1,6 +1,6 @@
 # Home Audio — Installation and usage guide
 
-**Application version: v2.1.0** · [Project overview and screenshot](../README.md)
+**Application version: v2.1.1** · [Project overview and screenshot](../README.md)
 
 Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
@@ -85,7 +85,7 @@ Reserve the server and device IP addresses in your router, especially on a mesh 
 | Now Playing | Prefers the powered-on Main receiver, otherwise the only active room when there is one. Shows track, artist, album and artwork when metadata is available. |
 | Playback | Previous, play/pause and next when the source reports support for the command. Spotify Connect can still be used to select music. |
 | Master volume | Adjusts the current linked group, the active RCA vinyl pair or the selected playback device. Relative per-room volume offsets are preserved where possible, within device limits. |
-| Ruimtes (Rooms) | Per-device power, volume, mute and source list. Sliders send coalesced updates while being moved. |
+| Ruimtes (Rooms) | Per-device power, volume, mute and source list. Sliders send coalesced updates while being moved. Room cards dynamically prioritize the current group leader, linked receivers and soundbars, other active rooms, then standby and offline devices. Saved device order is unchanged. |
 | Sound Field | Choose firmware-reported modes when supported (for example Stereo on the YAS-306). |
 | Speakers A/B | Independently switch supported stereo receiver outputs. Active status is read from the receiver; unavailable or standby controls are disabled. |
 | Quick Link / Unlink | Add or remove individual rooms from the current MusicCast group. A warning is retained for PHONO over MusicCast. |

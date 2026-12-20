@@ -879,7 +879,7 @@ function render(){
  if(!sourceRoom)$('sources').append(
     el('div','empty','Voeg eerst een Yamaha toe.'));
  $('rooms').replaceChildren();
- for(let d of ds){
+ for(let d of orderRoomCards(ds,m)){
   let s=d.status||{},r=d.volume_range||{},active=d.online&&s.power==='on',card=el('article','room'),row=el('div','room-top'),icon=el('div','device-icon',d.model?.includes('YAS')?'▰':'▥'),info=el('div','room-title'),name=el('b',null,d.name);
   info.append(name);let sub=el('small');sub.append(el('span','status-dot'+(active?' on':'')),document.createTextNode((d.model||d.ip)+' · '+(!d.online?'Offline':!active?'Standby':title(s.input,d))+(groupRole(d)==='server'?' · Leider':groupRole(d)==='client'?' · Link':'')));info.append(sub);
   let p=btn('⏻','icon power'+(active?' on':''),()=>cmd(d.ip,'power',active?'standby':'on'));p.setAttribute('aria-label',d.name+' aan of uit');p.disabled=!d.online;row.append(icon,info);
