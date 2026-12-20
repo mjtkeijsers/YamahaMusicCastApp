@@ -21,10 +21,14 @@ class DeviceRecord(_DeviceName, total=False):
     device_id: str | None
 
 
-class Configuration(TypedDict):
+class _RequiredConfiguration(TypedDict):
     devices: dict[str, DeviceRecord]
     main: str
     satellite: str
+
+
+class Configuration(_RequiredConfiguration, total=False):
+    preset_devices: dict[str, str]
 
 
 class YamahaTransport(Protocol):

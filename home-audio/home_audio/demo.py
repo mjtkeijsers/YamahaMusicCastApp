@@ -24,6 +24,7 @@ class Demo:
             )
             self.devices[ip] = {
                 "model": model,
+                "room_name": model + " · " + str(i),
                 "inputs": inputs,
                 "modes": modes,
                 "status": {
@@ -79,11 +80,14 @@ class Demo:
                 "distribution": {"server_zone_list": ["main"]},
             }
         elif path == "system/getNameText":
-            out = {
-                "zone_list": [
-                    {"id": "main", "text": d["model"] + " · " + ip.split(".")[-1]}
-                ]
-            }
+            if p.get("id") == "main":
+                out = {"id": "main", "text": d["room_name"]}
+            else:
+                out = {"zone_list": [{"id": "main", "text": d["room_name"]}]}
+        elif path == "system/setNameText":
+            if b.get("id") != "main":
+                raise Error("Ongeldige zone.")
+            d["room_name"] = b["text"]
         elif path == "main/getStatus":
             out = s
         elif path == "main/getSoundProgramList":

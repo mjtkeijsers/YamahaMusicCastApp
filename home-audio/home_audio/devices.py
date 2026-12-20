@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import cast
 
 from .demo import Demo
+from .room_names import preset_rooms, remember_preset_devices
 from .transport import call, local_ip
 from .types import (
     ROOT,
@@ -159,8 +160,10 @@ class DeviceController:
     def state(self) -> JsonObject:
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
             devices = list(pool.map(self.status, list(self.cfg["devices"])))
+        remember_preset_devices(self, probe_missing=False)
         return {
             "devices": devices,
+            "preset_rooms": preset_rooms(self),
             "main": self.cfg["main"],
             "satellite": self.cfg["satellite"],
             "demo": self.demo,

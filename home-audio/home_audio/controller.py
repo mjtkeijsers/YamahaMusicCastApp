@@ -5,6 +5,7 @@ from .demo import Demo
 from .groups import GroupController
 from .media import playback, radio_action
 from .presets import listening_preset, vinyl
+from .room_names import import_names, save_settings
 from .transport import discover
 from .types import Error, JsonObject
 
@@ -32,19 +33,9 @@ class Controller(GroupController):
             self.add(b["ip"])
             return "Apparaat toegevoegd."
         if action == "settings":
-            main = b.get("main", "")
-            sat = b.get("satellite", "")
-            for ip in (main, sat):
-                if ip:
-                    self.known(ip)
-            if main and main == sat:
-                raise Error("Main en Satellite moeten verschillen.")
-            for ip, name in b.get("names", {}).items():
-                self.known(ip)
-                self.cfg["devices"][ip]["name"] = str(name).strip()[:60] or ip
-            self.cfg.update(main=main, satellite=sat)
-            self.save()
-            return "Instellingen opgeslagen."
+            return save_settings(self, b)
+        if action == "import_names":
+            return import_names(self)
         if action == "forget":
             ip = self.known(b["ip"])
             self.cfg["devices"].pop(ip)
