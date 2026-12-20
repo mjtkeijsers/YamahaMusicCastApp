@@ -250,7 +250,7 @@ wheels = [
 
 [[package]]
 name = "yamaha-musiccast-app"
-version = "2.1.2"
+version = "2.1.3"
 source = { virtual = "." }
 
 [package.dev-dependencies]

@@ -5,7 +5,7 @@ from .demo import Demo
 from .groups import GroupController
 from .media import playback, radio_action
 from .preset_config import delete_preset, save_preset
-from .presets import activate_preset, listening_preset, vinyl
+from .presets import activate_preset, vinyl
 from .room_names import import_names, save_settings
 from .speakers import switch_speaker
 from .transport import discover
@@ -15,9 +15,6 @@ from .types import Error, JsonObject
 class Controller(GroupController):
     def vinyl(self) -> str:
         return vinyl(self)
-
-    def listening_preset(self, preset: str) -> str:
-        return listening_preset(self, preset)
 
     def dispatch(self, b: JsonObject) -> str:
         action = b.get("action")
@@ -58,8 +55,6 @@ class Controller(GroupController):
             return delete_preset(self, b.get("id"))
         if action == "activate_preset":
             return activate_preset(self, b["id"])
-        if action == "listening_preset":
-            return self.listening_preset(b["preset"])
 
         if action in ("radio_select", "radio_save"):
             return radio_action(self, action, b)

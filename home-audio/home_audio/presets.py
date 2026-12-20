@@ -1,7 +1,6 @@
 from .devices import clients
 from .groups import GroupController
-from .preset_config import SLOTS, migrate, resolve, source_for
-from .room_names import remember_preset_devices
+from .preset_config import resolve, source_for
 from .types import Error, JsonObject
 
 
@@ -34,18 +33,6 @@ def _standby_others(controller: GroupController, selected: set[str]) -> None:
             errors.append(f"{name}: {exc}")
     if errors:
         raise Error("Niet alle overige ruimtes in standby: " + "; ".join(errors))
-
-
-def listening_preset(controller: GroupController, preset: str) -> str:
-    """Compatibility endpoint for older clients; use the same execution engine."""
-    if preset not in SLOTS:
-        raise Error("Onbekende luisterpreset.")
-    if "presets" not in controller.cfg:
-        remember_preset_devices(controller)
-        migrate(controller)
-    if not any(p["id"] == preset for p in controller.cfg.get("presets", [])):
-        raise Error("Ruimte niet uniek gevonden of preset niet ingesteld.")
-    return activate_preset(controller, preset)
 
 
 def activate_preset(controller: GroupController, slot: str) -> str:

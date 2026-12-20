@@ -8,89 +8,6 @@ from .types import Error, JsonObject
 if TYPE_CHECKING:
     from .devices import DeviceController
 
-# Legacy room names are used only to discover the original preset assignments.
-PRESET_ROLES = ("LP hoek", "Eethoek", "De Grieze", "De Zwarte")
-
-
-def _role_candidates(controller: "DeviceController", role: str) -> list[str]:
-    return [
-        ip
-        for ip, record in controller.cfg["devices"].items()
-        if record["name"].strip().casefold() == role.casefold()
-    ]
-
-
-def remember_preset_devices(
-    controller: "DeviceController", *, probe_missing: bool = True
-) -> None:
-    """Migrate each unambiguous old name once; never rebind an assigned role."""
-    bindings = controller.cfg.setdefault("preset_devices", {})
-    changed = False
-    for role in PRESET_ROLES:
-        if role in bindings:
-            continue
-        candidates = _role_candidates(controller, role)
-        if len(candidates) != 1:
-            continue
-        ip = candidates[0]
-        record = controller.cfg["devices"][ip]
-        identity = record.get("device_id")
-        if not identity:
-            meta = controller.meta.get(ip)
-            if meta is None and probe_missing:
-                try:
-                    meta = controller.probe(ip)
-                    controller.meta[ip] = meta
-                except Error:
-                    continue
-            identity = meta.get("device_id") if meta else None
-        if not isinstance(identity, str) or not identity:
-            continue
-        if controller.meta.get(ip, {}).get("device_id", identity) != identity:
-            continue
-        if identity in bindings.values() or any(
-            other != ip and d.get("device_id") == identity
-            for other, d in controller.cfg["devices"].items()
-        ):
-            continue
-        record["device_id"] = identity
-        bindings[role] = identity
-        changed = True
-    if changed:
-        controller.save()
-
-
-def preset_rooms(controller: "DeviceController") -> dict[str, str]:
-    """Resolve saved IDs to current known addresses, never back to names."""
-    result = {}
-    for role, identity in controller.cfg.get("preset_devices", {}).items():
-        matches = [
-            ip
-            for ip, record in controller.cfg["devices"].items()
-            if record.get("device_id") == identity
-            and controller.meta.get(ip, {}).get("device_id", identity) == identity
-        ]
-        if len(matches) == 1:
-            result[role] = matches[0]
-    return result
-
-
-def _protect_unbound_roles(
-    controller: "DeviceController", names: dict[str, str]
-) -> None:
-    """Do not lose the old alias before its preset ID has been captured."""
-    if "presets" in controller.cfg:
-        return
-    remember_preset_devices(controller)
-    for role in PRESET_ROLES:
-        if role in controller.cfg.get("preset_devices", {}):
-            continue
-        candidates = _role_candidates(controller, role)
-        if len(candidates) == 1:
-            ip = candidates[0]
-            if ip in names and names[ip].casefold() != role.casefold():
-                raise Error("Verbind eerst de Yamaha voor luisterpreset: " + role)
-
 
 def _read_yamaha_name(controller: "DeviceController", ip: str) -> str:
     controller.known(ip)
@@ -150,7 +67,6 @@ def save_settings(controller: "DeviceController", b: JsonObject) -> str:
         else:
             names[ip] = value[:60] or ip
     speaker_names = validate_speaker_names(controller, b.get("speaker_names", {}))
-    _protect_unbound_roles(controller, names)
 
     if sync:
         changed = {
@@ -196,7 +112,6 @@ def save_settings(controller: "DeviceController", b: JsonObject) -> str:
 def import_names(controller: "DeviceController") -> str:
     """Import all names, without writing any settings to the Yamaha devices."""
     names = {ip: _read_yamaha_name(controller, ip) for ip in controller.cfg["devices"]}
-    _protect_unbound_roles(controller, names)
     for ip, name in names.items():
         _remember_name(controller, ip, name)
     controller.save()
