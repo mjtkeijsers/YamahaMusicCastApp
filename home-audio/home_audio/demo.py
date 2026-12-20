@@ -137,6 +137,8 @@ class Demo:
                 group_id=b["group_id"] or ZERO,
                 client_list=[{"ip_address": item} for item in current],
             )
+        elif path == "dist/setGroupName":
+            dist["group_name"] = b["name"] or d["room_name"]
         elif path in ("dist/startDistribution", "dist/stopDistribution"):
             pass
         elif path == "netusb/getPlayInfo":

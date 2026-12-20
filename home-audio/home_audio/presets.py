@@ -118,8 +118,11 @@ def activate_preset(controller: GroupController, slot: str) -> str:
         current = controller.ready(ip)["status"]
         if current["input"] != src or current["power"] != "on":
             controller.setting(ip, "source", src)
-    if linked and not already_linked:
-        controller.group(leader, peers)
+    if linked:
+        if already_linked:
+            controller.name_group(leader, peers, preset["name"])
+        else:
+            controller.group(leader, peers, name=preset["name"])
     if preset["exclusive"]:
         _standby_others(controller, selected)
     return preset["name"] + " geactiveerd."

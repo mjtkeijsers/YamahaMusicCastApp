@@ -1,11 +1,59 @@
+import logging
 import time
 import uuid
 
 from .devices import DeviceController, clients
 from .types import ZERO, Error, Topology
 
+LOGGER = logging.getLogger(__name__)
+MAX_GROUP_NAME_BYTES = 128
+
+
+def fit_group_name(name: str, suffix: str = "") -> str:
+    """Respect Yamaha's UTF-8 byte limit while preserving the room count."""
+    budget = MAX_GROUP_NAME_BYTES - len(suffix.encode("utf-8"))
+    return name.encode("utf-8")[:budget].decode("utf-8", errors="ignore") + suffix
+
 
 class GroupController(DeviceController):
+    def name_group(
+        self, leader: str, peers: list[str], name: str | None = None
+    ) -> None:
+        """Best effort: a cosmetic name failure must never undo a working group."""
+        count = len(set(peers) - {leader})
+        if not count:
+            label = ""  # Restore Yamaha's default name when the group disappears.
+        elif name:
+            label = fit_group_name(name)
+        else:
+            suffix = f" +{count} ruimte" + ("s" if count != 1 else "")
+            label = fit_group_name(self.cfg["devices"][leader]["name"], suffix)
+        try:
+            self.api(leader, "dist/setGroupName", body={"name": label})
+        except Error as exc:
+            LOGGER.warning("Group name update failed for %s: %s", leader, exc)
+
+    def resync(self, leader: str, peers: list[str]) -> str:
+        # Keep a preset name only when it matches the existing group membership.
+        self.known(leader)
+        top = self.topology()
+        current = top[leader]
+        name = current.get("group_name")
+        named_presets = {
+            fit_group_name(p["name"])
+            for p in self.cfg.get("presets", [])
+            if p["mode"] == "linked"
+        }
+        if set(peers) == set(self.cfg["devices"]) - {leader}:
+            named_presets.add("Hele huis")
+        preserve = (
+            isinstance(name, str)
+            and name in named_presets
+            and current.get("role") == "server"
+            and set(clients(current)) - {leader} == set(peers)
+        )
+        return self.group(leader, peers, name=name if preserve else None)
+
     def detach(self, targets: list[str], top: Topology) -> int:
         """Remove whole affected groups, refuse if topology is incomplete."""
         groups = {
@@ -43,9 +91,10 @@ class GroupController(DeviceController):
                         body={"group_id": "", "zone": ["main"]},
                     )
             self.api(server, "dist/setServerInfo", body={"group_id": ""})
+            self.name_group(server, [])
         return len(plans)
 
-    def group(self, leader: str, peers: list[str]) -> str:
+    def group(self, leader: str, peers: list[str], name: str | None = None) -> str:
         self.known(leader)
         peers = list(dict.fromkeys(peers))
         if not peers or leader in peers or len(peers) > 9:
@@ -104,6 +153,7 @@ class GroupController(DeviceController):
             except Error:
                 pass
             raise Error(f"Groeperen mislukt; opruimen geprobeerd: {e}") from e
+        self.name_group(leader, peers, name)
         return "Groepsopdracht verzonden. Controleer de Link-status en luister of alles gelijk loopt."
 
     def quick_link(self, leader: str, peer: str, remove: bool = False) -> str:
@@ -161,6 +211,7 @@ class GroupController(DeviceController):
             else:
                 self.api(leader, "dist/setServerInfo", body={"group_id": ""})
 
+            self.name_group(leader, list(remaining))
             return "Ruimte ontkoppeld."
 
         if peer in existing:
@@ -231,4 +282,5 @@ class GroupController(DeviceController):
 
             raise Error("Link mislukt; herstel geprobeerd: " + str(e)) from e
 
+        self.name_group(leader, [*existing, peer])
         return "Ruimte toegevoegd aan de groep."

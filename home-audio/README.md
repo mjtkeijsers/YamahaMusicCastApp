@@ -1,6 +1,6 @@
 # Home Audio — Installation and usage guide
 
-**Application version: v2.1.1** · [Project overview and screenshots](../README.md)
+**Application version: v2.1.2** · [Project overview and screenshots](../README.md)
 
 Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
@@ -169,6 +169,10 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 | `static/classic-silver.svg` / `.png` | Custom app icon. |
 | `install-ubuntu.sh` | User systemd installation. |
 | `test_home_audio.py`, `test_business.py`, `test_transport.py` | Automated regression tests using simulated Yamaha devices and local HTTP requests. |
+
+## Spotify Connect group names
+
+Linked listening presets use their configured name, and Hele huis uses its own label. Manual grouping and quick Link/Unlink use the leader name and actual number of additional rooms. Resync retains a recognized preset name for the same group; otherwise it recalculates the room count. Yamaha firmware must support `dist/setGroupName`. Naming errors are logged without interrupting playback or undoing grouping.
 
 ## Development and quality checks
 

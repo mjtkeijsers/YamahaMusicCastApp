@@ -67,6 +67,87 @@ class BusinessTests(unittest.TestCase):
         sleeper.start()
         self.addCleanup(sleeper.stop)
 
+    def test_group_name_follows_manual_membership_and_resets(self) -> None:
+        self.c.group(self.a, [self.b, self.b, self.y])
+        self.assertEqual(
+            self.fake.mutations("dist/setGroupName")[-1],
+            (self.a, None, {"name": "LP hoek +2 ruimtes"}),
+        )
+        self.c.quick_link(self.a, self.z)
+        self.assertEqual(self.c.topology()[self.a]["group_name"], "LP hoek +3 ruimtes")
+        self.c.quick_link(self.a, self.b, remove=True)
+        self.c.quick_link(self.a, self.y, remove=True)
+        self.assertEqual(self.c.topology()[self.a]["group_name"], "LP hoek +1 ruimte")
+        self.c.quick_link(self.a, self.z, remove=True)
+        self.assertEqual(self.fake.mutations("dist/setGroupName")[-1][2], {"name": ""})
+        self.assertEqual(self.c.topology()[self.a]["role"], "none")
+
+    def test_named_preset_switch_and_resync_preserve_current_name(self) -> None:
+        self.c.listening_preset("daily_spots")
+        self.assertEqual(self.c.topology()[self.a]["group_name"], "Daily Spots")
+        gid = self.c.topology()[self.a]["group_id"]
+        self.c.listening_preset("daily_net")
+        self.assertEqual(self.c.topology()[self.a]["group_name"], "Daily Net")
+        self.assertEqual(self.c.topology()[self.a]["group_id"], gid)
+        self.c.dispatch(
+            {"action": "resync", "leader": self.a, "peers": [self.b, self.y]}
+        )
+        self.assertEqual(self.c.topology()[self.a]["group_name"], "Daily Net")
+        self.c.quick_link(self.a, self.z)
+        self.assertEqual(self.c.topology()[self.a]["group_name"], "LP hoek +3 ruimtes")
+        self.c.dispatch(
+            {"action": "resync", "leader": self.a, "peers": [self.b, self.y, self.z]}
+        )
+        self.assertEqual(self.c.topology()[self.a]["group_name"], "LP hoek +3 ruimtes")
+
+    def test_custom_preset_name_and_manual_leader_name_are_generic(self) -> None:
+        preset = next(p for p in self.c.state()["presets"] if p["id"] == "daily_spots")
+        preset["name"] = "Evening listening"
+        self.c.dispatch({"action": "save_preset", "preset": preset})
+        self.c.dispatch({"action": "activate_preset", "id": "daily_spots"})
+        self.assertEqual(self.c.topology()[self.a]["group_name"], "Evening listening")
+        self.c.cfg["devices"][self.r]["name"] = "Office"
+        self.c.group(self.r, [self.z])
+        self.assertEqual(self.c.topology()[self.r]["group_name"], "Office +1 ruimte")
+
+    def test_whole_house_name_and_legacy_resync(self) -> None:
+        self.c.dispatch({"action": "whole", "leader": self.a})
+        self.assertEqual(self.c.topology()[self.a]["group_name"], "Hele huis")
+        peers = [self.b, self.r, self.y, self.z]
+        self.c.dispatch({"action": "resync", "leader": self.a, "peers": peers})
+        self.assertEqual(self.c.topology()[self.a]["group_name"], "Hele huis")
+        self.fake.demo.devices[self.a]["dist"]["group_name"] = "Old name +5 rooms"
+        self.c.dispatch({"action": "resync", "leader": self.a, "peers": peers})
+        self.assertEqual(self.c.topology()[self.a]["group_name"], "LP hoek +4 ruimtes")
+
+    def test_naming_error_does_not_prevent_group_or_preset(self) -> None:
+        self.fake.overrides[self.a, "dist/setGroupName"] = Error("unsupported")
+        with self.assertLogs("home_audio.groups", level="WARNING"):
+            self.c.listening_preset("daily_net")
+        self.assertEqual(set(clients(self.c.topology()[self.a])), {self.b, self.y})
+        self.assertEqual(self.c.ready(self.a)["status"]["input"], "net_radio")
+        self.assertEqual(self.c.ready(self.z)["status"]["power"], "standby")
+        with self.assertLogs("home_audio.groups", level="WARNING"):
+            self.c.quick_link(self.a, self.z)
+        self.assertEqual(
+            set(clients(self.c.topology()[self.a])), {self.b, self.y, self.z}
+        )
+
+    def test_group_name_utf8_limit_preserves_count(self) -> None:
+        self.c.cfg["devices"][self.a]["name"] = "🎵" * 40
+        self.c.group(self.a, [self.b])
+        name = self.c.topology()[self.a]["group_name"]
+        self.assertLessEqual(len(name.encode("utf-8")), 128)
+        self.assertTrue(name.endswith(" +1 ruimte"))
+        self.assertTrue(name.startswith("🎵"))
+
+    def test_failed_group_is_never_named(self) -> None:
+        self.fake.overrides[self.a, "dist/startDistribution"] = Error("failure")
+        with self.assertRaises(Error):
+            self.c.group(self.a, [self.b])
+        self.assertEqual(self.fake.mutations("dist/setGroupName"), [])
+        self.assertEqual(self.c.topology()[self.a]["role"], "none")
+
     def test_device_renaming_and_validation(self) -> None:
         self.c.dispatch(
             {
