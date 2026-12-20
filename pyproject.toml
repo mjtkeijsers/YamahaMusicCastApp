@@ -1,3 +1,19 @@
+[project]
+name = "yamaha-musiccast-app"
+version = "1.9.3"
+requires-python = ">=3.10"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "ruff==0.17.8",
+    "pyright==1.1.414",
+    "coverage[toml]==7.13.4",
+]
+
+[tool.uv]
+package = false
+
 [tool.ruff]
 target-version = "py310"
 line-length = 88

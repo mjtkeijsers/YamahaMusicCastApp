@@ -1,29 +1,23 @@
 SHELL := /bin/sh
-PYTHON ?= python3
-VENV ?= .venv
-BIN := $(VENV)/bin
+UV ?= uv
 HOST ?= 192.168.1.63
 PORT ?= 8765
 
 .PHONY: dev clean lint test install hooks
 
-dev: $(VENV)/.dev-installed
-
-$(VENV)/.dev-installed: requirements-dev.txt
-	$(PYTHON) -m venv $(VENV)
-	$(BIN)/python -m pip install -r requirements-dev.txt
-	touch $@
+dev:
+	$(UV) sync --locked
 
 lint: dev
-	$(BIN)/ruff check home-audio
-	$(BIN)/ruff format --check home-audio
-	$(BIN)/pyright
+	$(UV) run --locked ruff check home-audio
+	$(UV) run --locked ruff format --check home-audio
+	$(UV) run --locked pyright
 	node --check home-audio/static/app.js
 
 test: dev
-	$(BIN)/coverage erase
-	$(BIN)/coverage run -m unittest discover -s home-audio -v
-	$(BIN)/coverage report
+	$(UV) run --locked coverage erase
+	$(UV) run --locked coverage run -m unittest discover -s home-audio -v
+	$(UV) run --locked coverage report
 
 install:
 	bash home-audio/install-ubuntu.sh "$(HOST)" "$(PORT)"

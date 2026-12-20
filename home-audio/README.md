@@ -155,10 +155,12 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 
 ## Development and quality checks
 
-From the repository root, with Python 3.10+ and Node.js available:
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Node.js
+for development only. uv can use an existing Python 3.10+ installation or
+manage a compatible interpreter. From the repository root:
 
 ```bash
-make dev                      # pinned Ruff, Pyright and coverage.py in .venv
+make dev                      # sync .venv from uv.lock (Ruff, Pyright, coverage.py)
 make hooks                    # activate local Git pre-commit checks
 make lint                     # Ruff lint/format, Pyright, JavaScript syntax
 make test                     # unittest with a minimum 80% coverage gate
@@ -169,6 +171,20 @@ make install HOST=192.168.1.63 PORT=8765  # install/restart the Ubuntu user serv
 `make install` defaults to the owner's LAN address and port; change HOST for other
 installations. It does not install development tools. Run as a normal user.
 Enable linger separately if the service must run after log-out.
+
+Development dependencies are declared in `pyproject.toml` and the complete
+Python dependency resolution is committed in `uv.lock`. `make dev` uses
+`uv sync --locked` so unexpected lockfile changes fail rather than silently
+updating dependencies. You can also use `uv run --locked ruff check home-audio`
+or `uv run --locked pyright` directly. If migrating an existing development
+checkout, `make dev` synchronizes its existing `.venv`; no activation is needed.
+To intentionally update tools, edit their versions in `pyproject.toml`, run
+`uv lock`, then run lint and tests and commit both files. The lockfile covers
+Python dependencies, not Node.js itself.
+
+The application has no third-party runtime dependencies. The Ubuntu systemd
+service continues to use system Python; neither uv nor a virtual environment is
+required for production. Development-tooling-only updates require no restart.
 
 The local hook runs lint and type checking before each commit after `make hooks`.
 The GitHub Actions workflow runs the same checks and unit tests on push and pull
@@ -186,8 +202,8 @@ source activation, config persistence, device identity migration, group rollback
 incremental unlinking, personal presets, radio slot selection, network failures
 and request validation. There is no physical hardware or Spotify account in CI.
 
-The original live installation has been tested by the owner. The refactored
-backend requires a fresh hardware smoke test before deployment; browser
+The owner tested the original live installation and performed a partial hardware
+acceptance test of the refactored backend before deployment; browser
 JavaScript is syntax-checked but not included in Python coverage.
 
 ## Updating the installed copy
