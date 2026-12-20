@@ -1,6 +1,6 @@
 # Home Audio — Installation and usage guide
 
-**Application version: v2.1.1** · [Project overview and screenshot](../README.md)
+**Application version: v2.1.1** · [Project overview and screenshots](../README.md)
 
 Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 

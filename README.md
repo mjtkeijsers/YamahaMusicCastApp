@@ -6,11 +6,15 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 
 **Current application version: v2.1.1 — Classic Silver Edition**
 
-## Screenshot
+## Screenshots — v2.1.1
 
-<img src="docs/home-audio-screenshot.png" alt="Home Audio playing Norah Jones on De Zwarte, with master volume, playback controls, presets and room cards" width="650">
+<p align="center">
+  <a href="docs/iphone-now-playing.png"><img src="docs/iphone-now-playing.png" alt="Now Playing, master volume and one-tap listening presets" width="245"></a>
+  <a href="docs/iphone-radio-rooms.png"><img src="docs/iphone-radio-rooms.png" alt="Recently played internet radio stations and active group leader" width="245"></a>
+  <a href="docs/iphone-speaker-controls.png"><img src="docs/iphone-speaker-controls.png" alt="Linked receiver and soundbar controls, including labelled speaker A/B outputs" width="245"></a>
+</p>
 
-*Live screenshot from the owner's installation, with Morning Mood active.*
+*Live iPhone screenshots from the owner's installation: Now Playing and presets (left), recently played radio stations and the group leader (centre), and individual room controls with speaker A/B switching and standby ordering (right). Room names and presets are examples of a user-configured setup. Click any screenshot to view it full size.*
 
 ## Features
 
