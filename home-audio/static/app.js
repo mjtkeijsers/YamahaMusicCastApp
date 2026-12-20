@@ -1,0 +1,910 @@
+'use strict';
+const $=id=>document.getElementById(id);
+let state={devices:[],main:'',satellite:''}, token='', busy=false, loading=false, leader='', members=new Set(), initialized=false;
+const names={net_radio:'Internetradio',spotify:'Spotify',phono:'PHONO',cd:'CD',tv:'TV',bluetooth:'Bluetooth',server:'Muziekserver',mc_link:'MusicCast Link',airplay:'AirPlay',stereo:'Stereo',music:'Music',movie:'Movie',tv_program:'TV',optical1:'Optisch 1',line1:'LINE 1'};
+const title=(v,d)=>d?.labels?.[v]||names[v]||String(v||'—').replaceAll('_',' ');
+const el=(tag,cls,text)=>{let x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x};
+const device=ip=>state.devices.find(d=>d.ip===ip);
+const main=()=>device(state.main);
+const target=()=>{
+    const m=main();
+    const active=state.devices.filter(d=>
+        d.online && d.status?.power==='on'
+    );
+    if(m?.online && m.status?.power==='on') return m;
+    if(active.length===1) return active[0];
+    return m||device(leader);
+};
+const groupRole=d=>d?.dist?.role||'none';
+function toast(msg,error=false){let t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true},error?13000:5500)}
+async function refresh(force=false){if(volumeDragging||volumePending.size||loading||busy&&!force||document.hidden&&!force)return;loading=true;try{let r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw Error('Server niet bereikbaar');state=await r.json();token=state.token;if(!initialized){leader=state.main||state.devices[0]?.ip||'';initialized=true}if(!device(leader))leader=state.main||state.devices[0]?.ip||'';if(!document.querySelector('input[type=range]:active')&&!document.querySelector('.room select:focus'))render();}catch(e){$('connection').textContent='Server niet bereikbaar';if(force)toast(e.message,true)}finally{loading=false}}
+async function action(data){if(busy)return false;busy=true;document.body.setAttribute('aria-busy','true');try{let r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Home-Token':token},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.error||'Opdracht mislukt');toast(j.message);await refresh(true);return true}catch(e){toast(e.message,true);await refresh(true);return false}finally{busy=false;document.body.removeAttribute('aria-busy')}}
+
+let volumePending = new Map();
+let volumeTimer = null;
+let volumeDragging = false;
+
+function queueVolume(ip, value) {
+    volumePending.set(ip, Number(value));
+    if (!volumeTimer)
+        volumeTimer = setTimeout(flushVolume, 200);
+}
+
+async function flushVolume() {
+    volumeTimer = null;
+
+    if (busy) {
+        volumeTimer = setTimeout(flushVolume, 200);
+        return;
+    }
+
+    const entries = [...volumePending];
+    volumePending.clear();
+
+    if (!entries.length) return;
+
+    busy = true;
+    try {
+        for (const [ip,value] of entries) {
+            const r = await fetch('/api/action', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Home-Token': token
+                },
+                body: JSON.stringify({
+                    action: 'device',
+                    ip, kind: 'volume', value
+                })
+            });
+            if (!r.ok) {
+                const j = await r.json();
+                throw Error(j.error || 'Volumefout');
+            }
+        }
+    } catch(e) {
+        toast(e.message, true);
+    } finally {
+        busy = false;
+        if (volumePending.size && !volumeTimer)
+            volumeTimer = setTimeout(flushVolume, 200);
+    }
+}
+
+function cmd(ip,kind,value){return action({action:'device',ip,kind,value})}
+function options(select,values,value,label){select.replaceChildren();if(label)select.append(new Option(label,''));for(const [v,t] of values)select.append(new Option(t,v));select.value=value||''}
+function btn(label,cls,fn){let b=el('button',cls,label);b.onclick=fn;return b}
+function groupIPs(d){if(!d?.dist||groupRole(d)==='none')return [];return state.devices.filter(x=>x.dist?.group_id===d.dist.group_id).map(x=>x.ip)}
+
+let masterSnapshot = null;
+
+function masterTargets() {
+    const m = target();
+    if (!m?.online || m.status?.power !== 'on')
+        return [];
+
+    let ips = groupIPs(m);
+    if (!ips.length) {
+        ips = [m.ip];
+        const sat = device(state.satellite);
+
+        if (m.ip === state.main &&
+            m.status.input === 'phono' &&
+            sat && groupRole(sat) === 'none' &&
+            ['cd','line_cd'].includes(sat.status?.input))
+            ips.push(sat.ip);
+    }
+
+    return ips.map(device).filter(d =>
+        d?.online &&
+        d.status?.power === 'on' &&
+        Number.isFinite(d.status.volume) &&
+        Number.isFinite(d.volume_range?.min) &&
+        Number.isFinite(d.volume_range?.max)
+    );
+}
+
+function masterRange(d) {
+    const r = d.volume_range;
+    return {
+        min: r.min,
+        max: Math.min(r.max, d.status.max_volume ?? r.max)
+    };
+}
+
+function masterPercent(d) {
+    const r = masterRange(d);
+    return Math.max(0, Math.min(100,
+        100 * (d.status.volume-r.min) /
+        Math.max(1,r.max-r.min)
+    ));
+}
+
+function snapshotMaster() {
+    const ds = masterTargets();
+    const m = ds.find(d => d.ip === target()?.ip);
+    if (!m) return null;
+
+    return {
+        start: Math.round(masterPercent(m)),
+        rooms: ds.map(d => ({
+            ip: d.ip,
+            percent: masterPercent(d),
+            range: masterRange(d)
+        }))
+    };
+}
+
+function renderMaster() {
+    const ds = masterTargets();
+    const m = ds.find(d => d.ip === target()?.ip);
+    const slider = $('masterSlider');
+
+    slider.disabled = !m;
+    const percent = m ? Math.round(masterPercent(m)) : 0;
+    slider.value = percent;
+    $('masterValue').textContent = m ? percent+'%' : '--';
+    $('masterRooms').textContent = ds.length
+        ? ds.map(d=>d.name).join(' · ')
+        : 'Geen actieve ruimtes';
+}
+
+function moveMaster() {
+    if (!masterSnapshot) masterSnapshot = snapshotMaster();
+    if (!masterSnapshot) return;
+
+    const value = Number($('masterSlider').value);
+    const delta = value - masterSnapshot.start;
+
+    $('masterValue').textContent = value+'%';
+
+    for (const room of masterSnapshot.rooms) {
+        const r = room.range;
+        const pct = Math.max(0,Math.min(100,room.percent+delta));
+        const raw = r.min + (r.max-r.min)*pct/100;
+        queueVolume(room.ip,raw);
+    }
+}
+
+$('masterSlider').onpointerdown = () => {
+    masterSnapshot = snapshotMaster();
+    volumeDragging = true;
+};
+
+$('masterSlider').oninput = moveMaster;
+
+$('masterSlider').onchange = () => {
+    moveMaster();
+    masterSnapshot = null;
+    volumeDragging = false;
+};
+
+$('masterSlider').onpointerup = () => {
+    volumeDragging = false;
+};
+
+$('masterSlider').onpointercancel = () => {
+    volumeDragging = false;
+    masterSnapshot = null;
+};
+
+
+const hiddenSources = new Set([
+    'napster', 'juke', 'qbuz', 'qobuz',
+    'tidal', 'deezer', 'tuner',
+    'optical1', 'optical2',
+    'coaxial1', 'coaxial2'
+]);
+
+function visibleSource(src, d) {
+    const normalize = v =>
+        String(v).toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    return !hiddenSources.has(normalize(src)) &&
+           !hiddenSources.has(normalize(title(src,d)));
+}
+
+
+let nowPlaying = null;
+let npLoading = false;
+
+
+let playbackSending = false;
+
+function renderTransport(m) {
+    const p = nowPlaying;
+    const valid = m && p &&
+        p.ip === m.ip &&
+        p.input === m.status?.input &&
+        m.status?.power === 'on' &&
+        ['spotify','net_radio','server',
+         'usb','airplay','bluetooth'].includes(p.input);
+
+    const flags = valid ? Number(p.attribute || 0) : 0;
+    const playing = valid && p.playback === 'play';
+
+    $('transport').hidden = !(flags & 29);
+    $('previousTrack').disabled =
+        playbackSending || !(flags & 8);
+    $('nextTrack').disabled =
+        playbackSending || !(flags & 16);
+    $('playPause').disabled =
+        playbackSending || !(flags & (playing ? 4 : 1));
+
+    $('playPause').textContent = playing ? 'Ⅱ' : '▶';
+    $('playPause').setAttribute(
+        'aria-label', playing ? 'Pauzeren' : 'Afspelen'
+    );
+}
+
+async function sendPlayback(command) {
+    const m = target();
+    if (!m || busy || playbackSending) return;
+
+    playbackSending = true;
+    renderTransport(m);
+
+    try {
+        await action({
+            action:'playback',
+            ip:m.ip,
+            command
+        });
+
+        await refreshNowPlaying();
+
+    } finally {
+        playbackSending = false;
+        renderTransport(target());
+        setTimeout(refreshNowPlaying,1200);
+    }
+}
+
+$('previousTrack').onclick =
+    () => sendPlayback('previous');
+
+$('nextTrack').onclick =
+    () => sendPlayback('next');
+
+$('playPause').onclick = () => sendPlayback(
+    nowPlaying?.playback === 'play' ? 'pause' : 'play'
+);
+
+
+let radioData=null;
+let radioIP='';
+let radioLoading=false;
+let radioLastRequest=0;
+
+function stationKey(name) {
+    return String(name||'').split(' (')[0]
+        .trim().toLowerCase();
+}
+
+function radioCards() {
+    if(!radioData) return;
+
+    for(const [kind,items,id] of [
+        ['preset',radioData.presets,'radioPresets'],
+        ['recent',radioData.recent,'radioRecent']
+    ]) {
+        const container=$(id);
+        container.replaceChildren();
+
+        const stations=(items||[]).filter(x=>
+            x.input==='net_radio' && x.text
+        );
+
+        if(!stations.length) {
+            container.append(el('div','radio-empty',
+                kind==='preset'
+                    ? 'Nog geen opgeslagen favorieten.'
+                    : 'Geen recente stations.'));
+        }
+
+        for(const station of stations) {
+            const b=btn('','radio-station',async()=>{
+                if(await action({
+                    action:'radio_select',
+                    ip:radioIP,
+                    kind:kind,
+                    name:station.text
+                })) {
+                    setTimeout(refreshNowPlaying,300);
+                    setTimeout(()=>refreshRadioList(true),1200);
+                }
+            });
+
+            b.dataset.station=stationKey(station.text);
+
+            const match=(radioData.recent||[]).find(x=>
+                stationKey(x.text)===stationKey(station.text)
+            );
+
+            const logo=station.albumart_url||match?.albumart_url;
+
+            if(logo) {
+                try {
+                    const url=new URL(logo);
+                    if(url.hostname==='static.airable.io' &&
+                       ['http:','https:'].includes(url.protocol)) {
+                        const img=el('img');
+                        img.alt='';
+                        img.referrerPolicy='no-referrer';
+                        img.onerror=()=>{img.hidden=true};
+                        img.src=url.href;
+                        b.append(img);
+                    }
+                } catch(e) {}
+            }
+
+            b.append(el('span',null,
+                station.text.split(' (')[0]));
+
+            container.append(b);
+        }
+    }
+
+    highlightRadio();
+}
+
+function highlightRadio() {
+    const current=stationKey(nowPlaying?.artist);
+
+    document.querySelectorAll('.radio-station').forEach(b=>{
+        b.classList.toggle(
+            'active',current && b.dataset.station===current
+        );
+    });
+}
+
+async function refreshRadioList(force=false) {
+    const m=target();
+
+    if(!m?.online ||
+       m.status?.power!=='on' ||
+       m.status?.input!=='net_radio' ||
+       radioLoading || busy || volumeDragging ||
+       document.hidden) return;
+
+    if(!force && Date.now()-radioLastRequest<15000) return;
+
+    radioLoading=true;
+    radioLastRequest=Date.now();
+
+    try {
+        const r=await fetch(
+            '/api/radio-list?ip='+encodeURIComponent(m.ip),
+            {cache:'no-store'}
+        );
+        const data=await r.json();
+
+        if(!r.ok) throw Error(data.error);
+
+        if(target()?.ip===m.ip &&
+           target()?.status?.input==='net_radio') {
+            radioIP=m.ip;
+            radioData=data;
+            radioCards();
+        }
+
+    } catch(e) {
+        $('radioRecent').textContent=e.message;
+    } finally {
+        radioLoading=false;
+    }
+}
+
+function renderRadioPanel(m) {
+    const visible=Boolean(
+        m?.online &&
+        m.status?.power==='on' &&
+        m.status?.input==='net_radio'
+    );
+
+    $('radioPanel').hidden=!visible;
+
+    if(!visible) {
+        radioData=null;
+        radioIP='';
+        radioLastRequest=0;
+        return;
+    }
+
+    if(radioIP!==m.ip) {
+        radioIP=m.ip;
+        radioData=null;
+        radioLastRequest=0;
+        $('radioPresets').replaceChildren();
+        $('radioRecent').replaceChildren();
+    }
+
+    $('saveStation').disabled=!(
+        nowPlaying?.ip===m.ip &&
+        nowPlaying?.input==='net_radio' &&
+        nowPlaying?.playback==='play'
+    );
+
+    highlightRadio();
+
+    if(!radioData) refreshRadioList();
+}
+
+$('saveStation').onclick=async()=>{
+    const m=target();
+    if(!m || busy) return;
+
+    if(await action({action:'radio_save',ip:m.ip})) {
+        setTimeout(()=>refreshRadioList(true),800);
+        setTimeout(()=>refreshRadioList(true),2200);
+    }
+};
+
+$('refreshRadio').onclick=()=>refreshRadioList(true);
+
+setInterval(refreshRadioList,20000);
+
+
+function renderScrollingTitle(text) {
+    const heading = $('now');
+    let span = heading.firstElementChild;
+
+    if (!span ||
+        !span.classList.contains('np-title-text') ||
+        span.textContent !== text) {
+
+        span = document.createElement('span');
+        span.className = 'np-title-text';
+        span.textContent = text;
+        heading.replaceChildren(span);
+    }
+
+    function measure() {
+        const current = heading.firstElementChild;
+        if (!current || !heading.clientWidth) return;
+
+        const overflow = Math.max(0,
+            Math.ceil(current.scrollWidth - heading.clientWidth));
+
+        if (current.dataset.overflow === String(overflow)) return;
+        current.dataset.overflow = String(overflow);
+
+        current.style.setProperty('--np-shift',
+            '-'+overflow+'px');
+
+        current.style.setProperty('--np-duration',
+            Math.max(6, overflow / 24 + 3)+'s');
+
+        current.classList.toggle('np-marquee', overflow > 2);
+    }
+
+    if (!heading._npObserver &&
+        typeof ResizeObserver !== 'undefined') {
+        heading._npObserver = new ResizeObserver(measure);
+        heading._npObserver.observe(heading);
+    }
+
+    measure();
+}
+
+function renderNowPlaying(m) {
+renderRadioPanel(m);
+renderTransport(m);
+    const p = nowPlaying;
+    const valid = m && p &&
+        p.ip === m.ip &&
+        p.input === m.status?.input &&
+        m.status?.power === 'on' &&
+        ['play','pause'].includes(p.playback);
+
+    renderScrollingTitle(valid && p.track
+        ? p.track
+        : m ? title(m.status?.input,m) : 'Geen apparaat');
+
+    $('npArtist').textContent = valid ? p.artist || '' : '';
+    $('npAlbum').textContent = valid ? p.album || '' : '';
+
+    $('mainName').textContent = m
+        ? title(m.status?.input,m)+' · '+m.name
+        : 'Kies je hoofdversterker in Instellingen';
+
+    $('mainName').hidden = Boolean(valid && p.track);
+
+    const image = $('albumArt');
+
+    if (valid && p.albumart_url &&
+        p.albumart_url.startsWith(
+            '/YamahaRemoteControl/AlbumART/'
+        )) {
+
+        const url = 'http://'+m.ip+p.albumart_url;
+
+        if (image.getAttribute('src') !== url) {
+            image.hidden = true;
+            image.onload = () => {
+                image.hidden = false;
+                $('artFallback').hidden = true;
+            };
+            image.onerror = () => {
+                image.hidden = true;
+                $('artFallback').hidden = false;
+            };
+            image.src = url;
+        }
+
+    } else {
+        image.hidden = true;
+        image.removeAttribute('src');
+        $('artFallback').hidden = false;
+    }
+}
+
+async function refreshNowPlaying() {
+    if (npLoading || busy || volumeDragging ||
+        document.hidden) return;
+
+    const m = target();
+    const sources = [
+        'spotify','net_radio','server',
+        'usb','airplay','bluetooth'
+    ];
+
+    if (!m?.online ||
+        m.status?.power !== 'on' ||
+        !sources.includes(m.status?.input)) {
+        nowPlaying = null;
+        renderNowPlaying(m);
+        return;
+    }
+
+    npLoading = true;
+
+    try {
+        const response = await fetch(
+            '/api/now-playing?ip='+encodeURIComponent(m.ip),
+            {cache:'no-store'}
+        );
+        const data = await response.json();
+
+        if (!response.ok)
+            throw Error(data.error);
+
+        nowPlaying = {...data,ip:m.ip};
+        renderNowPlaying(target());
+
+    } catch(e) {
+        nowPlaying = null;
+        renderNowPlaying(target());
+
+    } finally {
+        npLoading = false;
+    }
+}
+
+setInterval(refreshNowPlaying,7000);
+setTimeout(refreshNowPlaying,1500);
+
+
+function quickLeader() {
+    const m = target();
+    if (!m) return null;
+
+    if (groupRole(m)==='client') {
+        return state.devices.find(d =>
+            groupRole(d)==='server' &&
+            d.dist?.group_id===m.dist?.group_id
+        ) || null;
+    }
+    return m;
+}
+
+function quickLinkButton(d) {
+    const m = quickLeader();
+
+    if (!m || m.ip===d.ip) return null;
+
+    const peers = (m.dist?.client_list || [])
+        .map(x=>typeof x==='string' ? x : x.ip_address);
+
+    const linked = groupRole(m)==='server' &&
+        peers.includes(d.ip);
+
+    const b = btn(
+        linked ? 'Unlink' : '+ Link',
+        'quick-link' + (linked ? ' linked' : ''),
+        () => {
+            if (!linked && m.status?.input==='phono') {
+                if (!confirm(
+                    'PHONO via MusicCast kan vertraging geven. Doorgaan?'
+                )) return;
+            }
+
+            action({
+                action:'quicklink',
+                leader:m.ip,
+                peer:d.ip,
+                remove:linked
+            });
+        }
+    );
+
+    b.disabled = !m.online || !d.online ||
+        (!linked && groupRole(d)!=='none');
+
+    return b;
+}
+
+
+function presetRoom(name) {
+    return state.devices.find(d=>
+        d.name.trim().toLowerCase()===name.toLowerCase()
+    );
+}
+
+function activeDaily(source) {
+    const m=presetRoom('LP hoek');
+    const e=presetRoom('Eethoek');
+    const g=presetRoom('De Grieze');
+
+    if(!m || !e || !g) return false;
+
+    const peers=(m.dist?.client_list||[]).map(x=>
+        typeof x==='string'?x:x.ip_address
+    );
+
+    return Boolean(
+        m.online && m.status?.power==='on' &&
+        m.status?.input===source &&
+        m.dist?.role==='server' &&
+        peers.length===2 &&
+        peers.includes(e.ip) &&
+        peers.includes(g.ip) &&
+        [e,g].every(d=>
+            d.online &&
+            d.status?.power==='on' &&
+            d.dist?.role==='client' &&
+            d.dist?.group_id===m.dist.group_id
+        )
+    );
+}
+
+function renderListeningPresets() {
+    const z=presetRoom('De Zwarte');
+
+    const morningActive=Boolean(
+        z?.online &&
+        z.status?.power==='on' &&
+        z.status?.input==='spotify' &&
+        z.dist?.role==='none' &&
+        state.devices.every(d=>
+            d.ip===z.ip ||
+            (d.online && d.status?.power==='standby')
+        )
+    );
+
+    const modes=[
+        ['morningMood',morningActive],
+        ['dailySpots',activeDaily('spotify')],
+        ['dailyNet',activeDaily('net_radio')]
+    ];
+
+    for(const [id,active] of modes) {
+        $(id).classList.toggle('active',active);
+        $(id).setAttribute('aria-pressed',String(active));
+    }
+}
+
+$('morningMood').onclick=()=>{
+    
+        action({action:'listening_preset',preset:'morning'});
+};
+
+$('dailySpots').onclick=()=>
+    action({action:'listening_preset',preset:'daily_spots'});
+
+$('dailyNet').onclick=()=>
+    action({action:'listening_preset',preset:'daily_net'});
+
+function render(){
+ renderListeningPresets();
+ renderMaster();
+ let ds=state.devices,m=target(),on=ds.filter(d=>d.online&&d.status?.power==='on');
+ $('demo').hidden=!state.demo;$('connection').textContent=ds.length?on.length+' actief · '+ds.filter(d=>d.online).length+' bereikbaar':'Nog geen apparaten';
+ renderNowPlaying(m);
+ $('active').textContent=on.length+' actieve zones';$('linkInfo').textContent=groupIPs(m).length?groupIPs(m).length+' gekoppeld':'Niet gekoppeld';$('mainPower').disabled=!m?.online;$('mainPower').classList.toggle('on',m?.status?.power==='on');
+ $('count').textContent=ds.length;
+
+ let sourceRoomSelect=$('sourceRoomSelect');
+
+ if(!sourceRoomSelect){
+    sourceRoomSelect=el('select');
+    sourceRoomSelect.id='sourceRoomSelect';
+    sourceRoomSelect.setAttribute('aria-label','Ruimte voor bronselectie');
+    sourceRoomSelect.onchange=()=>render();
+    $('sourceTarget').replaceChildren(sourceRoomSelect);
+ }
+
+ let sourceChoices=[
+    ['', 'Auto · '+(m?.name||'')],
+    ...ds.map(d=>[d.ip,d.name+(!d.online?' (offline)':'')])
+ ];
+
+ let sourceSignature=JSON.stringify(sourceChoices);
+
+ if(sourceRoomSelect.dataset.signature!==sourceSignature){
+    let previous=sourceRoomSelect.value;
+    options(sourceRoomSelect,sourceChoices,previous);
+    if(!device(previous))sourceRoomSelect.value='';
+    sourceRoomSelect.dataset.signature=sourceSignature;
+ }
+
+ let sourceRoom=device(sourceRoomSelect.value)||m;
+
+ $('sources').replaceChildren();
+
+ for(let src of (sourceRoom?.inputs||[])
+    .filter(s=>s!=='mc_link' && visibleSource(s,sourceRoom))){
+    let b=btn(title(src,sourceRoom),
+        'source'+(sourceRoom.status?.input===src?' selected':''),
+        ()=>cmd(sourceRoom.ip,'source',src));
+    b.disabled=!sourceRoom.online;
+    $('sources').append(b);
+ }
+
+ if(!sourceRoom)$('sources').append(
+    el('div','empty','Voeg eerst een Yamaha toe.'));
+ $('rooms').replaceChildren();
+ for(let d of ds){
+  let s=d.status||{},r=d.volume_range||{},active=d.online&&s.power==='on',card=el('article','room'),row=el('div','room-top'),icon=el('div','device-icon',d.model?.includes('YAS')?'▰':'▥'),info=el('div','room-title'),name=el('b',null,d.name);
+  info.append(name);let sub=el('small');sub.append(el('span','status-dot'+(active?' on':'')),document.createTextNode((d.model||d.ip)+' · '+(!d.online?'Offline':!active?'Standby':title(s.input,d))+(groupRole(d)==='server'?' · Leider':groupRole(d)==='client'?' · Link':'')));info.append(sub);
+  let p=btn('⏻','icon power'+(active?' on':''),()=>cmd(d.ip,'power',active?'standby':'on'));p.setAttribute('aria-label',d.name+' aan of uit');p.disabled=!d.online;row.append(icon,info);
+let quick=quickLinkButton(d);
+if(quick)row.append(quick);
+row.append(p);card.append(row);
+  if(d.online&&Number.isFinite(r.min)&&Number.isFinite(r.max)&&Number.isFinite(s.volume)){
+   let vr=el('div','vol'),sl=el('input');sl.type='range';sl.min=r.min;sl.max=Math.min(r.max,s.max_volume??r.max);sl.step=r.step||1;sl.value=s.volume;sl.disabled=!active;sl.setAttribute('aria-label','Volume '+d.name);
+   let v=el('output',null,String(s.volume));sl.onpointerdown=()=>{volumeDragging=true};
+sl.onpointerup=()=>{volumeDragging=false};
+sl.onpointercancel=()=>{volumeDragging=false};
+sl.oninput=()=>{
+    v.textContent=sl.value;
+    queueVolume(d.ip,sl.value);
+};
+sl.onchange=()=>{
+    volumeDragging=false;
+    queueVolume(d.ip,sl.value);
+};vr.append(el('span',null,'♪'),sl,v);card.append(vr)
+  }
+  if(d.online){
+   let controls=el('div','room-controls'),src=el('select');src.setAttribute('aria-label','Bron '+d.name);options(src,(d.inputs||[]).filter(x=>visibleSource(x,d)).map(x=>[x,title(x,d)]),s.input,'Bron kiezen');src.onchange=()=>{if(src.value&&src.value!=='mc_link')cmd(d.ip,'source',src.value)};for(let opt of src.options)if(opt.value==='mc_link')opt.disabled=true;controls.append(src);let mute=btn(s.mute?'Geluid aan':'Mute','',()=>cmd(d.ip,'mute',!s.mute));mute.disabled=!active;controls.append(mute);card.append(controls);
+   if(d.modes?.length){let lab=el('div','room-controls'),label=el('label',null,'Sound Field'),mode=el('select');mode.setAttribute('aria-label','Sound Field '+d.name);options(mode,d.modes.map(x=>[x,title(x)]),s.sound_program,'Kies modus');mode.disabled=!active;mode.onchange=()=>{if(mode.value)cmd(d.ip,'mode',mode.value)};lab.append(label,mode);card.append(lab)}
+  }else if(d.error)card.append(el('div','error-line',d.error));
+  $('rooms').append(card)
+ }
+ if(!ds.length)$('rooms').append(el('div','empty','Nog geen Yamaha’s gevonden. Open Instellingen om apparaten te zoeken of een IP-adres toe te voegen.'));
+ options($('leader'),ds.map(d=>[d.ip,d.name]),leader,'Kies groepsleider');$('members').replaceChildren();
+ for(let d of ds.filter(d=>d.ip!==leader)){
+  let l=el('label','member'),c=el('input');c.type='checkbox';c.checked=members.has(d.ip);c.disabled=!d.online;c.onchange=()=>{c.checked?members.add(d.ip):members.delete(d.ip)};l.append(c,document.createTextNode(d.name),el('small',null,d.online?'':'Offline'));$('members').append(l)
+ }
+ 
+const vinylMain = device(state.main);
+const vinylSat = device(state.satellite);
+
+const vinylActive = Boolean(
+    vinylMain?.online &&
+    vinylSat?.online &&
+    vinylMain.status?.power === 'on' &&
+    vinylSat.status?.power === 'on' &&
+    vinylMain.status?.input === 'phono' &&
+    ['cd','line_cd'].includes(vinylSat.status?.input) &&
+    vinylMain.dist?.role === 'none' &&
+    vinylSat.dist?.role === 'none'
+);
+
+$('vinyl').classList.toggle('active',vinylActive);
+$('vinyl').setAttribute('aria-pressed',String(vinylActive));
+
+
+const wholeDevices = state.devices;
+
+const wholeLeader = wholeDevices.find(d =>
+    d.online &&
+    d.status?.power === 'on' &&
+    d.dist?.role === 'server'
+);
+
+const wholeActive = Boolean(
+    wholeLeader &&
+    wholeDevices.length > 1 &&
+    wholeDevices.every(d =>
+        d.online &&
+        d.status?.power === 'on' &&
+        d.dist?.group_id === wholeLeader.dist.group_id &&
+        (d.ip === wholeLeader.ip ||
+         d.dist?.role === 'client')
+    )
+);
+
+$('whole').classList.toggle('active',wholeActive);
+$('whole').setAttribute('aria-pressed',String(wholeActive));
+
+$('vinyl').disabled=!state.main||!state.satellite;$('whole').disabled=!m||ds.length<2;$('repair').disabled=groupIPs(m).length<2;$('alloff').disabled=!ds.length;
+ $('group').disabled=!leader||ds.length<2;$('unlink').disabled=!ds.length;
+}
+function settings(){let ds=state.devices;options($('mainRole'),ds.map(d=>[d.ip,d.name]),state.main,'Niet ingesteld');options($('satRole'),ds.map(d=>[d.ip,d.name]),state.satellite,'Niet ingesteld');$('nameFields').replaceChildren();for(let d of ds){let label=el('label',null,d.model+' · '+d.ip),row=el('div','inline'),input=el('input');input.value=d.name;input.dataset.ip=d.ip;let remove=btn('Vergeet','',async()=>{if(confirm('Verwijder dit apparaat alleen uit Home Audio?')&&await action({action:'forget',ip:d.ip}))settings()});row.append(input,remove);label.append(row);$('nameFields').append(label)}$('diagnostics').textContent=JSON.stringify(ds.map(d=>({ip:d.ip,model:d.model,online:d.online,firmware:d.firmware,api_version:d.api_version,inputs:d.inputs,volume_range:d.volume_range,sound_fields:d.modes,functions:d.functions,link:d.dist,error:d.error||d.link_error})),null,2)}
+$('settingsOpen').onclick=()=>{settings();$('settings').showModal()};
+$('discover').onclick=async()=>{if(await action({action:'discover'}))settings()};
+$('add').onclick=async()=>{if(await action({action:'add',ip:$('ip').value.trim()})){$('ip').value='';settings()}};
+$('save').onclick=async()=>{let names={};for(let inp of $('nameFields').querySelectorAll('input'))names[inp.dataset.ip]=inp.value;if(await action({action:'settings',main:$('mainRole').value,satellite:$('satRole').value,names})){leader=state.main||leader;render();$('settings').close()}};
+$('leader').onchange=()=>{leader=$('leader').value;members.delete(leader);render()};
+$('refresh').onclick=()=>refresh(true);
+$('mainPower').onclick=()=>{let m=target();if(m)cmd(m.ip,'power',m.status?.power==='on'?'standby':'on')};
+const groupConfirm=()=>confirm('Bestaande groepen van de gekozen apparaten worden eerst ontkoppeld. Doorgaan?');
+$('group').onclick=()=>{if(!members.size)return toast('Selecteer minstens één andere ruimte.',true);if(groupConfirm())action({action:'group',leader,peers:[...members].filter(x=>x!==leader)})};
+$('whole').onclick=()=>{let m=main()||target();if(m)action({action:'group',leader:m.ip,peers:state.devices.filter(x=>x.ip!==m.ip).map(x=>x.ip)})};
+$('repair').onclick=()=>{let m=target(),g=groupIPs(m),master=state.devices.find(d=>g.includes(d.ip)&&groupRole(d)==='server');if(master)action({action:'group',leader:master.ip,peers:g.filter(x=>x!==master.ip)})};
+$('unlink').onclick=()=>{if(confirm('Ontkoppel alle MusicCast-groepen van de gekozen ruimtes?'))action({action:'unlink',ips:[leader,...members].filter(Boolean)})};
+$('vinyl').onclick=()=>{action({action:'vinyl'})};
+$('alloff').onclick=()=>{action({action:'alloff'})};
+function changeGroup(delta){let m=device(leader)||target(),ips=groupIPs(m);if(!ips.length)ips=[leader,...members].filter(Boolean);if(ips.length)action({action:'groupvol',ips,delta})}
+$('lower').onclick=()=>changeGroup(-.05);$('raise').onclick=()=>changeGroup(.05);
+refresh(true);setInterval(()=>refresh(),4500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
+
+// Position radio panel above source selection
+{
+    const radio = document.getElementById('radioPanel');
+    const sources = document.getElementById('sources');
+    const section = sources?.closest('section');
+
+    if (radio && section) {
+        section.before(radio);
+    }
+}
+
+// Move Home Audio header and settings to bottom
+{
+    const header = document.querySelector('main > header');
+    const footer = document.querySelector('main > footer');
+
+    if (header && footer) {
+        footer.before(header);
+        header.style.marginTop = '24px';
+    }
+}
+
+// Consistent playback icons on iPhone and desktop
+{
+    const hero = document.querySelector('.hero');
+
+    function fixTransportIcons() {
+        hero?.querySelectorAll('button').forEach(button => {
+            const symbol = button.textContent
+                .replace(/[\uFE0E\uFE0F]/g, '').trim();
+
+            if (symbol !== '⏮' && symbol !== '⏭') return;
+
+            const prev = symbol === '⏮';
+            const path = prev
+                ? 'M3 4H6V20H3Z M21 4L7 12L21 20Z'
+                : 'M18 4H21V20H18Z M3 4L17 12L3 20Z';
+
+            button.innerHTML = `
+                <svg width="26" height="26"
+                     viewBox="0 0 24 24"
+                     aria-hidden="true"
+                     style="vertical-align:middle;pointer-events:none">
+                    <path fill="currentColor" d="${path}"/>
+                </svg>`;
+
+            button.style.color = '#cce8de';
+            button.setAttribute('aria-label',
+                prev ? 'Vorig nummer' : 'Volgend nummer');
+        });
+    }
+
+    if (hero) {
+        fixTransportIcons();
+        new MutationObserver(fixTransportIcons)
+            .observe(hero, {childList:true, subtree:true});
+    }
+}

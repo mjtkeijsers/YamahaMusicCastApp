@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#131719"><link rel="apple-touch-icon" href="/classic-silver.png"><link rel="stylesheet" href="/style.css"><title>Home Audio</title></head>
+<body><main>
+<header><div class="brand"><div class="mark">▥</div><div><h1>Home Audio</h1><p id="connection">Verbinding maken…</p></div></div><button id="settingsOpen" class="icon" aria-label="Instellingen">⚙</button></header>
+<div id="demo" class="demo" hidden>Demomodus · geen echte apparaten verbonden</div>
+<section class="hero"><div class="hero-top"><div class="record">
+    <div id="artFallback">♫</div>
+    <img id="albumArt" alt="Album cover" hidden>
+    </div><div class="playing"><span class="eyebrow">HOOFDAPPARAAT</span><h2 id="now">Geen apparaat</h2><p id="npArtist"></p><p id="npAlbum"></p><p id="mainName">Kies je hoofdversterker in Instellingen</p></div><button class="icon power" id="mainPower" aria-label="Hoofdapparaat aan of uit">⏻</button></div>
+
+<div id="transport" class="transport" hidden>
+    <button id="previousTrack" class="transport-btn"
+            aria-label="Vorig nummer">⏮</button>
+    <button id="playPause" class="transport-play"
+            aria-label="Afspelen of pauzeren">▶</button>
+    <button id="nextTrack" class="transport-btn"
+            aria-label="Volgend nummer">⏭</button>
+</div>
+<div class="master-volume">
+    <div class="master-heading">
+        <strong>Master volume</strong>
+        <output id="masterValue">--</output>
+    </div>
+    <input type="range" id="masterSlider"
+           min="0" max="100" step="1"
+           value="0" aria-label="Master volume">
+    <small id="masterRooms"></small>
+</div>
+<div class="hero-bottom"><span id="active">0 actieve zones</span><span id="linkInfo">Niet gekoppeld</span></div></section>
+<section class="presets"><h2>Presets</h2><div class="preset-grid"><button class="preset vinyl" id="vinyl">
+<span class="preset-icon turntable-icon">
+<svg viewBox="0 0 42 32" width="32" height="25"
+     fill="none" stroke="currentColor"
+     stroke-width="1.8" aria-hidden="true">
+    <rect x="1.5" y="2" width="39" height="28" rx="4"/>
+    <circle cx="16" cy="16" r="10"/>
+    <circle cx="16" cy="16" r="7" stroke-width=".7"/>
+    <circle cx="16" cy="16" r="2" fill="currentColor"/>
+    <circle cx="34" cy="8" r="2" fill="currentColor"/>
+    <path d="M34 10 V20 L26 25"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+</svg>
+</span>
+<b>Vinyl</b><small>PHONO + CD via RCA</small></button><button class="preset" id="whole"><span class="preset-icon">⌂</span><b>Hele huis</b><small>MusicCast Link</small></button><button class="preset" id="repair"><span class="preset-icon">↻</span><b>Resync</b><small>Herstel synchronisatie</small></button><button class="preset" id="alloff"><span class="preset-icon">⏻</span><b>Alles uit</b><small>Standby</small></button></div>
+<div class="mood-grid">
+    <button class="preset mood" id="morningMood">
+        <span class="preset-icon">☀</span>
+        <b>Morning Mood</b>
+        <small>Spotify · De Zwarte</small>
+    </button>
+    <button class="preset mood" id="dailySpots">
+        <span class="preset-icon">♫</span>
+        <b>Daily Spots</b>
+        <small>Spotify · 3 ruimtes</small>
+    </button>
+    <button class="preset mood" id="dailyNet">
+        <span class="preset-icon">≋</span>
+        <b>Daily Net</b>
+        <small>Net Radio · 3 ruimtes</small>
+    </button>
+</div>
+</section>
+<section><div class="heading"><h2>Bron kiezen</h2><span id="sourceTarget"></span></div><div class="sources" id="sources"></div></section>
+
+<section id="radioPanel" hidden>
+    <div class="heading">
+        <h2>Radio favourites</h2>
+        <button id="saveStation" class="text-btn">
+            + Save current
+        </button>
+    </div>
+
+    <div id="radioPresets" class="radio-grid"></div>
+
+    <details class="radio-recent" open>
+        <summary>Recently played</summary>
+        <div id="radioRecent" class="radio-grid"></div>
+    </details>
+
+    <button id="refreshRadio" class="text-btn">
+        Vernieuw stations
+    </button>
+</section>
+<section><div class="heading"><h2>Ruimtes <span id="count" class="count">0</span></h2><button class="text-btn" id="refresh">Vernieuwen</button></div><div id="rooms"></div></section>
+<section class="group-panel"><div class="heading"><h2>Groep samenstellen</h2><span>MusicCast</span></div><label>Groepsleider<select id="leader"></select></label><div id="members"></div><div class="group-actions"><button class="primary" id="group">Groeperen</button><button id="unlink">Ontkoppelen</button></div><div class="volume-group"><span>Groepsvolume</span><button id="lower" aria-label="Groepsvolume lager">−</button><button id="raise" aria-label="Groepsvolume hoger">+</button></div></section>
+<footer>Home Audio · lokaal via jouw Deco-netwerk</footer>
+</main>
+<dialog id="settings"><form method="dialog"><div class="heading"><h2>Instellingen</h2><button class="icon" aria-label="Sluiten">×</button></div></form><p>Vind de Yamaha's of voeg het IP-adres uit de Deco-app toe.</p><button class="primary" id="discover">Zoek apparaten</button><div class="inline"><input id="ip" inputmode="decimal" placeholder="192.168.68.100" aria-label="IP-adres apparaat"><button id="add">Voeg toe</button></div><div id="nameFields"></div><label>Main (platenspeler)<select id="mainRole"></select></label><label>Satellite (RCA naar CD)<select id="satRole"></select></label><button class="primary" id="save">Instellingen opslaan</button><details><summary>API-diagnose per apparaat</summary><pre id="diagnostics"></pre></details></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div><script src="/app.js"></script></body></html>
