@@ -1,0 +1,55 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const catalogue = require('./static/translations.json');
+
+function setup(initial) {
+    let stored = initial;
+    const node = {dataset:{i18n:'Media Spelers'}, textContent:''};
+    const attribute = {getAttribute:()=> 'Vorig nummer',setAttribute:(k,v)=>{attribute[k]=v}};
+    const root = {lang:''};
+    const context=vm.createContext({
+        HOME_TRANSLATIONS:catalogue,
+        document:{documentElement:root, querySelectorAll: selector =>
+            selector==='[data-i18n]' ? [node] : selector==='[data-i18n-aria-label]' ? [attribute] : []},
+        localStorage:{getItem:()=>stored,setItem:(key,value)=>{stored=value}},
+        Headers,fetch:(url,opts)=>({url,opts}),
+    });
+    vm.runInContext(fs.readFileSync(require.resolve('./static/i18n.js'),'utf8'),context);
+    return {context,node,attribute,root,stored:()=>stored};
+}
+
+test('language switching updates text, accessibility, document language and storage',()=>{
+    const app=setup('invalid');
+    vm.runInContext('applyLanguage()',app.context);
+    assert.equal(app.node.textContent,'Media Spelers');
+    for (const [locale,expected] of Object.entries(catalogue.ui['Media Spelers'])){
+        vm.runInContext('setLanguage('+JSON.stringify(locale)+')',app.context);
+        assert.equal(app.node.textContent,expected);
+        assert.equal(app.root.lang,locale);
+        assert.equal(app.stored(),locale);
+        assert.equal(app.attribute['aria-label'],catalogue.ui['Vorig nummer'][locale]);
+    }
+    vm.runInContext('setLanguage("invalid")',app.context);
+    assert.equal(app.stored(),'zh-Hant');
+});
+
+test('placeholders, saved language, and request headers preserve user content',()=>{
+    const app=setup('zh-Hant');
+    assert.equal(vm.runInContext('t("{n} gekoppeld",{n:3})',app.context),'3 個已連結');
+    assert.equal(vm.runInContext('t("Volume {name}",{name:"LP hoek",unused:42})',app.context),'LP hoek 音量');
+    const req=vm.runInContext('apiFetch("/api/state",{headers:{"X-Home-Token":"test"}})',app.context);
+    assert.equal(req.opts.headers.get('X-Home-Language'),'zh-Hant');
+    assert.equal(req.opts.headers.get('X-Home-Token'),'test');
+});
+
+test('standard sources translate without replacing custom Yamaha input labels',()=>{
+    const app=setup('fr');
+    assert.equal(vm.runInContext('localizeSource("net_radio","Net Radio","Net Radio")',app.context),'Radio Internet');
+    assert.equal(vm.runInContext('localizeSource("server","My NAS","My NAS")',app.context),'My NAS');
+    assert.equal(vm.runInContext('localizeSource("stereo","stereo",undefined)',app.context),'Stéréo');
+    assert.equal(vm.runInContext('localizeSource("spotify","Spotify","Spotify")',app.context),'Spotify');
+});

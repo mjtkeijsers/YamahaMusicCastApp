@@ -14,12 +14,13 @@ lint: dev
 	$(UV) run --locked pyright
 	node --check home-audio/static/app.js
 	node --check home-audio/static/room-order.js
+	node --check home-audio/static/i18n.js
 
 test: dev
 	$(UV) run --locked coverage erase
 	$(UV) run --locked coverage run -m unittest discover -s home-audio -v
 	$(UV) run --locked coverage report
-	node --test home-audio/test_room_order.js
+	node --test home-audio/test_room_order.js home-audio/test_i18n.js
 
 install:
 	bash home-audio/install-ubuntu.sh "$(HOST)" "$(PORT)"

@@ -1,33 +1,33 @@
 <!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#131719"><link rel="apple-touch-icon" href="/classic-silver.png?v=2"><link rel="stylesheet" href="/style.css"><title>Home Audio</title></head>
 <body><main>
-<header><div class="brand"><div class="mark">▥</div><div><h1>Home Audio</h1><p id="connection">Verbinding maken…</p></div></div><button id="settingsOpen" class="icon" aria-label="Instellingen">⚙</button></header>
-<div id="demo" class="demo" hidden>Demomodus · geen echte apparaten verbonden</div>
+<header><div class="brand"><div class="mark">▥</div><div><h1>Home Audio</h1><p id="connection" data-i18n="Verbinding maken…">Verbinding maken…</p></div></div><button id="settingsOpen" class="icon" aria-label="Instellingen" data-i18n-aria-label="Instellingen">⚙</button></header>
+<div id="demo" class="demo" hidden data-i18n="Demomodus · geen echte apparaten verbonden">Demomodus · geen echte apparaten verbonden</div>
 <section class="hero"><div class="hero-top"><div class="record">
     <div id="artFallback">♫</div>
-    <img id="albumArt" alt="Album cover" hidden>
-    </div><div class="playing"><span class="eyebrow">HOOFDAPPARAAT</span><h2 id="now">Geen apparaat</h2><p id="npArtist"></p><p id="npAlbum"></p><p id="mainName">Kies je hoofdversterker in Instellingen</p></div><button class="icon power" id="mainPower" aria-label="Hoofdapparaat aan of uit">⏻</button></div>
+    <img id="albumArt" alt="Album cover" data-i18n-alt="Album cover" hidden>
+    </div><div class="playing"><span class="eyebrow" data-i18n="HOOFDAPPARAAT">HOOFDAPPARAAT</span><h2 id="now" data-i18n="Geen apparaat">Geen apparaat</h2><p id="npArtist"></p><p id="npAlbum"></p><p id="mainName" data-i18n="Kies je hoofdversterker in Instellingen">Kies je hoofdversterker in Instellingen</p></div><button class="icon power" id="mainPower" aria-label="Hoofdapparaat aan of uit" data-i18n-aria-label="Hoofdapparaat aan of uit">⏻</button></div>
 
 <div id="transport" class="transport" hidden>
     <button id="previousTrack" class="transport-btn"
-            aria-label="Vorig nummer">⏮</button>
+            aria-label="Vorig nummer" data-i18n-aria-label="Vorig nummer">⏮</button>
     <button id="playPause" class="transport-play"
-            aria-label="Afspelen of pauzeren">▶</button>
+            aria-label="Afspelen of pauzeren" data-i18n-aria-label="Afspelen of pauzeren">▶</button>
     <button id="nextTrack" class="transport-btn"
-            aria-label="Volgend nummer">⏭</button>
+            aria-label="Volgend nummer" data-i18n-aria-label="Volgend nummer">⏭</button>
 </div>
 <div class="master-volume">
     <div class="master-heading">
-        <strong>Master volume</strong>
+        <strong data-i18n="Master volume">Master volume</strong>
         <output id="masterValue">--</output>
     </div>
     <input type="range" id="masterSlider"
            min="0" max="100" step="1"
-           value="0" aria-label="Master volume">
+           value="0" aria-label="Master volume" data-i18n-aria-label="Master volume">
     <small id="masterRooms"></small>
 </div>
-<div class="hero-bottom"><span id="active">0 actieve zones</span><span id="linkInfo">Niet gekoppeld</span></div></section>
-<section class="presets"><h2>Presets</h2><div class="preset-grid"><button class="preset vinyl" id="vinyl">
+<div class="hero-bottom"><span id="active">0</span><span id="linkInfo" data-i18n="Niet gekoppeld">Niet gekoppeld</span></div></section>
+<section class="presets"><h2 data-i18n="Presets">Presets</h2><div class="preset-grid"><button class="preset vinyl" id="vinyl">
 <span class="preset-icon turntable-icon">
 <svg viewBox="0 0 42 32" width="32" height="25"
      fill="none" stroke="currentColor"
@@ -42,59 +42,66 @@
           stroke-linejoin="round"/>
 </svg>
 </span>
-<b>Vinyl</b><small>PHONO + CD via RCA</small></button><button class="preset" id="whole"><span class="preset-icon">⌂</span><b>Hele huis</b><small>MusicCast Link</small></button><button class="preset" id="repair"><span class="preset-icon">↻</span><b>Resync</b><small>Herstel synchronisatie</small></button><button class="preset" id="alloff"><span class="preset-icon">⏻</span><b>Alles uit</b><small>Standby</small></button></div>
+<b data-i18n="Vinyl">Vinyl</b><small data-i18n="PHONO + CD via RCA">PHONO + CD via RCA</small></button><button class="preset" id="whole"><span class="preset-icon">⌂</span><b data-i18n="Hele huis">Hele huis</b><small>MusicCast Link</small></button><button class="preset" id="repair"><span class="preset-icon">↻</span><b data-i18n="Resync">Resync</b><small data-i18n="Herstel synchronisatie">Herstel synchronisatie</small></button><button class="preset" id="alloff"><span class="preset-icon">⏻</span><b data-i18n="Alles uit">Alles uit</b><small data-i18n="Standby">Standby</small></button></div>
 <div class="mood-grid" id="customPresets"></div>
 </section>
-<section><div class="heading"><h2>Bron kiezen</h2><span id="sourceTarget"></span></div><div class="sources" id="sources"></div></section>
+<section><div class="heading"><h2 data-i18n="Bron kiezen">Bron kiezen</h2><span id="sourceTarget"></span></div><div class="sources" id="sources"></div></section>
 
 <section id="radioPanel" hidden>
     <div class="heading">
-        <h2>Radio favourites</h2>
+        <h2 data-i18n="Radio favourites">Radio favourites</h2>
         <button id="saveStation" class="text-btn">
-            + Save current
+            <span data-i18n="+ Save current">+ Save current</span>
         </button>
     </div>
 
     <div id="radioPresets" class="radio-grid"></div>
 
     <details class="radio-recent" open>
-        <summary>Recently played</summary>
+        <summary data-i18n="Recently played">Recently played</summary>
         <div id="radioRecent" class="radio-grid"></div>
     </details>
 
     <button id="refreshRadio" class="text-btn">
-        Vernieuw stations
+        <span data-i18n="Vernieuw stations">Vernieuw stations</span>
     </button>
 </section>
-<section><div class="heading"><h2>Media Spelers <span id="count" class="count">0</span></h2><button class="text-btn" id="refresh">Vernieuwen</button></div><div id="rooms"></div></section>
-<section class="group-panel"><div class="heading"><h2>Groep samenstellen</h2><span>MusicCast</span></div><label>Groepsleider<select id="leader"></select></label><div id="members"></div><div class="group-actions"><button class="primary" id="group">Groeperen</button><button id="unlink">Ontkoppelen</button></div><div class="volume-group"><span>Groepsvolume</span><button id="lower" aria-label="Groepsvolume lager">−</button><button id="raise" aria-label="Groepsvolume hoger">+</button></div></section>
-<footer>Home Audio · lokaal via je thuisnetwerk</footer>
+<section><div class="heading"><h2><span data-i18n="Media Spelers">Media Spelers</span> <span id="count" class="count">0</span></h2><button class="text-btn" id="refresh" data-i18n="Vernieuwen">Vernieuwen</button></div><div id="rooms"></div></section>
+<section class="group-panel"><div class="heading"><h2 data-i18n="Groep samenstellen">Groep samenstellen</h2><span>MusicCast</span></div><label><span data-i18n="Groepsleider">Groepsleider</span><select id="leader"></select></label><div id="members"></div><div class="group-actions"><button class="primary" id="group" data-i18n="Groeperen">Groeperen</button><button id="unlink" data-i18n="Ontkoppelen">Ontkoppelen</button></div><div class="volume-group"><span data-i18n="Groepsvolume">Groepsvolume</span><button id="lower" aria-label="Groepsvolume lager" data-i18n-aria-label="Groepsvolume lager">−</button><button id="raise" aria-label="Groepsvolume hoger" data-i18n-aria-label="Groepsvolume hoger">+</button></div></section>
+<footer data-i18n="Home Audio · lokaal via je thuisnetwerk">Home Audio · lokaal via je thuisnetwerk</footer>
 </main>
-<dialog id="settings"><form method="dialog"><div class="heading"><h2>Instellingen</h2><button class="icon" aria-label="Sluiten">×</button></div></form><p>Zoek Yamaha-apparaten of voeg handmatig een IP-adres toe.</p><button class="primary" id="discover">Zoek apparaten</button><div class="inline"><input id="ip" inputmode="decimal" placeholder="192.168.68.100" aria-label="IP-adres apparaat"><button id="add">Voeg toe</button></div><div id="nameFields"></div><button id="importYamahaNames" class="text-btn" type="button">Haal namen op van Yamaha</button><label class="member"><input id="syncYamaha" type="checkbox">Gewijzigde namen ook op Yamaha opslaan</label><label>Main (platenspeler)<select id="mainRole"></select></label><label>Satellite (RCA naar CD)<select id="satRole"></select></label><details id="speakerNameSettings" hidden><summary>Luidsprekernamen (A/B)</summary><div id="speakerNameFields"></div></details><details><summary>Geavanceerd</summary><label class="member"><input id="showVinyl" type="checkbox">Toon Vinyl-preset</label>
+<dialog id="settings"><form method="dialog"><div class="heading"><h2 data-i18n="Instellingen">Instellingen</h2><button class="icon" aria-label="Sluiten" data-i18n-aria-label="Sluiten">×</button></div></form><p data-i18n="Zoek Yamaha-apparaten of voeg handmatig een IP-adres toe.">Zoek Yamaha-apparaten of voeg handmatig een IP-adres toe.</p><button class="primary" id="discover" data-i18n="Zoek apparaten">Zoek apparaten</button><div class="inline"><input id="ip" inputmode="decimal" placeholder="192.168.68.100" aria-label="IP-adres apparaat" data-i18n-aria-label="IP-adres apparaat"><button id="add" data-i18n="Voeg toe">Voeg toe</button></div><label><span data-i18n="Taal">Taal</span><select id="languageSelect">
+<option value="nl" lang="nl">Nederlands</option>
+<option value="en" lang="en">English</option>
+<option value="de" lang="de">Deutsch</option>
+<option value="fr" lang="fr">Français</option>
+<option value="zh-Hant" lang="zh-Hant">繁體中文</option>
+</select></label><p data-i18n="Taal wordt direct op dit apparaat opgeslagen.">Taal wordt direct op dit apparaat opgeslagen.</p><div id="nameFields"></div><button id="importYamahaNames" class="text-btn" type="button" data-i18n="Haal namen op van Yamaha">Haal namen op van Yamaha</button><label class="member"><input id="syncYamaha" type="checkbox"><span data-i18n="Gewijzigde namen ook op Yamaha opslaan">Gewijzigde namen ook op Yamaha opslaan</span></label><label><span data-i18n="Main (platenspeler)">Main (platenspeler)</span><select id="mainRole"></select></label><label><span data-i18n="Satellite (RCA naar CD)">Satellite (RCA naar CD)</span><select id="satRole"></select></label><details id="speakerNameSettings" hidden><summary data-i18n="Luidsprekernamen (A/B)">Luidsprekernamen (A/B)</summary><div id="speakerNameFields"></div></details><details><summary data-i18n="Geavanceerd">Geavanceerd</summary><label class="member"><input id="showVinyl" type="checkbox"><span data-i18n="Toon Vinyl-preset">Toon Vinyl-preset</span></label>
 <div class="vinyl-art-settings">
-    <label for="vinylArtFile">Vinyl-afbeelding</label>
-    <p>Optioneel: een eigen afbeelding tijdens PHONO op Main. Wordt direct lokaal opgeslagen.</p>
-    <img id="vinylArtPreview" alt="Vinyl-afbeelding" hidden>
-    <input id="vinylArtFile" type="file" accept="image/*">
-    <button id="removeVinylArt" type="button" disabled>Verwijder afbeelding</button>
+    <label for="vinylArtFile" data-i18n="Vinyl-afbeelding">Vinyl-afbeelding</label>
+    <p data-i18n="Optioneel: een eigen afbeelding tijdens PHONO op Main. Wordt direct lokaal opgeslagen.">Optioneel: een eigen afbeelding tijdens PHONO op Main. Wordt direct lokaal opgeslagen.</p>
+    <img id="vinylArtPreview" alt="Vinyl-afbeelding" data-i18n-alt="Vinyl-afbeelding" hidden>
+    <input id="vinylArtFile" type="file" accept="image/*" hidden>
+    <button id="chooseVinylArt" type="button" data-i18n="Kies afbeelding">Kies afbeelding</button>
+    <button id="removeVinylArt" type="button" disabled data-i18n="Verwijder afbeelding">Verwijder afbeelding</button>
     <p id="vinylArtMessage" role="status" aria-live="polite"></p>
-</div></details><details><summary>API-diagnose per apparaat</summary><pre id="diagnostics"></pre></details>
-<button id="managePresets" class="primary" type="button">Presets beheren</button><button class="primary" id="save">Instellingen opslaan</button>
+</div></details><details><summary data-i18n="API-diagnose per apparaat">API-diagnose per apparaat</summary><pre id="diagnostics"></pre></details>
+<button id="managePresets" class="primary" type="button" data-i18n="Presets beheren">Presets beheren</button><button class="primary" id="save" data-i18n="Instellingen opslaan">Instellingen opslaan</button>
 </dialog>
 <dialog id="presetEditor">
-<div class="heading"><h2>Presets beheren</h2><button id="closePresets" class="icon" aria-label="Sluiten">×</button></div>
+<div class="heading"><h2 data-i18n="Presets beheren">Presets beheren</h2><button id="closePresets" class="icon" aria-label="Sluiten" data-i18n-aria-label="Sluiten">×</button></div>
 <p id="presetMessage" role="status" hidden></p><div id="presetSlots"></div>
 <div id="presetForm" hidden>
-<label>Naam<input id="presetName" maxlength="40"></label>
-<label>Pictogram<select id="presetIcon"></select></label>
-<label>Afspeelmodus<select id="presetMode"><option value="separate">Afzonderlijke bronnen</option><option value="linked">MusicCast Link</option></select></label>
-<label class="member"><input id="presetExclusive" type="checkbox">Overige ruimtes in standby</label>
+<label><span data-i18n="Naam">Naam</span><input id="presetName" maxlength="40"></label>
+<label><span data-i18n="Pictogram">Pictogram</span><select id="presetIcon"></select></label>
+<label><span data-i18n="Afspeelmodus">Afspeelmodus</span><select id="presetMode"><option value="separate" data-i18n="Afzonderlijke bronnen">Afzonderlijke bronnen</option><option value="linked">MusicCast Link</option></select></label>
+<label class="member"><input id="presetExclusive" type="checkbox"><span data-i18n="Overige ruimtes in standby">Overige ruimtes in standby</span></label>
 <p id="presetHint"></p>
 <div id="presetRoomFields"></div>
-<button id="addPresetRoom" type="button">+ Ruimte</button>
-<p>Laat startvolume leeg om het huidige volume te behouden.</p>
-<div class="group-actions"><button id="cancelPreset">Annuleren</button><button id="savePreset" class="primary">Opslaan</button></div>
+<button id="addPresetRoom" type="button" data-i18n="+ Ruimte">+ Ruimte</button>
+<p data-i18n="Laat startvolume leeg om het huidige volume te behouden.">Laat startvolume leeg om het huidige volume te behouden.</p>
+<div class="group-actions"><button id="cancelPreset" data-i18n="Annuleren">Annuleren</button><button id="savePreset" class="primary" data-i18n="Opslaan">Opslaan</button></div>
 </div>
 </dialog>
-<div id="toast" role="status" aria-live="polite" hidden></div><script src="/room-order.js"></script><script src="/app.js"></script></body></html>
+<div id="toast" role="status" aria-live="polite" hidden></div><script src="/translations.js"></script><script src="/i18n.js"></script><script src="/room-order.js"></script><script src="/app.js"></script></body></html>
 

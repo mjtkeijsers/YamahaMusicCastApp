@@ -4,7 +4,7 @@
 
 Home Audio was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
 
-**Current application version: v2.1.4 — Classic Silver Edition**
+**Current application version: v2.2.0 — Classic Silver Edition**
 
 ## Screenshots — v2.1.1
 
@@ -17,6 +17,8 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 *Live iPhone screenshots from the owner's installation: Now Playing and presets (left), recently played radio stations and the group leader (centre), and individual room controls with speaker A/B switching and standby ordering (right). Room names and presets are examples of a user-configured setup. Click any screenshot to view it full size.*
 
 ## Features
+
+- Five interface languages, selectable in Settings and saved per browser or installed web app.
 
 - Discover and control MusicCast receivers and soundbars on the local network.
 - Now Playing with album artwork, artist and album metadata, compact scrolling track titles and playback controls where supported.
@@ -72,7 +74,7 @@ The repository owner did not write application code by hand. Instead, the owner 
 
 ## Scope
 
-This began as a personal project and is now a configurable controller for other MusicCast households. It is not a commercial product or an official Yamaha application. The user interface is Dutch; the documentation is English. No new audio hardware was required.
+This began as a personal project and is now a configurable controller for other MusicCast households. It is not a commercial product or an official Yamaha application. The user interface supports Dutch, English, German, French and Traditional Chinese; the documentation is English. No new audio hardware was required.
 
 Use only on a trusted local network. There is no user login or TLS, and the web app must not be exposed publicly.
 

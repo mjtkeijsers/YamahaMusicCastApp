@@ -387,3 +387,9 @@ section:has(#sources) { display: none; }
 #vinylArtPreview[hidden] {display:none}
 #vinylArtFile {min-width:0;width:100%;font:inherit}
 #vinylArtMessage:empty {display:none}
+
+/* Translated text inside mixed-content headings inherits existing typography. */
+.heading h2 > [data-i18n] {font:inherit;color:inherit}
+.preset b,.preset small,.room-title {overflow-wrap:anywhere;min-width:0}
+
+#vinylArtFile[hidden] {display:none}

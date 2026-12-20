@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from .controller import Controller
+from .i18n import browser_catalogue, localize_response
 from .transport import local_ip
 from .types import ROOT, Error, JsonObject
 from .vinyl_art import MAX_ART_REQUEST, art_revision, read_art, set_art
@@ -21,7 +22,10 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
             ctype: str = "application/json",
         ) -> None:
             if not isinstance(data, bytes):
-                data = json.dumps(data, ensure_ascii=False).encode()
+                data = json.dumps(
+                    localize_response(data, self.headers.get("X-Home-Language", "nl")),
+                    ensure_ascii=False,
+                ).encode()
             self.send_response(status)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
@@ -76,7 +80,12 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
             if path == "/api/state":
                 with controller.lock:
                     return self.send({**controller.state(), "token": token})
+            if path == "/translations.js":
+                return self.send(
+                    browser_catalogue(), ctype="application/javascript; charset=utf-8"
+                )
             files = {
+                "/i18n.js": ("i18n.js", "application/javascript; charset=utf-8"),
                 "/": ("index.html", "text/html; charset=utf-8"),
                 "/app.js": ("app.js", "application/javascript; charset=utf-8"),
                 "/room-order.js": (

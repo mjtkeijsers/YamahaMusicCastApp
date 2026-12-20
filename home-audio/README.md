@@ -1,6 +1,6 @@
 # Home Audio — Installation and usage guide
 
-**Application version: v2.1.4** · [Project overview and screenshots](../README.md)
+**Application version: v2.2.0** · [Project overview and screenshots](../README.md)
 
 Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
@@ -250,3 +250,31 @@ Restart the service after changes to the Python backend; refresh the browser aft
 Created with ChatGPT through prompting and iterative collaboration, without manual application coding by the repository owner. GPT-6.2 is the model used in the current development session. The owner defined the requirements, made design decisions, deployed changes and verified them on real hardware. See the [project overview](../README.md).
 
 
+
+
+## Language and localization
+
+Open Settings (gear icon) and choose **Taal / Language**: Nederlands, English, Deutsch,
+Français or 繁體中文 (Traditional Chinese). The change is immediate and stored in local
+browser storage. Dutch remains the default; each browser or installed web app can use its
+own language without changing shared device settings. User-defined names, preset names,
+music metadata, station names, protocol identifiers, and custom input labels are not
+translated. Native operating-system dialogs and unrecognized technical device errors
+retain their original language.
+
+### Maintaining translations
+
+All five languages share one source of truth: `static/translations.json`. Its `ui` section
+uses stable Dutch source-text keys; each entry must contain `nl`, `en`, `de`, `fr`, and
+`zh-Hant`. Use a `data-i18n` attribute for static HTML, `data-i18n-aria-label` (or
+`data-i18n-alt`, `data-i18n-placeholder`) for accessible attributes, and `t("key", {name: value})`
+for JavaScript. Keep placeholders such as `{n}` and `{name}` identical across languages;
+never concatenate translated word fragments when word order may differ.
+
+Controller messages and errors belong in the catalogue's `server` section. The HTTP
+response layer localizes known message templates based on the client language header.
+Use a full message or a template with named placeholders; never translate Yamaha protocol
+values or user-supplied names. For a new message template, add a regression test with
+realistic parameters. New static UI text, direct controller errors, missing translations
+and placeholder mismatches are checked by `make test`. Review dynamic GUI text and
+all five translations as part of every UI change. Test long labels at iPhone width.

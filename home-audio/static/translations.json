@@ -1,0 +1,1847 @@
+{
+  "ui": {
+    "Verbinding maken…": {
+      "nl": "Verbinding maken…",
+      "en": "Connecting…",
+      "de": "Verbindung wird hergestellt…",
+      "fr": "Connexion…",
+      "zh-Hant": "正在連線…"
+    },
+    "Instellingen": {
+      "nl": "Instellingen",
+      "en": "Settings",
+      "de": "Einstellungen",
+      "fr": "Paramètres",
+      "zh-Hant": "設定"
+    },
+    "Demomodus · geen echte apparaten verbonden": {
+      "nl": "Demomodus · geen echte apparaten verbonden",
+      "en": "Demo mode · no real devices connected",
+      "de": "Demomodus · keine echten Geräte verbunden",
+      "fr": "Mode démo · aucun appareil réel connecté",
+      "zh-Hant": "示範模式 · 未連接實體裝置"
+    },
+    "HOOFDAPPARAAT": {
+      "nl": "HOOFDAPPARAAT",
+      "en": "MAIN DEVICE",
+      "de": "HAUPTGERÄT",
+      "fr": "APPAREIL PRINCIPAL",
+      "zh-Hant": "主要裝置"
+    },
+    "Geen apparaat": {
+      "nl": "Geen apparaat",
+      "en": "No device",
+      "de": "Kein Gerät",
+      "fr": "Aucun appareil",
+      "zh-Hant": "沒有裝置"
+    },
+    "Kies je hoofdversterker in Instellingen": {
+      "nl": "Kies je hoofdversterker in Instellingen",
+      "en": "Choose your main receiver in Settings",
+      "de": "Hauptverstärker in den Einstellungen auswählen",
+      "fr": "Choisissez votre ampli principal dans les paramètres",
+      "zh-Hant": "請在設定中選擇主要擴大機"
+    },
+    "Hoofdapparaat aan of uit": {
+      "nl": "Hoofdapparaat aan of uit",
+      "en": "Main device power",
+      "de": "Hauptgerät ein oder aus",
+      "fr": "Allumer ou éteindre l’appareil principal",
+      "zh-Hant": "主要裝置電源"
+    },
+    "Album cover": {
+      "nl": "Albumhoes",
+      "en": "Album cover",
+      "de": "Albumcover",
+      "fr": "Pochette d’album",
+      "zh-Hant": "專輯封面"
+    },
+    "Vorig nummer": {
+      "nl": "Vorig nummer",
+      "en": "Previous track",
+      "de": "Vorheriger Titel",
+      "fr": "Titre précédent",
+      "zh-Hant": "上一首"
+    },
+    "Afspelen of pauzeren": {
+      "nl": "Afspelen of pauzeren",
+      "en": "Play or pause",
+      "de": "Wiedergabe oder Pause",
+      "fr": "Lecture ou pause",
+      "zh-Hant": "播放或暫停"
+    },
+    "Volgend nummer": {
+      "nl": "Volgend nummer",
+      "en": "Next track",
+      "de": "Nächster Titel",
+      "fr": "Titre suivant",
+      "zh-Hant": "下一首"
+    },
+    "Master volume": {
+      "nl": "Master volume",
+      "en": "Master volume",
+      "de": "Gesamtlautstärke",
+      "fr": "Volume général",
+      "zh-Hant": "主音量"
+    },
+    "{n} actieve zones": {
+      "nl": "{n} actieve zones",
+      "en": "{n} active zones",
+      "de": "{n} aktive Zonen",
+      "fr": "{n} zones actives",
+      "zh-Hant": "{n} 個使用中的區域"
+    },
+    "Niet gekoppeld": {
+      "nl": "Niet gekoppeld",
+      "en": "Not linked",
+      "de": "Nicht verbunden",
+      "fr": "Non groupé",
+      "zh-Hant": "未連結"
+    },
+    "Presets": {
+      "nl": "Presets",
+      "en": "Presets",
+      "de": "Favoriten",
+      "fr": "Préréglages",
+      "zh-Hant": "預設"
+    },
+    "Vinyl": {
+      "nl": "Vinyl",
+      "en": "Vinyl",
+      "de": "Vinyl",
+      "fr": "Vinyle",
+      "zh-Hant": "黑膠"
+    },
+    "PHONO + CD via RCA": {
+      "nl": "PHONO + CD via RCA",
+      "en": "PHONO + CD via RCA",
+      "de": "PHONO + CD über Cinch",
+      "fr": "PHONO + CD via RCA",
+      "zh-Hant": "PHONO + CD（RCA 連接）"
+    },
+    "Hele huis": {
+      "nl": "Hele huis",
+      "en": "Whole house",
+      "de": "Ganzes Haus",
+      "fr": "Toute la maison",
+      "zh-Hant": "全屋"
+    },
+    "Resync": {
+      "nl": "Resync",
+      "en": "Resync",
+      "de": "Neu synchronisieren",
+      "fr": "Resynchroniser",
+      "zh-Hant": "重新同步"
+    },
+    "Herstel synchronisatie": {
+      "nl": "Herstel synchronisatie",
+      "en": "Restore synchronization",
+      "de": "Synchronisierung wiederherstellen",
+      "fr": "Rétablir la synchronisation",
+      "zh-Hant": "恢復同步"
+    },
+    "Alles uit": {
+      "nl": "Alles uit",
+      "en": "All off",
+      "de": "Alles aus",
+      "fr": "Tout éteindre",
+      "zh-Hant": "全部關閉"
+    },
+    "Standby": {
+      "nl": "Standby",
+      "en": "Standby",
+      "de": "Standby",
+      "fr": "Veille",
+      "zh-Hant": "待機"
+    },
+    "Bron kiezen": {
+      "nl": "Bron kiezen",
+      "en": "Choose source",
+      "de": "Quelle wählen",
+      "fr": "Choisir la source",
+      "zh-Hant": "選擇音源"
+    },
+    "Radio favourites": {
+      "nl": "Radiofavorieten",
+      "en": "Radio favourites",
+      "de": "Radiofavoriten",
+      "fr": "Favoris radio",
+      "zh-Hant": "電台收藏"
+    },
+    "+ Save current": {
+      "nl": "+ Huidige opslaan",
+      "en": "+ Save current",
+      "de": "+ Aktuellen Sender speichern",
+      "fr": "+ Enregistrer la station",
+      "zh-Hant": "+ 收藏目前電台"
+    },
+    "Recently played": {
+      "nl": "Recent beluisterd",
+      "en": "Recently played",
+      "de": "Zuletzt gehört",
+      "fr": "Écoutés récemment",
+      "zh-Hant": "最近播放"
+    },
+    "Vernieuw stations": {
+      "nl": "Vernieuw stations",
+      "en": "Refresh stations",
+      "de": "Sender aktualisieren",
+      "fr": "Actualiser les stations",
+      "zh-Hant": "重新整理電台"
+    },
+    "Media Spelers": {
+      "nl": "Media Spelers",
+      "en": "Media Players",
+      "de": "Medienplayer",
+      "fr": "Lecteurs multimédias",
+      "zh-Hant": "媒體播放器"
+    },
+    "Vernieuwen": {
+      "nl": "Vernieuwen",
+      "en": "Refresh",
+      "de": "Aktualisieren",
+      "fr": "Actualiser",
+      "zh-Hant": "重新整理"
+    },
+    "Groep samenstellen": {
+      "nl": "Groep samenstellen",
+      "en": "Create group",
+      "de": "Gruppe erstellen",
+      "fr": "Créer un groupe",
+      "zh-Hant": "建立群組"
+    },
+    "Groepsleider": {
+      "nl": "Groepsleider",
+      "en": "Group leader",
+      "de": "Gruppenleiter",
+      "fr": "Responsable du groupe",
+      "zh-Hant": "群組主機"
+    },
+    "Groeperen": {
+      "nl": "Groeperen",
+      "en": "Group",
+      "de": "Gruppieren",
+      "fr": "Grouper",
+      "zh-Hant": "群組連結"
+    },
+    "Ontkoppelen": {
+      "nl": "Ontkoppelen",
+      "en": "Ungroup",
+      "de": "Verknüpfung lösen",
+      "fr": "Dégrouper",
+      "zh-Hant": "解除群組"
+    },
+    "Groepsvolume": {
+      "nl": "Groepsvolume",
+      "en": "Group volume",
+      "de": "Gruppenlautstärke",
+      "fr": "Volume du groupe",
+      "zh-Hant": "群組音量"
+    },
+    "Groepsvolume lager": {
+      "nl": "Groepsvolume lager",
+      "en": "Lower group volume",
+      "de": "Gruppenlautstärke senken",
+      "fr": "Baisser le volume du groupe",
+      "zh-Hant": "降低群組音量"
+    },
+    "Groepsvolume hoger": {
+      "nl": "Groepsvolume hoger",
+      "en": "Raise group volume",
+      "de": "Gruppenlautstärke erhöhen",
+      "fr": "Augmenter le volume du groupe",
+      "zh-Hant": "提高群組音量"
+    },
+    "Home Audio · lokaal via je thuisnetwerk": {
+      "nl": "Home Audio · lokaal via je thuisnetwerk",
+      "en": "Home Audio · local on your home network",
+      "de": "Home Audio · lokal im Heimnetz",
+      "fr": "Home Audio · local sur votre réseau domestique",
+      "zh-Hant": "Home Audio · 透過家用網路本機控制"
+    },
+    "Sluiten": {
+      "nl": "Sluiten",
+      "en": "Close",
+      "de": "Schließen",
+      "fr": "Fermer",
+      "zh-Hant": "關閉"
+    },
+    "Zoek Yamaha-apparaten of voeg handmatig een IP-adres toe.": {
+      "nl": "Zoek Yamaha-apparaten of voeg handmatig een IP-adres toe.",
+      "en": "Discover Yamaha devices or add an IP address manually.",
+      "de": "Yamaha-Geräte suchen oder IP-Adresse manuell hinzufügen.",
+      "fr": "Recherchez les appareils Yamaha ou ajoutez une adresse IP manuellement.",
+      "zh-Hant": "搜尋 Yamaha 裝置，或手動新增 IP 位址。"
+    },
+    "Zoek apparaten": {
+      "nl": "Zoek apparaten",
+      "en": "Discover devices",
+      "de": "Geräte suchen",
+      "fr": "Rechercher les appareils",
+      "zh-Hant": "搜尋裝置"
+    },
+    "IP-adres apparaat": {
+      "nl": "IP-adres apparaat",
+      "en": "Device IP address",
+      "de": "Geräte-IP-Adresse",
+      "fr": "Adresse IP de l’appareil",
+      "zh-Hant": "裝置 IP 位址"
+    },
+    "Voeg toe": {
+      "nl": "Voeg toe",
+      "en": "Add",
+      "de": "Hinzufügen",
+      "fr": "Ajouter",
+      "zh-Hant": "新增"
+    },
+    "Haal namen op van Yamaha": {
+      "nl": "Haal namen op van Yamaha",
+      "en": "Import Yamaha names",
+      "de": "Yamaha-Namen übernehmen",
+      "fr": "Importer les noms Yamaha",
+      "zh-Hant": "匯入 Yamaha 名稱"
+    },
+    "Gewijzigde namen ook op Yamaha opslaan": {
+      "nl": "Gewijzigde namen ook op Yamaha opslaan",
+      "en": "Save changed names on Yamaha devices too",
+      "de": "Geänderte Namen auch auf Yamaha-Geräten speichern",
+      "fr": "Enregistrer aussi les noms modifiés sur les appareils Yamaha",
+      "zh-Hant": "同時將修改後的名稱儲存至 Yamaha 裝置"
+    },
+    "Main (platenspeler)": {
+      "nl": "Main (platenspeler)",
+      "en": "Main (turntable)",
+      "de": "Hauptgerät (Plattenspieler)",
+      "fr": "Principal (platine vinyle)",
+      "zh-Hant": "主機（黑膠唱盤）"
+    },
+    "Satellite (RCA naar CD)": {
+      "nl": "Satellite (RCA naar CD)",
+      "en": "Satellite (RCA to CD)",
+      "de": "Satellit (Cinch zu CD)",
+      "fr": "Satellite (RCA vers CD)",
+      "zh-Hant": "副機（RCA 至 CD）"
+    },
+    "Luidsprekernamen (A/B)": {
+      "nl": "Luidsprekernamen (A/B)",
+      "en": "Speaker names (A/B)",
+      "de": "Lautsprechernamen (A/B)",
+      "fr": "Noms des enceintes (A/B)",
+      "zh-Hant": "喇叭名稱（A/B）"
+    },
+    "Geavanceerd": {
+      "nl": "Geavanceerd",
+      "en": "Advanced",
+      "de": "Erweitert",
+      "fr": "Avancé",
+      "zh-Hant": "進階"
+    },
+    "Toon Vinyl-preset": {
+      "nl": "Toon Vinyl-preset",
+      "en": "Show Vinyl preset",
+      "de": "Vinyl-Favorit anzeigen",
+      "fr": "Afficher le préréglage Vinyle",
+      "zh-Hant": "顯示黑膠預設"
+    },
+    "Vinyl-afbeelding": {
+      "nl": "Vinyl-afbeelding",
+      "en": "Vinyl artwork",
+      "de": "Vinyl-Bild",
+      "fr": "Image pour le vinyle",
+      "zh-Hant": "黑膠封面圖片"
+    },
+    "Optioneel: een eigen afbeelding tijdens PHONO op Main. Wordt direct lokaal opgeslagen.": {
+      "nl": "Optioneel: een eigen afbeelding tijdens PHONO op Main. Wordt direct lokaal opgeslagen.",
+      "en": "Optional: a custom image during PHONO playback on Main. Saved locally immediately.",
+      "de": "Optional: eigenes Bild bei PHONO-Wiedergabe am Hauptgerät. Wird sofort lokal gespeichert.",
+      "fr": "Facultatif : une image personnalisée lors de la lecture PHONO sur l’appareil principal. Enregistrée immédiatement en local.",
+      "zh-Hant": "選用：主機播放 PHONO 時顯示自訂圖片。立即儲存於本機。"
+    },
+    "Verwijder afbeelding": {
+      "nl": "Verwijder afbeelding",
+      "en": "Remove image",
+      "de": "Bild entfernen",
+      "fr": "Supprimer l’image",
+      "zh-Hant": "移除圖片"
+    },
+    "API-diagnose per apparaat": {
+      "nl": "API-diagnose per apparaat",
+      "en": "API diagnostics per device",
+      "de": "API-Diagnose pro Gerät",
+      "fr": "Diagnostic API par appareil",
+      "zh-Hant": "各裝置 API 診斷"
+    },
+    "Presets beheren": {
+      "nl": "Presets beheren",
+      "en": "Manage presets",
+      "de": "Favoriten verwalten",
+      "fr": "Gérer les préréglages",
+      "zh-Hant": "管理預設"
+    },
+    "Instellingen opslaan": {
+      "nl": "Instellingen opslaan",
+      "en": "Save settings",
+      "de": "Einstellungen speichern",
+      "fr": "Enregistrer les paramètres",
+      "zh-Hant": "儲存設定"
+    },
+    "Naam": {
+      "nl": "Naam",
+      "en": "Name",
+      "de": "Name",
+      "fr": "Nom",
+      "zh-Hant": "名稱"
+    },
+    "Pictogram": {
+      "nl": "Pictogram",
+      "en": "Icon",
+      "de": "Symbol",
+      "fr": "Icône",
+      "zh-Hant": "圖示"
+    },
+    "Afspeelmodus": {
+      "nl": "Afspeelmodus",
+      "en": "Playback mode",
+      "de": "Wiedergabemodus",
+      "fr": "Mode de lecture",
+      "zh-Hant": "播放模式"
+    },
+    "Afzonderlijke bronnen": {
+      "nl": "Afzonderlijke bronnen",
+      "en": "Separate sources",
+      "de": "Getrennte Quellen",
+      "fr": "Sources distinctes",
+      "zh-Hant": "獨立音源"
+    },
+    "Overige ruimtes in standby": {
+      "nl": "Overige ruimtes in standby",
+      "en": "Other rooms in standby",
+      "de": "Andere Räume in Standby",
+      "fr": "Autres pièces en veille",
+      "zh-Hant": "其他房間進入待機"
+    },
+    "+ Ruimte": {
+      "nl": "+ Ruimte",
+      "en": "+ Room",
+      "de": "+ Raum",
+      "fr": "+ Pièce",
+      "zh-Hant": "+ 房間"
+    },
+    "Laat startvolume leeg om het huidige volume te behouden.": {
+      "nl": "Laat startvolume leeg om het huidige volume te behouden.",
+      "en": "Leave starting volume blank to keep the current volume.",
+      "de": "Startlautstärke leer lassen, um die aktuelle Lautstärke beizubehalten.",
+      "fr": "Laissez le volume initial vide pour conserver le volume actuel.",
+      "zh-Hant": "起始音量留空可保留目前音量。"
+    },
+    "Annuleren": {
+      "nl": "Annuleren",
+      "en": "Cancel",
+      "de": "Abbrechen",
+      "fr": "Annuler",
+      "zh-Hant": "取消"
+    },
+    "Opslaan": {
+      "nl": "Opslaan",
+      "en": "Save",
+      "de": "Speichern",
+      "fr": "Enregistrer",
+      "zh-Hant": "儲存"
+    },
+    "Taal": {
+      "nl": "Taal",
+      "en": "Language",
+      "de": "Sprache",
+      "fr": "Langue",
+      "zh-Hant": "語言"
+    },
+    "Taal wordt direct op dit apparaat opgeslagen.": {
+      "nl": "Taal wordt direct op dit apparaat opgeslagen.",
+      "en": "Language is saved immediately on this device.",
+      "de": "Die Sprache wird sofort auf diesem Gerät gespeichert.",
+      "fr": "La langue est enregistrée immédiatement sur cet appareil.",
+      "zh-Hant": "語言設定會立即儲存於此裝置。"
+    },
+    "Server niet bereikbaar": {
+      "nl": "Server niet bereikbaar",
+      "en": "Server unavailable",
+      "de": "Server nicht erreichbar",
+      "fr": "Serveur inaccessible",
+      "zh-Hant": "無法連線至伺服器"
+    },
+    "Opdracht mislukt": {
+      "nl": "Opdracht mislukt",
+      "en": "Command failed",
+      "de": "Befehl fehlgeschlagen",
+      "fr": "Commande échouée",
+      "zh-Hant": "指令失敗"
+    },
+    "Volumefout": {
+      "nl": "Volumefout",
+      "en": "Volume error",
+      "de": "Lautstärkefehler",
+      "fr": "Erreur de volume",
+      "zh-Hant": "音量錯誤"
+    },
+    "Geen actieve ruimtes": {
+      "nl": "Geen actieve ruimtes",
+      "en": "No active rooms",
+      "de": "Keine aktiven Räume",
+      "fr": "Aucune pièce active",
+      "zh-Hant": "沒有使用中的房間"
+    },
+    "Pauzeren": {
+      "nl": "Pauzeren",
+      "en": "Pause",
+      "de": "Pause",
+      "fr": "Pause",
+      "zh-Hant": "暫停"
+    },
+    "Afspelen": {
+      "nl": "Afspelen",
+      "en": "Play",
+      "de": "Wiedergabe",
+      "fr": "Lire",
+      "zh-Hant": "播放"
+    },
+    "Nog geen opgeslagen favorieten.": {
+      "nl": "Nog geen opgeslagen favorieten.",
+      "en": "No saved favourites yet.",
+      "de": "Noch keine Favoriten gespeichert.",
+      "fr": "Aucun favori enregistré.",
+      "zh-Hant": "尚無收藏。"
+    },
+    "Geen recente stations.": {
+      "nl": "Geen recente stations.",
+      "en": "No recent stations.",
+      "de": "Keine zuletzt gehörten Sender.",
+      "fr": "Aucune station récente.",
+      "zh-Hant": "沒有最近播放的電台。"
+    },
+    "Unlink": {
+      "nl": "Ontkoppel",
+      "en": "Unlink",
+      "de": "Trennen",
+      "fr": "Dissocier",
+      "zh-Hant": "解除連結"
+    },
+    "+ Link": {
+      "nl": "+ Koppel",
+      "en": "+ Link",
+      "de": "+ Verbinden",
+      "fr": "+ Associer",
+      "zh-Hant": "+ 連結"
+    },
+    "PHONO via MusicCast kan vertraging geven. Doorgaan?": {
+      "nl": "PHONO via MusicCast kan vertraging geven. Doorgaan?",
+      "en": "PHONO via MusicCast may introduce latency. Continue?",
+      "de": "PHONO über MusicCast kann eine Verzögerung verursachen. Fortfahren?",
+      "fr": "PHONO via MusicCast peut entraîner un décalage. Continuer ?",
+      "zh-Hant": "透過 MusicCast 播放 PHONO 可能造成延遲。繼續嗎？"
+    },
+    "Onbekende ruimte": {
+      "nl": "Onbekende ruimte",
+      "en": "Unknown room",
+      "de": "Unbekannter Raum",
+      "fr": "Pièce inconnue",
+      "zh-Hant": "未知房間"
+    },
+    "Afzonderlijk": {
+      "nl": "Afzonderlijk",
+      "en": "Separate",
+      "de": "Getrennt",
+      "fr": "Séparé",
+      "zh-Hant": "獨立"
+    },
+    "{n} ruimtes": {
+      "nl": "{n} ruimtes",
+      "en": "{n} rooms",
+      "de": "{n} Räume",
+      "fr": "{n} pièces",
+      "zh-Hant": "{n} 個房間"
+    },
+    "+ Nieuwe preset {n}": {
+      "nl": "+ Nieuwe preset {n}",
+      "en": "+ New preset {n}",
+      "de": "+ Neuer Favorit {n}",
+      "fr": "+ Nouveau préréglage {n}",
+      "zh-Hant": "+ 新增預設 {n}"
+    },
+    "Verwijder": {
+      "nl": "Verwijder",
+      "en": "Remove",
+      "de": "Entfernen",
+      "fr": "Supprimer",
+      "zh-Hant": "移除"
+    },
+    "Preset verwijderen?": {
+      "nl": "Preset verwijderen?",
+      "en": "Delete preset?",
+      "de": "Favorit löschen?",
+      "fr": "Supprimer le préréglage ?",
+      "zh-Hant": "刪除預設？"
+    },
+    "De eerste ruimte is de groepsleider.": {
+      "nl": "De eerste ruimte is de groepsleider.",
+      "en": "The first room is the group leader.",
+      "de": "Der erste Raum ist der Gruppenleiter.",
+      "fr": "La première pièce est le responsable du groupe.",
+      "zh-Hant": "第一個房間是群組主機。"
+    },
+    "Elke ruimte krijgt een eigen bron.": {
+      "nl": "Elke ruimte krijgt een eigen bron.",
+      "en": "Each room has its own source.",
+      "de": "Jeder Raum erhält eine eigene Quelle.",
+      "fr": "Chaque pièce dispose de sa propre source.",
+      "zh-Hant": "每個房間使用自己的音源。"
+    },
+    "Ruimte {n}": {
+      "nl": "Ruimte {n}",
+      "en": "Room {n}",
+      "de": "Raum {n}",
+      "fr": "Pièce {n}",
+      "zh-Hant": "房間 {n}"
+    },
+    "Kies ruimte": {
+      "nl": "Kies ruimte",
+      "en": "Choose room",
+      "de": "Raum wählen",
+      "fr": "Choisir une pièce",
+      "zh-Hant": "選擇房間"
+    },
+    "Bron": {
+      "nl": "Bron",
+      "en": "Source",
+      "de": "Quelle",
+      "fr": "Source",
+      "zh-Hant": "音源"
+    },
+    "Kies bron": {
+      "nl": "Kies bron",
+      "en": "Choose source",
+      "de": "Quelle wählen",
+      "fr": "Choisir une source",
+      "zh-Hant": "選擇音源"
+    },
+    "Startvolume (%)": {
+      "nl": "Startvolume (%)",
+      "en": "Starting volume (%)",
+      "de": "Startlautstärke (%)",
+      "fr": "Volume initial (%)",
+      "zh-Hant": "起始音量（%）"
+    },
+    "Ongewijzigd": {
+      "nl": "Ongewijzigd",
+      "en": "Unchanged",
+      "de": "Unverändert",
+      "fr": "Inchangé",
+      "zh-Hant": "不變"
+    },
+    "Speakers {channel}": {
+      "nl": "Speakers {channel}",
+      "en": "Speakers {channel}",
+      "de": "Lautsprecher {channel}",
+      "fr": "Enceintes {channel}",
+      "zh-Hant": "喇叭 {channel}"
+    },
+    "Aan": {
+      "nl": "Aan",
+      "en": "On",
+      "de": "Ein",
+      "fr": "Activé",
+      "zh-Hant": "開啟"
+    },
+    "Uit": {
+      "nl": "Uit",
+      "en": "Off",
+      "de": "Aus",
+      "fr": "Désactivé",
+      "zh-Hant": "關閉"
+    },
+    "{active} actief · {online} bereikbaar": {
+      "nl": "{active} actief · {online} bereikbaar",
+      "en": "{active} active · {online} reachable",
+      "de": "{active} aktiv · {online} erreichbar",
+      "fr": "{active} actifs · {online} accessibles",
+      "zh-Hant": "{active} 個使用中 · {online} 個可連線"
+    },
+    "Nog geen apparaten": {
+      "nl": "Nog geen apparaten",
+      "en": "No devices yet",
+      "de": "Noch keine Geräte",
+      "fr": "Aucun appareil pour le moment",
+      "zh-Hant": "尚無裝置"
+    },
+    "{n} gekoppeld": {
+      "nl": "{n} gekoppeld",
+      "en": "{n} linked",
+      "de": "{n} verbunden",
+      "fr": "{n} groupés",
+      "zh-Hant": "{n} 個已連結"
+    },
+    "Ruimte voor bronselectie": {
+      "nl": "Ruimte voor bronselectie",
+      "en": "Room for source selection",
+      "de": "Raum für Quellenauswahl",
+      "fr": "Pièce pour le choix de source",
+      "zh-Hant": "選擇音源的房間"
+    },
+    "Auto": {
+      "nl": "Auto",
+      "en": "Auto",
+      "de": "Auto",
+      "fr": "Auto",
+      "zh-Hant": "自動"
+    },
+    "Offline": {
+      "nl": "Offline",
+      "en": "Offline",
+      "de": "Offline",
+      "fr": "Hors ligne",
+      "zh-Hant": "離線"
+    },
+    "Voeg eerst een Yamaha toe.": {
+      "nl": "Voeg eerst een Yamaha toe.",
+      "en": "Add a Yamaha device first.",
+      "de": "Zuerst ein Yamaha-Gerät hinzufügen.",
+      "fr": "Ajoutez d’abord un appareil Yamaha.",
+      "zh-Hant": "請先新增 Yamaha 裝置。"
+    },
+    "Leider": {
+      "nl": "Leider",
+      "en": "Leader",
+      "de": "Leiter",
+      "fr": "Responsable",
+      "zh-Hant": "主機"
+    },
+    "Link": {
+      "nl": "Link",
+      "en": "Linked",
+      "de": "Verbunden",
+      "fr": "Groupé",
+      "zh-Hant": "已連結"
+    },
+    "{name} aan of uit": {
+      "nl": "{name} aan of uit",
+      "en": "{name} power",
+      "de": "{name} ein oder aus",
+      "fr": "Allumer ou éteindre {name}",
+      "zh-Hant": "{name} 電源"
+    },
+    "Volume {name}": {
+      "nl": "Volume {name}",
+      "en": "Volume {name}",
+      "de": "Lautstärke {name}",
+      "fr": "Volume {name}",
+      "zh-Hant": "{name} 音量"
+    },
+    "Bron {name}": {
+      "nl": "Bron {name}",
+      "en": "Source {name}",
+      "de": "Quelle {name}",
+      "fr": "Source {name}",
+      "zh-Hant": "{name} 音源"
+    },
+    "Geluid aan": {
+      "nl": "Geluid aan",
+      "en": "Unmute",
+      "de": "Ton einschalten",
+      "fr": "Rétablir le son",
+      "zh-Hant": "取消靜音"
+    },
+    "Mute": {
+      "nl": "Dempen",
+      "en": "Mute",
+      "de": "Stumm",
+      "fr": "Couper le son",
+      "zh-Hant": "靜音"
+    },
+    "Sound Field": {
+      "nl": "Sound Field",
+      "en": "Sound Field",
+      "de": "Klangfeld",
+      "fr": "Champ sonore",
+      "zh-Hant": "音場"
+    },
+    "Sound Field {name}": {
+      "nl": "Sound Field {name}",
+      "en": "Sound Field {name}",
+      "de": "Klangfeld {name}",
+      "fr": "Champ sonore {name}",
+      "zh-Hant": "{name} 音場"
+    },
+    "Kies modus": {
+      "nl": "Kies modus",
+      "en": "Choose mode",
+      "de": "Modus wählen",
+      "fr": "Choisir le mode",
+      "zh-Hant": "選擇模式"
+    },
+    "Nog geen Yamaha’s gevonden. Open Instellingen om apparaten te zoeken of een IP-adres toe te voegen.": {
+      "nl": "Nog geen Yamaha’s gevonden. Open Instellingen om apparaten te zoeken of een IP-adres toe te voegen.",
+      "en": "No Yamaha devices found. Open Settings to discover devices or add an IP address.",
+      "de": "Keine Yamaha-Geräte gefunden. In den Einstellungen Geräte suchen oder eine IP-Adresse hinzufügen.",
+      "fr": "Aucun appareil Yamaha trouvé. Ouvrez les paramètres pour rechercher des appareils ou ajouter une adresse IP.",
+      "zh-Hant": "找不到 Yamaha 裝置。開啟設定以搜尋裝置或新增 IP 位址。"
+    },
+    "Kies groepsleider": {
+      "nl": "Kies groepsleider",
+      "en": "Choose group leader",
+      "de": "Gruppenleiter wählen",
+      "fr": "Choisir le responsable du groupe",
+      "zh-Hant": "選擇群組主機"
+    },
+    "Kies een afbeelding kleiner dan 20 MB.": {
+      "nl": "Kies een afbeelding kleiner dan 20 MB.",
+      "en": "Choose an image smaller than 20 MB.",
+      "de": "Ein Bild unter 20 MB auswählen.",
+      "fr": "Choisissez une image de moins de 20 Mo.",
+      "zh-Hant": "請選擇小於 20 MB 的圖片。"
+    },
+    "Afbeelding niet leesbaar. Probeer JPEG of PNG.": {
+      "nl": "Afbeelding niet leesbaar. Probeer JPEG of PNG.",
+      "en": "Cannot read image. Try JPEG or PNG.",
+      "de": "Bild nicht lesbar. JPEG oder PNG versuchen.",
+      "fr": "Image illisible. Essayez JPEG ou PNG.",
+      "zh-Hant": "無法讀取圖片。請嘗試 JPEG 或 PNG。"
+    },
+    "Afbeelding verwerken niet mogelijk.": {
+      "nl": "Afbeelding verwerken niet mogelijk.",
+      "en": "Cannot process image.",
+      "de": "Bild kann nicht verarbeitet werden.",
+      "fr": "Impossible de traiter l’image.",
+      "zh-Hant": "無法處理圖片。"
+    },
+    "Afbeelding is te groot na verkleinen.": {
+      "nl": "Afbeelding is te groot na verkleinen.",
+      "en": "Image is too large after resizing.",
+      "de": "Bild ist nach der Verkleinerung zu groß.",
+      "fr": "Image trop volumineuse après redimensionnement.",
+      "zh-Hant": "縮小後的圖片仍然太大。"
+    },
+    "Even wachten, probeer opnieuw.": {
+      "nl": "Even wachten, probeer opnieuw.",
+      "en": "Please wait and try again.",
+      "de": "Bitte warten und erneut versuchen.",
+      "fr": "Veuillez patienter et réessayer.",
+      "zh-Hant": "請稍候再試。"
+    },
+    "Afbeelding verwerken…": {
+      "nl": "Afbeelding verwerken…",
+      "en": "Processing image…",
+      "de": "Bild wird verarbeitet…",
+      "fr": "Traitement de l’image…",
+      "zh-Hant": "正在處理圖片…"
+    },
+    "Afbeelding verwijderen…": {
+      "nl": "Afbeelding verwijderen…",
+      "en": "Removing image…",
+      "de": "Bild wird entfernt…",
+      "fr": "Suppression de l’image…",
+      "zh-Hant": "正在移除圖片…"
+    },
+    "Opslaan mislukt. Probeer opnieuw.": {
+      "nl": "Opslaan mislukt. Probeer opnieuw.",
+      "en": "Save failed. Try again.",
+      "de": "Speichern fehlgeschlagen. Erneut versuchen.",
+      "fr": "Échec de l’enregistrement. Réessayez.",
+      "zh-Hant": "儲存失敗。請再試一次。"
+    },
+    "Afbeelding opgeslagen.": {
+      "nl": "Afbeelding opgeslagen.",
+      "en": "Image saved.",
+      "de": "Bild gespeichert.",
+      "fr": "Image enregistrée.",
+      "zh-Hant": "圖片已儲存。"
+    },
+    "Afbeelding verwijderd.": {
+      "nl": "Afbeelding verwijderd.",
+      "en": "Image removed.",
+      "de": "Bild entfernt.",
+      "fr": "Image supprimée.",
+      "zh-Hant": "圖片已移除。"
+    },
+    "Niet ingesteld": {
+      "nl": "Niet ingesteld",
+      "en": "Not configured",
+      "de": "Nicht eingerichtet",
+      "fr": "Non configuré",
+      "zh-Hant": "尚未設定"
+    },
+    "Vergeet": {
+      "nl": "Vergeet",
+      "en": "Forget",
+      "de": "Vergessen",
+      "fr": "Oublier",
+      "zh-Hant": "忘記裝置"
+    },
+    "Verwijder dit apparaat alleen uit Home Audio?": {
+      "nl": "Verwijder dit apparaat alleen uit Home Audio?",
+      "en": "Remove this device from Home Audio only?",
+      "de": "Dieses Gerät nur aus Home Audio entfernen?",
+      "fr": "Supprimer cet appareil uniquement de Home Audio ?",
+      "zh-Hant": "僅從 Home Audio 移除此裝置？"
+    },
+    "Vervang alle lokale kamernamen door de actuele Yamaha-namen? Niet-opgeslagen wijzigingen vervallen.": {
+      "nl": "Vervang alle lokale kamernamen door de actuele Yamaha-namen? Niet-opgeslagen wijzigingen vervallen.",
+      "en": "Replace all local room names with current Yamaha names? Unsaved changes will be lost.",
+      "de": "Alle lokalen Raumnamen durch aktuelle Yamaha-Namen ersetzen? Nicht gespeicherte Änderungen gehen verloren.",
+      "fr": "Remplacer tous les noms de pièces locaux par les noms Yamaha actuels ? Les modifications non enregistrées seront perdues.",
+      "zh-Hant": "以目前 Yamaha 名稱取代所有本機房間名稱？未儲存的修改將遺失。"
+    },
+    "Bestaande groepen van de gekozen apparaten worden eerst ontkoppeld. Doorgaan?": {
+      "nl": "Bestaande groepen van de gekozen apparaten worden eerst ontkoppeld. Doorgaan?",
+      "en": "Existing groups of selected devices will be unlinked first. Continue?",
+      "de": "Bestehende Gruppen der ausgewählten Geräte werden zuerst getrennt. Fortfahren?",
+      "fr": "Les groupes existants des appareils sélectionnés seront d’abord dissociés. Continuer ?",
+      "zh-Hant": "將先解除所選裝置的既有群組。繼續嗎？"
+    },
+    "Selecteer minstens één andere ruimte.": {
+      "nl": "Selecteer minstens één andere ruimte.",
+      "en": "Select at least one other room.",
+      "de": "Mindestens einen weiteren Raum auswählen.",
+      "fr": "Sélectionnez au moins une autre pièce.",
+      "zh-Hant": "請至少選擇另一個房間。"
+    },
+    "Ontkoppel alle MusicCast-groepen van de gekozen ruimtes?": {
+      "nl": "Ontkoppel alle MusicCast-groepen van de gekozen ruimtes?",
+      "en": "Unlink all MusicCast groups of the selected rooms?",
+      "de": "Alle MusicCast-Gruppen der ausgewählten Räume trennen?",
+      "fr": "Dissocier tous les groupes MusicCast des pièces sélectionnées ?",
+      "zh-Hant": "解除所選房間的所有 MusicCast 群組？"
+    },
+    "Internetradio": {
+      "nl": "Internetradio",
+      "en": "Internet radio",
+      "de": "Internetradio",
+      "fr": "Radio Internet",
+      "zh-Hant": "網路電台"
+    },
+    "Muziekserver": {
+      "nl": "Muziekserver",
+      "en": "Music server",
+      "de": "Musikserver",
+      "fr": "Serveur musical",
+      "zh-Hant": "音樂伺服器"
+    },
+    "Music": {
+      "nl": "Muziek",
+      "en": "Music",
+      "de": "Musik",
+      "fr": "Musique",
+      "zh-Hant": "音樂"
+    },
+    "Movie": {
+      "nl": "Film",
+      "en": "Movie",
+      "de": "Film",
+      "fr": "Film",
+      "zh-Hant": "電影"
+    },
+    "Stereo": {
+      "nl": "Stereo",
+      "en": "Stereo",
+      "de": "Stereo",
+      "fr": "Stéréo",
+      "zh-Hant": "立體聲"
+    },
+    "Surround": {
+      "nl": "Surround",
+      "en": "Surround",
+      "de": "Surround",
+      "fr": "Surround",
+      "zh-Hant": "環繞音效"
+    },
+    "Optisch 1": {
+      "nl": "Optisch 1",
+      "en": "Optical 1",
+      "de": "Optisch 1",
+      "fr": "Optique 1",
+      "zh-Hant": "光纖 1"
+    },
+    "Optisch 2": {
+      "nl": "Optisch 2",
+      "en": "Optical 2",
+      "de": "Optisch 2",
+      "fr": "Optique 2",
+      "zh-Hant": "光纖 2"
+    },
+    "Coaxiaal 1": {
+      "nl": "Coaxiaal 1",
+      "en": "Coaxial 1",
+      "de": "Koaxial 1",
+      "fr": "Coaxial 1",
+      "zh-Hant": "同軸 1"
+    },
+    "Coaxiaal 2": {
+      "nl": "Coaxiaal 2",
+      "en": "Coaxial 2",
+      "de": "Koaxial 2",
+      "fr": "Coaxial 2",
+      "zh-Hant": "同軸 2"
+    },
+    "Zon": {
+      "nl": "Zon",
+      "en": "Sun",
+      "de": "Sonne",
+      "fr": "Soleil",
+      "zh-Hant": "太陽"
+    },
+    "Maan": {
+      "nl": "Maan",
+      "en": "Moon",
+      "de": "Mond",
+      "fr": "Lune",
+      "zh-Hant": "月亮"
+    },
+    "Huis": {
+      "nl": "Huis",
+      "en": "Home",
+      "de": "Haus",
+      "fr": "Maison",
+      "zh-Hant": "住家"
+    },
+    "Radio": {
+      "nl": "Radio",
+      "en": "Radio",
+      "de": "Radio",
+      "fr": "Radio",
+      "zh-Hant": "收音機"
+    },
+    "Kies afbeelding": {
+      "nl": "Kies afbeelding",
+      "en": "Choose image",
+      "de": "Bild auswählen",
+      "fr": "Choisir une image",
+      "zh-Hant": "選擇圖片"
+    },
+    "Game": {
+      "nl": "Game",
+      "en": "Game",
+      "de": "Spiel",
+      "fr": "Jeu",
+      "zh-Hant": "遊戲"
+    },
+    "Sport": {
+      "nl": "Sport",
+      "en": "Sports",
+      "de": "Sport",
+      "fr": "Sport",
+      "zh-Hant": "運動"
+    },
+    "TV-programma": {
+      "nl": "TV-programma",
+      "en": "TV programme",
+      "de": "Fernsehprogramm",
+      "fr": "Programme TV",
+      "zh-Hant": "電視節目"
+    },
+    "Concert": {
+      "nl": "Concert",
+      "en": "Concert",
+      "de": "Konzert",
+      "fr": "Concert",
+      "zh-Hant": "演唱會"
+    },
+    "3D Surround": {
+      "nl": "3D Surround",
+      "en": "3D Surround",
+      "de": "3D-Surround",
+      "fr": "Surround 3D",
+      "zh-Hant": "3D 環繞音效"
+    },
+    "Onbekend": {
+      "nl": "Onbekend",
+      "en": "Unknown",
+      "de": "Unbekannt",
+      "fr": "Inconnu",
+      "zh-Hant": "未知"
+    },
+    "1 actieve zone": {
+      "nl": "1 actieve zone",
+      "en": "1 active zone",
+      "de": "1 aktive Zone",
+      "fr": "1 zone active",
+      "zh-Hant": "1 個使用中的區域"
+    }
+  },
+  "server": {
+    "Apparaat toegevoegd.": {
+      "nl": "Apparaat toegevoegd.",
+      "en": "Device added.",
+      "de": "Gerät hinzugefügt.",
+      "fr": "Appareil ajouté.",
+      "zh-Hant": "已新增裝置。"
+    },
+    "Apparaat uit overzicht verwijderd (niet uit MusicCast).": {
+      "nl": "Apparaat uit overzicht verwijderd (niet uit MusicCast).",
+      "en": "Device removed from Home Audio (not MusicCast).",
+      "de": "Gerät aus Home Audio entfernt (nicht aus MusicCast).",
+      "fr": "Appareil supprimé de Home Audio (pas de MusicCast).",
+      "zh-Hant": "已從 Home Audio 移除裝置（未從 MusicCast 移除）。"
+    },
+    "Opdracht verzonden.": {
+      "nl": "Opdracht verzonden.",
+      "en": "Command sent.",
+      "de": "Befehl gesendet.",
+      "fr": "Commande envoyée.",
+      "zh-Hant": "已傳送指令。"
+    },
+    "Betrokken groepen ontkoppeld.": {
+      "nl": "Betrokken groepen ontkoppeld.",
+      "en": "Affected groups unlinked.",
+      "de": "Betroffene Gruppen getrennt.",
+      "fr": "Groupes concernés dissociés.",
+      "zh-Hant": "已解除相關群組。"
+    },
+    "Niet alle apparaten uitgeschakeld: {detail}": {
+      "nl": "Niet alle apparaten uitgeschakeld: {detail}",
+      "en": "Not all devices were switched off: {detail}",
+      "de": "Nicht alle Geräte wurden ausgeschaltet: {detail}",
+      "fr": "Tous les appareils n’ont pas été éteints : {detail}",
+      "zh-Hant": "部分裝置未關閉：{detail}"
+    },
+    "Alle apparaten in standby.": {
+      "nl": "Alle apparaten in standby.",
+      "en": "All devices in standby.",
+      "de": "Alle Geräte in Standby.",
+      "fr": "Tous les appareils en veille.",
+      "zh-Hant": "所有裝置已待機。"
+    },
+    "Relatief groepsvolume aangepast.": {
+      "nl": "Relatief groepsvolume aangepast.",
+      "en": "Relative group volume adjusted.",
+      "de": "Relative Gruppenlautstärke angepasst.",
+      "fr": "Volume relatif du groupe ajusté.",
+      "zh-Hant": "已調整群組相對音量。"
+    },
+    "Onbekende actie.": {
+      "nl": "Onbekende actie.",
+      "en": "Unknown action.",
+      "de": "Unbekannte Aktion.",
+      "fr": "Action inconnue.",
+      "zh-Hant": "未知操作。"
+    },
+    "Ongeldige zone.": {
+      "nl": "Ongeldige zone.",
+      "en": "Invalid zone.",
+      "de": "Ungültige Zone.",
+      "fr": "Zone non valide.",
+      "zh-Hant": "無效區域。"
+    },
+    "Luidsprekeruitgang niet beschikbaar.": {
+      "nl": "Luidsprekeruitgang niet beschikbaar.",
+      "en": "Speaker output unavailable.",
+      "de": "Lautsprecherausgang nicht verfügbar.",
+      "fr": "Sortie d’enceinte indisponible.",
+      "zh-Hant": "喇叭輸出不可用。"
+    },
+    "Onbekend demo-eindpunt: {detail}": {
+      "nl": "Onbekend demo-eindpunt: {detail}",
+      "en": "Unknown demo endpoint: {detail}",
+      "de": "Unbekannter Demo-Endpunkt: {detail}",
+      "fr": "Point d’accès démo inconnu : {detail}",
+      "zh-Hant": "未知示範端點：{detail}"
+    },
+    "Ongeldige MusicCast-clientinformatie.": {
+      "nl": "Ongeldige MusicCast-clientinformatie.",
+      "en": "Invalid MusicCast client information.",
+      "de": "Ungültige MusicCast-Clientinformationen.",
+      "fr": "Informations client MusicCast non valides.",
+      "zh-Hant": "無效的 MusicCast 用戶端資訊。"
+    },
+    "{ip}: geen ondersteunde Yamaha hoofdzone.": {
+      "nl": "{ip}: geen ondersteunde Yamaha hoofdzone.",
+      "en": "{ip}: no supported Yamaha main zone.",
+      "de": "{ip}: keine unterstützte Yamaha-Hauptzone.",
+      "fr": "{ip} : aucune zone principale Yamaha prise en charge.",
+      "zh-Hant": "{ip}：沒有支援的 Yamaha 主要區域。"
+    },
+    "Selecteer eerst een bekend apparaat.": {
+      "nl": "Selecteer eerst een bekend apparaat.",
+      "en": "Select a known device first.",
+      "de": "Zuerst ein bekanntes Gerät auswählen.",
+      "fr": "Sélectionnez d’abord un appareil connu.",
+      "zh-Hant": "請先選擇已知裝置。"
+    },
+    "{name} is niet bereikbaar.": {
+      "nl": "{name} is niet bereikbaar.",
+      "en": "{name} is unreachable.",
+      "de": "{name} ist nicht erreichbar.",
+      "fr": "{name} est inaccessible.",
+      "zh-Hant": "無法連線至 {name}。"
+    },
+    "Ongeldige stroomstatus.": {
+      "nl": "Ongeldige stroomstatus.",
+      "en": "Invalid power state.",
+      "de": "Ungültiger Stromstatus.",
+      "fr": "État d’alimentation non valide.",
+      "zh-Hant": "無效的電源狀態。"
+    },
+    "Volumebereik onbekend.": {
+      "nl": "Volumebereik onbekend.",
+      "en": "Unknown volume range.",
+      "de": "Unbekannter Lautstärkebereich.",
+      "fr": "Plage de volume inconnue.",
+      "zh-Hant": "未知音量範圍。"
+    },
+    "Ongeldige mute-waarde.": {
+      "nl": "Ongeldige mute-waarde.",
+      "en": "Invalid mute value.",
+      "de": "Ungültiger Stummschaltwert.",
+      "fr": "Valeur de sourdine non valide.",
+      "zh-Hant": "無效的靜音值。"
+    },
+    "Bron niet beschikbaar.": {
+      "nl": "Bron niet beschikbaar.",
+      "en": "Source unavailable.",
+      "de": "Quelle nicht verfügbar.",
+      "fr": "Source indisponible.",
+      "zh-Hant": "音源不可用。"
+    },
+    "Sound Field niet beschikbaar.": {
+      "nl": "Sound Field niet beschikbaar.",
+      "en": "Sound Field unavailable.",
+      "de": "Klangfeld nicht verfügbar.",
+      "fr": "Champ sonore indisponible.",
+      "zh-Hant": "音場不可用。"
+    },
+    "Onbekende bediening.": {
+      "nl": "Onbekende bediening.",
+      "en": "Unknown control.",
+      "de": "Unbekannte Bedienung.",
+      "fr": "Commande inconnue.",
+      "zh-Hant": "未知控制項。"
+    },
+    "{ip}: Link-status niet beschikbaar.": {
+      "nl": "{ip}: Link-status niet beschikbaar.",
+      "en": "{ip}: Link status unavailable.",
+      "de": "{ip}: Link-Status nicht verfügbar.",
+      "fr": "{ip} : état de liaison indisponible.",
+      "zh-Hant": "{ip}：連結狀態不可用。"
+    },
+    "Groepsleider onbekend. Ontkoppel eerst in MusicCast.": {
+      "nl": "Groepsleider onbekend. Ontkoppel eerst in MusicCast.",
+      "en": "Unknown group leader. Unlink in MusicCast first.",
+      "de": "Gruppenleiter unbekannt. Zuerst in MusicCast trennen.",
+      "fr": "Responsable de groupe inconnu. Dissociez d’abord dans MusicCast.",
+      "zh-Hant": "未知群組主機。請先在 MusicCast 解除連結。"
+    },
+    "Groep bevat onbekende apparaten. Ontkoppel eerst in MusicCast.": {
+      "nl": "Groep bevat onbekende apparaten. Ontkoppel eerst in MusicCast.",
+      "en": "Group contains unknown devices. Unlink in MusicCast first.",
+      "de": "Gruppe enthält unbekannte Geräte. Zuerst in MusicCast trennen.",
+      "fr": "Le groupe contient des appareils inconnus. Dissociez d’abord dans MusicCast.",
+      "zh-Hant": "群組包含未知裝置。請先在 MusicCast 解除連結。"
+    },
+    "Kies minstens één andere ruimte.": {
+      "nl": "Kies minstens één andere ruimte.",
+      "en": "Choose at least one other room.",
+      "de": "Mindestens einen weiteren Raum wählen.",
+      "fr": "Choisissez au moins une autre pièce.",
+      "zh-Hant": "請至少選擇另一個房間。"
+    },
+    "Dit apparaat kan geen groepsleider zijn.": {
+      "nl": "Dit apparaat kan geen groepsleider zijn.",
+      "en": "This device cannot be a group leader.",
+      "de": "Dieses Gerät kann kein Gruppenleiter sein.",
+      "fr": "Cet appareil ne peut pas diriger un groupe.",
+      "zh-Hant": "此裝置無法作為群組主機。"
+    },
+    "Groeperen mislukt; opruimen geprobeerd: {detail}": {
+      "nl": "Groeperen mislukt; opruimen geprobeerd: {detail}",
+      "en": "Grouping failed; cleanup attempted: {detail}",
+      "de": "Gruppieren fehlgeschlagen; Bereinigung versucht: {detail}",
+      "fr": "Échec du groupement ; nettoyage tenté : {detail}",
+      "zh-Hant": "群組建立失敗，已嘗試清理：{detail}"
+    },
+    "Groepsopdracht verzonden. Controleer de Link-status en luister of alles gelijk loopt.": {
+      "nl": "Groepsopdracht verzonden. Controleer de Link-status en luister of alles gelijk loopt.",
+      "en": "Group command sent. Check the Link status and listen for synchronization.",
+      "de": "Gruppenbefehl gesendet. Link-Status prüfen und Synchronität abhören.",
+      "fr": "Commande de groupe envoyée. Vérifiez la liaison et écoutez la synchronisation.",
+      "zh-Hant": "已傳送群組指令。請確認連結狀態並聆聽是否同步。"
+    },
+    "Kies een andere ruimte.": {
+      "nl": "Kies een andere ruimte.",
+      "en": "Choose another room.",
+      "de": "Einen anderen Raum wählen.",
+      "fr": "Choisissez une autre pièce.",
+      "zh-Hant": "請選擇其他房間。"
+    },
+    "Groepsleider is zelf gekoppeld.": {
+      "nl": "Groepsleider is zelf gekoppeld.",
+      "en": "The group leader is itself linked.",
+      "de": "Der Gruppenleiter ist selbst verbunden.",
+      "fr": "Le responsable du groupe est lui-même associé.",
+      "zh-Hant": "群組主機本身已連結。"
+    },
+    "Wacht tot de groep gereed is.": {
+      "nl": "Wacht tot de groep gereed is.",
+      "en": "Wait until the group is ready.",
+      "de": "Warten, bis die Gruppe bereit ist.",
+      "fr": "Attendez que le groupe soit prêt.",
+      "zh-Hant": "請等待群組就緒。"
+    },
+    "Groep bevat onbekende apparaten.": {
+      "nl": "Groep bevat onbekende apparaten.",
+      "en": "Group contains unknown devices.",
+      "de": "Gruppe enthält unbekannte Geräte.",
+      "fr": "Le groupe contient des appareils inconnus.",
+      "zh-Hant": "群組包含未知裝置。"
+    },
+    "Deze ruimte is niet gekoppeld.": {
+      "nl": "Deze ruimte is niet gekoppeld.",
+      "en": "This room is not linked.",
+      "de": "Dieser Raum ist nicht verbunden.",
+      "fr": "Cette pièce n’est pas associée.",
+      "zh-Hant": "此房間未連結。"
+    },
+    "Ruimte zit in een andere groep.": {
+      "nl": "Ruimte zit in een andere groep.",
+      "en": "Room belongs to another group.",
+      "de": "Raum gehört zu einer anderen Gruppe.",
+      "fr": "La pièce appartient à un autre groupe.",
+      "zh-Hant": "房間屬於其他群組。"
+    },
+    "Ruimte ontkoppeld.": {
+      "nl": "Ruimte ontkoppeld.",
+      "en": "Room unlinked.",
+      "de": "Raum getrennt.",
+      "fr": "Pièce dissociée.",
+      "zh-Hant": "已解除房間連結。"
+    },
+    "Ruimte is al gekoppeld.": {
+      "nl": "Ruimte is al gekoppeld.",
+      "en": "Room is already linked.",
+      "de": "Raum ist bereits verbunden.",
+      "fr": "La pièce est déjà associée.",
+      "zh-Hant": "房間已連結。"
+    },
+    "Ontkoppel eerst de andere groep.": {
+      "nl": "Ontkoppel eerst de andere groep.",
+      "en": "Unlink the other group first.",
+      "de": "Zuerst die andere Gruppe trennen.",
+      "fr": "Dissociez d’abord l’autre groupe.",
+      "zh-Hant": "請先解除其他群組。"
+    },
+    "Apparaat kan geen groepsleider zijn.": {
+      "nl": "Apparaat kan geen groepsleider zijn.",
+      "en": "Device cannot be a group leader.",
+      "de": "Gerät kann kein Gruppenleiter sein.",
+      "fr": "L’appareil ne peut pas diriger un groupe.",
+      "zh-Hant": "裝置無法作為群組主機。"
+    },
+    "Link mislukt; herstel geprobeerd: {detail}": {
+      "nl": "Link mislukt; herstel geprobeerd: {detail}",
+      "en": "Link failed; recovery attempted: {detail}",
+      "de": "Verbindung fehlgeschlagen; Wiederherstellung versucht: {detail}",
+      "fr": "Échec de la liaison ; récupération tentée : {detail}",
+      "zh-Hant": "連結失敗，已嘗試復原：{detail}"
+    },
+    "Ruimte toegevoegd aan de groep.": {
+      "nl": "Ruimte toegevoegd aan de groep.",
+      "en": "Room added to group.",
+      "de": "Raum zur Gruppe hinzugefügt.",
+      "fr": "Pièce ajoutée au groupe.",
+      "zh-Hant": "已將房間加入群組。"
+    },
+    "Ongeldige aanvraag.": {
+      "nl": "Ongeldige aanvraag.",
+      "en": "Invalid request.",
+      "de": "Ungültige Anfrage.",
+      "fr": "Requête non valide.",
+      "zh-Hant": "無效請求。"
+    },
+    "Vinyl-afbeelding kon niet worden opgeslagen.": {
+      "nl": "Vinyl-afbeelding kon niet worden opgeslagen.",
+      "en": "Vinyl artwork could not be saved.",
+      "de": "Vinyl-Bild konnte nicht gespeichert werden.",
+      "fr": "L’image vinyle n’a pas pu être enregistrée.",
+      "zh-Hant": "無法儲存黑膠封面圖片。"
+    },
+    "Open via het lokale IP-adres.": {
+      "nl": "Open via het lokale IP-adres.",
+      "en": "Open using the local IP address.",
+      "de": "Über die lokale IP-Adresse öffnen.",
+      "fr": "Ouvrez via l’adresse IP locale.",
+      "zh-Hant": "請使用本機 IP 位址開啟。"
+    },
+    "Geen Vinyl-afbeelding.": {
+      "nl": "Geen Vinyl-afbeelding.",
+      "en": "No vinyl artwork.",
+      "de": "Kein Vinyl-Bild.",
+      "fr": "Aucune image vinyle.",
+      "zh-Hant": "沒有黑膠封面圖片。"
+    },
+    "Niet gevonden": {
+      "nl": "Niet gevonden",
+      "en": "Not found",
+      "de": "Nicht gefunden",
+      "fr": "Introuvable",
+      "zh-Hant": "找不到"
+    },
+    "Niet toegestaan": {
+      "nl": "Niet toegestaan",
+      "en": "Not allowed",
+      "de": "Nicht erlaubt",
+      "fr": "Non autorisé",
+      "zh-Hant": "不允許"
+    },
+    "Onjuiste origin": {
+      "nl": "Onjuiste origin",
+      "en": "Invalid origin",
+      "de": "Ungültiger Ursprung",
+      "fr": "Origine non valide",
+      "zh-Hant": "無效來源"
+    },
+    "Ongeldige afspeelopdracht.": {
+      "nl": "Ongeldige afspeelopdracht.",
+      "en": "Invalid playback command.",
+      "de": "Ungültiger Wiedergabebefehl.",
+      "fr": "Commande de lecture non valide.",
+      "zh-Hant": "無效播放指令。"
+    },
+    "Geen geschikte afspeelbron.": {
+      "nl": "Geen geschikte afspeelbron.",
+      "en": "No suitable playback source.",
+      "de": "Keine geeignete Wiedergabequelle.",
+      "fr": "Aucune source de lecture appropriée.",
+      "zh-Hant": "沒有適合的播放音源。"
+    },
+    "Deze afspeelopdracht wordt niet ondersteund.": {
+      "nl": "Deze afspeelopdracht wordt niet ondersteund.",
+      "en": "This playback command is not supported.",
+      "de": "Dieser Wiedergabebefehl wird nicht unterstützt.",
+      "fr": "Cette commande de lecture n’est pas prise en charge.",
+      "zh-Hant": "不支援此播放指令。"
+    },
+    "Afspeelopdracht verzonden.": {
+      "nl": "Afspeelopdracht verzonden.",
+      "en": "Playback command sent.",
+      "de": "Wiedergabebefehl gesendet.",
+      "fr": "Commande de lecture envoyée.",
+      "zh-Hant": "已傳送播放指令。"
+    },
+    "Selecteer eerst Net Radio.": {
+      "nl": "Selecteer eerst Net Radio.",
+      "en": "Select Internet radio first.",
+      "de": "Zuerst Internetradio auswählen.",
+      "fr": "Sélectionnez d’abord la radio Internet.",
+      "zh-Hant": "請先選擇網路電台。"
+    },
+    "Onbekend stationstype.": {
+      "nl": "Onbekend stationstype.",
+      "en": "Unknown station type.",
+      "de": "Unbekannter Sendertyp.",
+      "fr": "Type de station inconnu.",
+      "zh-Hant": "未知電台類型。"
+    },
+    "Station niet uniek gevonden. Vernieuw de lijst.": {
+      "nl": "Station niet uniek gevonden. Vernieuw de lijst.",
+      "en": "Station not found uniquely. Refresh the list.",
+      "de": "Sender nicht eindeutig gefunden. Liste aktualisieren.",
+      "fr": "Station non identifiée de manière unique. Actualisez la liste.",
+      "zh-Hant": "無法唯一確認電台。請重新整理清單。"
+    },
+    "Station geselecteerd.": {
+      "nl": "Station geselecteerd.",
+      "en": "Station selected.",
+      "de": "Sender ausgewählt.",
+      "fr": "Station sélectionnée.",
+      "zh-Hant": "已選擇電台。"
+    },
+    "Start eerst een radiostation.": {
+      "nl": "Start eerst een radiostation.",
+      "en": "Start a radio station first.",
+      "de": "Zuerst einen Radiosender starten.",
+      "fr": "Lancez d’abord une station de radio.",
+      "zh-Hant": "請先播放電台。"
+    },
+    "Dit station is al opgeslagen.": {
+      "nl": "Dit station is al opgeslagen.",
+      "en": "This station is already saved.",
+      "de": "Dieser Sender ist bereits gespeichert.",
+      "fr": "Cette station est déjà enregistrée.",
+      "zh-Hant": "此電台已收藏。"
+    },
+    "Geen vrije Yamaha-preset beschikbaar.": {
+      "nl": "Geen vrije Yamaha-preset beschikbaar.",
+      "en": "No free Yamaha preset slot available.",
+      "de": "Kein freier Yamaha-Favoritenplatz verfügbar.",
+      "fr": "Aucun emplacement de préréglage Yamaha libre.",
+      "zh-Hant": "沒有可用的 Yamaha 預設位置。"
+    },
+    "Opslaan aangevraagd in preset {n}.": {
+      "nl": "Opslaan aangevraagd in preset {n}.",
+      "en": "Save requested in preset {n}.",
+      "de": "Speichern in Favorit {n} angefordert.",
+      "fr": "Enregistrement demandé dans le préréglage {n}.",
+      "zh-Hant": "已要求儲存至預設 {n}。"
+    },
+    "Ongeldige of dubbele presetposities in configuratie.": {
+      "nl": "Ongeldige of dubbele presetposities in configuratie.",
+      "en": "Invalid or duplicate preset slots in configuration.",
+      "de": "Ungültige oder doppelte Favoritenplätze in der Konfiguration.",
+      "fr": "Emplacements de préréglage non valides ou en double dans la configuration.",
+      "zh-Hant": "設定中的預設位置無效或重複。"
+    },
+    "Ruimte niet uniek gevonden: {detail}": {
+      "nl": "Ruimte niet uniek gevonden: {detail}",
+      "en": "Room not uniquely found: {detail}",
+      "de": "Raum nicht eindeutig gefunden: {detail}",
+      "fr": "Pièce non identifiée de manière unique : {detail}",
+      "zh-Hant": "無法唯一確認房間：{detail}"
+    },
+    "Ongeldige preset.": {
+      "nl": "Ongeldige preset.",
+      "en": "Invalid preset.",
+      "de": "Ungültiger Favorit.",
+      "fr": "Préréglage non valide.",
+      "zh-Hant": "無效預設。"
+    },
+    "Ongeldige presetpositie.": {
+      "nl": "Ongeldige presetpositie.",
+      "en": "Invalid preset slot.",
+      "de": "Ungültiger Favoritenplatz.",
+      "fr": "Emplacement de préréglage non valide.",
+      "zh-Hant": "無效預設位置。"
+    },
+    "Gebruik een presetnaam van 1 tot 40 tekens.": {
+      "nl": "Gebruik een presetnaam van 1 tot 40 tekens.",
+      "en": "Use a preset name of 1 to 40 characters.",
+      "de": "Einen Favoritennamen mit 1 bis 40 Zeichen verwenden.",
+      "fr": "Utilisez un nom de préréglage de 1 à 40 caractères.",
+      "zh-Hant": "請使用 1 至 40 個字元的預設名稱。"
+    },
+    "Ongeldig pictogram of afspeelmodus.": {
+      "nl": "Ongeldig pictogram of afspeelmodus.",
+      "en": "Invalid icon or playback mode.",
+      "de": "Ungültiges Symbol oder Wiedergabemodus.",
+      "fr": "Icône ou mode de lecture non valide.",
+      "zh-Hant": "無效圖示或播放模式。"
+    },
+    "Ongeldige presetinstellingen.": {
+      "nl": "Ongeldige presetinstellingen.",
+      "en": "Invalid preset settings.",
+      "de": "Ungültige Favoriteneinstellungen.",
+      "fr": "Paramètres de préréglage non valides.",
+      "zh-Hant": "無效預設設定。"
+    },
+    "Kies ruimtes; voor Link minstens twee.": {
+      "nl": "Kies ruimtes; voor Link minstens twee.",
+      "en": "Choose rooms; at least two for Link.",
+      "de": "Räume auswählen; für Link mindestens zwei.",
+      "fr": "Choisissez des pièces ; au moins deux pour la liaison.",
+      "zh-Hant": "請選擇房間；連結至少需要兩個房間。"
+    },
+    "Ongeldige ruimte.": {
+      "nl": "Ongeldige ruimte.",
+      "en": "Invalid room.",
+      "de": "Ungültiger Raum.",
+      "fr": "Pièce non valide.",
+      "zh-Hant": "無效房間。"
+    },
+    "Kies verschillende bekende ruimtes.": {
+      "nl": "Kies verschillende bekende ruimtes.",
+      "en": "Choose different known rooms.",
+      "de": "Verschiedene bekannte Räume auswählen.",
+      "fr": "Choisissez des pièces connues différentes.",
+      "zh-Hant": "請選擇不同的已知房間。"
+    },
+    "Apparaat-ID gewijzigd; zoek apparaten opnieuw.": {
+      "nl": "Apparaat-ID gewijzigd; zoek apparaten opnieuw.",
+      "en": "Device ID changed; discover devices again.",
+      "de": "Geräte-ID geändert; Geräte erneut suchen.",
+      "fr": "Identifiant d’appareil modifié ; relancez la recherche.",
+      "zh-Hant": "裝置 ID 已變更；請重新搜尋裝置。"
+    },
+    "Bron niet beschikbaar: {name}": {
+      "nl": "Bron niet beschikbaar: {name}",
+      "en": "Source unavailable: {name}",
+      "de": "Quelle nicht verfügbar: {name}",
+      "fr": "Source indisponible : {name}",
+      "zh-Hant": "音源不可用：{name}"
+    },
+    "Volume moet tussen 0 en 100% liggen.": {
+      "nl": "Volume moet tussen 0 en 100% liggen.",
+      "en": "Volume must be between 0 and 100%.",
+      "de": "Lautstärke muss zwischen 0 und 100 % liegen.",
+      "fr": "Le volume doit être compris entre 0 et 100 %.",
+      "zh-Hant": "音量必須介於 0 至 100%。"
+    },
+    "Preset opgeslagen.": {
+      "nl": "Preset opgeslagen.",
+      "en": "Preset saved.",
+      "de": "Favorit gespeichert.",
+      "fr": "Préréglage enregistré.",
+      "zh-Hant": "已儲存預設。"
+    },
+    "Preset verwijderd.": {
+      "nl": "Preset verwijderd.",
+      "en": "Preset deleted.",
+      "de": "Favorit gelöscht.",
+      "fr": "Préréglage supprimé.",
+      "zh-Hant": "已刪除預設。"
+    },
+    "Wijs eerst Main en Satellite toe bij Instellingen.": {
+      "nl": "Wijs eerst Main en Satellite toe bij Instellingen.",
+      "en": "Assign Main and Satellite in Settings first.",
+      "de": "Zuerst Hauptgerät und Satellit in den Einstellungen zuweisen.",
+      "fr": "Attribuez d’abord Principal et Satellite dans les paramètres.",
+      "zh-Hant": "請先在設定中指定主機及副機。"
+    },
+    "{ip}: {source} ontbreekt.": {
+      "nl": "{ip}: {source} ontbreekt.",
+      "en": "{ip}: {source} missing.",
+      "de": "{ip}: {source} fehlt.",
+      "fr": "{ip} : {source} manquant.",
+      "zh-Hant": "{ip}：缺少 {source}。"
+    },
+    "Vinyl: Main PHONO, Satellite CD via RCA. Overige ruimtes in standby.": {
+      "nl": "Vinyl: Main PHONO, Satellite CD via RCA. Overige ruimtes in standby.",
+      "en": "Vinyl: Main PHONO, Satellite CD via RCA. Other rooms in standby.",
+      "de": "Vinyl: Hauptgerät PHONO, Satellit CD über Cinch. Andere Räume in Standby.",
+      "fr": "Vinyle : Principal PHONO, Satellite CD via RCA. Autres pièces en veille.",
+      "zh-Hant": "黑膠：主機 PHONO，副機 CD（RCA 連接）。其他房間待機。"
+    },
+    "Niet alle overige ruimtes in standby: {detail}": {
+      "nl": "Niet alle overige ruimtes in standby: {detail}",
+      "en": "Not all other rooms in standby: {detail}",
+      "de": "Nicht alle anderen Räume in Standby: {detail}",
+      "fr": "Toutes les autres pièces ne sont pas en veille : {detail}",
+      "zh-Hant": "其他房間未全部待機：{detail}"
+    },
+    "Onbekende preset.": {
+      "nl": "Onbekende preset.",
+      "en": "Unknown preset.",
+      "de": "Unbekannter Favorit.",
+      "fr": "Préréglage inconnu.",
+      "zh-Hant": "未知預設。"
+    },
+    "Volumebereik onbekend: {name}": {
+      "nl": "Volumebereik onbekend: {name}",
+      "en": "Unknown volume range: {name}",
+      "de": "Unbekannter Lautstärkebereich: {name}",
+      "fr": "Plage de volume inconnue : {name}",
+      "zh-Hant": "未知音量範圍：{name}"
+    },
+    "{name} geactiveerd.": {
+      "nl": "{name} geactiveerd.",
+      "en": "{name} activated.",
+      "de": "{name} aktiviert.",
+      "fr": "{name} activé.",
+      "zh-Hant": "已啟用 {name}。"
+    },
+    "{ip}: apparaat-ID gewijzigd of onbekend; zoek apparaten opnieuw.": {
+      "nl": "{ip}: apparaat-ID gewijzigd of onbekend; zoek apparaten opnieuw.",
+      "en": "{ip}: device ID changed or unknown; discover devices again.",
+      "de": "{ip}: Geräte-ID geändert oder unbekannt; Geräte erneut suchen.",
+      "fr": "{ip} : identifiant modifié ou inconnu ; relancez la recherche.",
+      "zh-Hant": "{ip}：裝置 ID 已變更或未知；請重新搜尋裝置。"
+    },
+    "{ip}: Yamaha-naam ontbreekt.": {
+      "nl": "{ip}: Yamaha-naam ontbreekt.",
+      "en": "{ip}: Yamaha name missing.",
+      "de": "{ip}: Yamaha-Name fehlt.",
+      "fr": "{ip} : nom Yamaha manquant.",
+      "zh-Hant": "{ip}：缺少 Yamaha 名稱。"
+    },
+    "Main en Satellite moeten verschillen.": {
+      "nl": "Main en Satellite moeten verschillen.",
+      "en": "Main and Satellite must be different.",
+      "de": "Hauptgerät und Satellit müssen unterschiedlich sein.",
+      "fr": "Principal et Satellite doivent être différents.",
+      "zh-Hant": "主機與副機必須不同。"
+    },
+    "Ongeldige Vinyl-instelling.": {
+      "nl": "Ongeldige Vinyl-instelling.",
+      "en": "Invalid Vinyl setting.",
+      "de": "Ungültige Vinyl-Einstellung.",
+      "fr": "Paramètre Vinyle non valide.",
+      "zh-Hant": "無效黑膠設定。"
+    },
+    "Ongeldige naaminstelling.": {
+      "nl": "Ongeldige naaminstelling.",
+      "en": "Invalid name setting.",
+      "de": "Ungültige Namenseinstellung.",
+      "fr": "Paramètre de nom non valide.",
+      "zh-Hant": "無效名稱設定。"
+    },
+    "Ongeldige namen.": {
+      "nl": "Ongeldige namen.",
+      "en": "Invalid names.",
+      "de": "Ungültige Namen.",
+      "fr": "Noms non valides.",
+      "zh-Hant": "無效名稱。"
+    },
+    "Ongeldige naam.": {
+      "nl": "Ongeldige naam.",
+      "en": "Invalid name.",
+      "de": "Ungültiger Name.",
+      "fr": "Nom non valide.",
+      "zh-Hant": "無效名稱。"
+    },
+    "{ip}: gebruik 1 tot 64 UTF-8 bytes voor de Yamaha-naam.": {
+      "nl": "{ip}: gebruik 1 tot 64 UTF-8 bytes voor de Yamaha-naam.",
+      "en": "{ip}: use 1 to 64 UTF-8 bytes for the Yamaha name.",
+      "de": "{ip}: 1 bis 64 UTF-8-Bytes für den Yamaha-Namen verwenden.",
+      "fr": "{ip} : utilisez 1 à 64 octets UTF-8 pour le nom Yamaha.",
+      "zh-Hant": "{ip}：Yamaha 名稱請使用 1 至 64 個 UTF-8 位元組。"
+    },
+    "Yamaha-naam niet bevestigd.": {
+      "nl": "Yamaha-naam niet bevestigd.",
+      "en": "Yamaha name not confirmed.",
+      "de": "Yamaha-Name nicht bestätigt.",
+      "fr": "Nom Yamaha non confirmé.",
+      "zh-Hant": "Yamaha 名稱未確認。"
+    },
+    "Naamwijziging niet voltooid voor {ip}. Bevestigd: {done}. Haal namen opnieuw op als de Yamaha mogelijk is gewijzigd. {detail}": {
+      "nl": "Naamwijziging niet voltooid voor {ip}. Bevestigd: {done}. Haal namen opnieuw op als de Yamaha mogelijk is gewijzigd. {detail}",
+      "en": "Rename not completed for {ip}. Confirmed: {done}. Import names again if Yamaha may have changed. {detail}",
+      "de": "Umbenennung für {ip} nicht abgeschlossen. Bestätigt: {done}. Namen erneut importieren, falls Yamaha geändert wurde. {detail}",
+      "fr": "Renommage non terminé pour {ip}. Confirmé : {done}. Réimportez les noms si Yamaha a pu être modifié. {detail}",
+      "zh-Hant": "未完成 {ip} 的名稱變更。已確認：{done}。若 Yamaha 可能已變更，請重新匯入名稱。{detail}"
+    },
+    "Instellingen opgeslagen.": {
+      "nl": "Instellingen opgeslagen.",
+      "en": "Settings saved.",
+      "de": "Einstellungen gespeichert.",
+      "fr": "Paramètres enregistrés.",
+      "zh-Hant": "已儲存設定。"
+    },
+    "{n} Yamaha-namen opgehaald.": {
+      "nl": "{n} Yamaha-namen opgehaald.",
+      "en": "{n} Yamaha names imported.",
+      "de": "{n} Yamaha-Namen übernommen.",
+      "fr": "{n} noms Yamaha importés.",
+      "zh-Hant": "已匯入 {n} 個 Yamaha 名稱。"
+    },
+    "Ongeldige luidsprekeropdracht.": {
+      "nl": "Ongeldige luidsprekeropdracht.",
+      "en": "Invalid speaker command.",
+      "de": "Ungültiger Lautsprecherbefehl.",
+      "fr": "Commande d’enceinte non valide.",
+      "zh-Hant": "無效喇叭指令。"
+    },
+    "Zet de versterker eerst aan.": {
+      "nl": "Zet de versterker eerst aan.",
+      "en": "Turn the receiver on first.",
+      "de": "Zuerst den Verstärker einschalten.",
+      "fr": "Allumez d’abord l’ampli.",
+      "zh-Hant": "請先開啟擴大機。"
+    },
+    "Luidsprekerstatus niet bevestigd; controleer de versterker.": {
+      "nl": "Luidsprekerstatus niet bevestigd; controleer de versterker.",
+      "en": "Speaker status not confirmed; check the receiver.",
+      "de": "Lautsprecherstatus nicht bestätigt; Verstärker prüfen.",
+      "fr": "État des enceintes non confirmé ; vérifiez l’ampli.",
+      "zh-Hant": "喇叭狀態未確認；請檢查擴大機。"
+    },
+    "{name} aan.": {
+      "nl": "{name} aan.",
+      "en": "{name} on.",
+      "de": "{name} ein.",
+      "fr": "{name} activé.",
+      "zh-Hant": "{name} 已開啟。"
+    },
+    "{name} uit.": {
+      "nl": "{name} uit.",
+      "en": "{name} off.",
+      "de": "{name} aus.",
+      "fr": "{name} désactivé.",
+      "zh-Hant": "{name} 已關閉。"
+    },
+    "Ongeldige luidsprekernamen.": {
+      "nl": "Ongeldige luidsprekernamen.",
+      "en": "Invalid speaker names.",
+      "de": "Ungültige Lautsprechernamen.",
+      "fr": "Noms d’enceintes non valides.",
+      "zh-Hant": "無效喇叭名稱。"
+    },
+    "Onbekende versterker voor luidsprekernamen.": {
+      "nl": "Onbekende versterker voor luidsprekernamen.",
+      "en": "Unknown receiver for speaker names.",
+      "de": "Unbekannter Verstärker für Lautsprechernamen.",
+      "fr": "Ampli inconnu pour les noms d’enceintes.",
+      "zh-Hant": "喇叭名稱所對應的擴大機未知。"
+    },
+    "Ongeldige luidsprekernaam.": {
+      "nl": "Ongeldige luidsprekernaam.",
+      "en": "Invalid speaker name.",
+      "de": "Ungültiger Lautsprechername.",
+      "fr": "Nom d’enceinte non valide.",
+      "zh-Hant": "無效喇叭名稱。"
+    },
+    "Gebruik maximaal 40 tekens voor een luidsprekernaam.": {
+      "nl": "Gebruik maximaal 40 tekens voor een luidsprekernaam.",
+      "en": "Use at most 40 characters for a speaker name.",
+      "de": "Maximal 40 Zeichen für einen Lautsprechernamen verwenden.",
+      "fr": "Utilisez au maximum 40 caractères pour un nom d’enceinte.",
+      "zh-Hant": "喇叭名稱最多 40 個字元。"
+    },
+    "Gebruik een geldig lokaal IPv4-adres.": {
+      "nl": "Gebruik een geldig lokaal IPv4-adres.",
+      "en": "Use a valid local IPv4 address.",
+      "de": "Eine gültige lokale IPv4-Adresse verwenden.",
+      "fr": "Utilisez une adresse IPv4 locale valide.",
+      "zh-Hant": "請使用有效的本機 IPv4 位址。"
+    },
+    "Alleen particuliere IPv4-adressen zijn toegestaan.": {
+      "nl": "Alleen particuliere IPv4-adressen zijn toegestaan.",
+      "en": "Only private IPv4 addresses are allowed.",
+      "de": "Nur private IPv4-Adressen sind erlaubt.",
+      "fr": "Seules les adresses IPv4 privées sont autorisées.",
+      "zh-Hant": "僅允許私人 IPv4 位址。"
+    },
+    "{ip}: {path}: Yamaha-code {code}": {
+      "nl": "{ip}: {path}: Yamaha-code {code}",
+      "en": "{ip}: {path}: Yamaha code {code}",
+      "de": "{ip}: {path}: Yamaha-Code {code}",
+      "fr": "{ip} : {path} : code Yamaha {code}",
+      "zh-Hant": "{ip}：{path}：Yamaha 錯誤碼 {code}"
+    },
+    "Ongeldige of te grote Vinyl-afbeelding.": {
+      "nl": "Ongeldige of te grote Vinyl-afbeelding.",
+      "en": "Invalid or oversized vinyl artwork.",
+      "de": "Ungültiges oder zu großes Vinyl-Bild.",
+      "fr": "Image vinyle non valide ou trop grande.",
+      "zh-Hant": "無效或過大的黑膠封面圖片。"
+    },
+    "Ongeldige Vinyl-afbeelding.": {
+      "nl": "Ongeldige Vinyl-afbeelding.",
+      "en": "Invalid vinyl artwork.",
+      "de": "Ungültiges Vinyl-Bild.",
+      "fr": "Image vinyle non valide.",
+      "zh-Hant": "無效黑膠封面圖片。"
+    },
+    "Gebruik een JPEG-afbeelding van maximaal 192 KiB.": {
+      "nl": "Gebruik een JPEG-afbeelding van maximaal 192 KiB.",
+      "en": "Use a JPEG image of at most 192 KiB.",
+      "de": "Ein JPEG-Bild mit maximal 192 KiB verwenden.",
+      "fr": "Utilisez une image JPEG de 192 Kio maximum.",
+      "zh-Hant": "請使用不超過 192 KiB 的 JPEG 圖片。"
+    },
+    "Vinyl-afbeelding verwijderd.": {
+      "nl": "Vinyl-afbeelding verwijderd.",
+      "en": "Vinyl artwork removed.",
+      "de": "Vinyl-Bild entfernt.",
+      "fr": "Image vinyle supprimée.",
+      "zh-Hant": "已移除黑膠封面圖片。"
+    },
+    "Vinyl-afbeelding opgeslagen.": {
+      "nl": "Vinyl-afbeelding opgeslagen.",
+      "en": "Vinyl artwork saved.",
+      "de": "Vinyl-Bild gespeichert.",
+      "fr": "Image vinyle enregistrée.",
+      "zh-Hant": "已儲存黑膠封面圖片。"
+    },
+    "{n} Yamaha-apparaten gevonden.": {
+      "nl": "{n} Yamaha-apparaten gevonden.",
+      "en": "{n} Yamaha devices found.",
+      "de": "{n} Yamaha-Geräte gefunden.",
+      "fr": "{n} appareils Yamaha trouvés.",
+      "zh-Hant": "找到 {n} 個 Yamaha 裝置。"
+    }
+  }
+}
