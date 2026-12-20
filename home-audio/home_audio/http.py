@@ -1,0 +1,125 @@
+import argparse
+import json
+import secrets
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
+
+from .controller import Controller
+from .transport import local_ip
+from .types import ROOT, Error, JsonObject
+
+
+def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
+    token = secrets.token_urlsafe(32)
+
+    class Handler(BaseHTTPRequestHandler):
+        def send(
+            self,
+            data: JsonObject | bytes,
+            status: int = 200,
+            ctype: str = "application/json",
+        ) -> None:
+            if not isinstance(data, bytes):
+                data = json.dumps(data, ensure_ascii=False).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def allowed_host(self) -> bool:
+            host = self.headers.get("Host", "").split(":")[0]
+            if host == "localhost" or host == "127.0.0.1":
+                return True
+            try:
+                local_ip(host)
+                return True
+            except Error:
+                return False
+
+        def do_GET(self) -> None:
+            if not self.allowed_host():
+                return self.send({"error": "Open via het lokale IP-adres."}, 403)
+            path = urlsplit(self.path).path
+
+            if path == "/api/now-playing":
+                try:
+                    query = parse_qs(urlsplit(self.path).query)
+                    ip = controller.known(query.get("ip", [""])[0])
+                    return self.send(controller.api(ip, "netusb/getPlayInfo"))
+                except Exception as e:
+                    return self.send({"error": str(e)}, 400)
+
+            if path == "/api/radio-list":
+                try:
+                    query = parse_qs(urlsplit(self.path).query)
+                    ip = controller.known(query.get("ip", [""])[0])
+                    recent = controller.api(ip, "netusb/getRecentInfo").get(
+                        "recent_info", []
+                    )
+                    presets = controller.api(ip, "netusb/getPresetInfo").get(
+                        "preset_info", []
+                    )
+                    return self.send({"recent": recent, "presets": presets})
+                except Exception as e:
+                    return self.send({"error": str(e)}, 400)
+            if path == "/api/state":
+                with controller.lock:
+                    return self.send({**controller.state(), "token": token})
+            files = {
+                "/": ("index.html", "text/html; charset=utf-8"),
+                "/app.js": ("app.js", "application/javascript; charset=utf-8"),
+                "/style.css": ("style.css", "text/css; charset=utf-8"),
+                "/icon.svg": ("icon.svg", "image/svg+xml"),
+                "/classic-silver.png": ("classic-silver.png", "image/png"),
+            }
+            if path in files:
+                name, ctype = files[path]
+                return self.send((ROOT / "static" / name).read_bytes(), ctype=ctype)
+            return self.send({"error": "Niet gevonden"}, 404)
+
+        def do_POST(self) -> None:
+            if (
+                not self.allowed_host()
+                or self.path != "/api/action"
+                or self.headers.get("X-Home-Token") != token
+            ):
+                return self.send({"error": "Niet toegestaan"}, 403)
+            origin = self.headers.get("Origin")
+            if origin and origin != "http://" + self.headers["Host"]:
+                return self.send({"error": "Onjuiste origin"}, 403)
+            try:
+                n = int(self.headers.get("Content-Length", 0))
+                if not 0 < n < 32000:
+                    raise Error("Ongeldige aanvraag.")
+                b = json.loads(self.rfile.read(n))
+                with controller.lock:
+                    msg = controller.dispatch(b)
+                self.send({"message": msg})
+            except Exception as e:
+                self.send({"error": str(e)}, 400)
+
+    return Handler
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--demo", action="store_true")
+    p.add_argument("--host", default="0.0.0.0")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--config", default=str(ROOT / "config.json"))
+    args = p.parse_args()
+    c = Controller(args.demo, args.config)
+    print(
+        f"Home Audio: http://127.0.0.1:{args.port} | "
+        + ("DEMO" if args.demo else "LIVE"),
+        flush=True,
+    )
+    print(
+        "Op iPhone: gebruik het LAN IPv4-adres van deze computer. Alleen vertrouwd thuisnetwerk.",
+        flush=True,
+    )
+    ThreadingHTTPServer((args.host, args.port), make_handler(c)).serve_forever()

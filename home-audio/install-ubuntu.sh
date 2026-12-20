@@ -21,7 +21,7 @@ After=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory="$root"
+WorkingDirectory=$root
 ExecStart="$python" "$root/server.py" --host $host --port $port --config "$root/config.json"
 Restart=on-failure
 RestartSec=5
@@ -32,10 +32,11 @@ UMask=0077
 WantedBy=default.target
 EOF
 systemctl --user daemon-reload
-systemctl --user enable --now home-audio.service
+systemctl --user enable home-audio.service
 systemctl --user restart home-audio.service
 systemctl --user status home-audio.service --no-pager || true
 echo
 echo "Home Audio URL: http://$host:$port"
 echo "To run on boot even when logged out: sudo loginctl enable-linger $(id -un)"
 echo "Logs: journalctl --user -u home-audio -f"
+

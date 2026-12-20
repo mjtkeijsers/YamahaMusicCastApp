@@ -1,0 +1,27 @@
+[tool.ruff]
+target-version = "py310"
+line-length = 88
+src = ["home-audio"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "ANN"]
+# JSON from external devices and HTTP clients is dynamic. Annotate boundaries
+# explicitly and validate values before use.
+ignore = ["ANN401"]
+
+[tool.pyright]
+include = ["home-audio"]
+exclude = ["**/__pycache__", "**/.venv"]
+pythonVersion = "3.10"
+typeCheckingMode = "standard"
+reportMissingParameterType = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
+
+[tool.coverage.run]
+branch = true
+source = ["home-audio"]
+omit = ["*/test_*.py", "*/tests/*"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true

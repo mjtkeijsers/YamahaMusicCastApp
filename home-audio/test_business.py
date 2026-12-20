@@ -1,0 +1,410 @@
+"""Regression tests for the real controller logic using a simulated Yamaha API."""
+
+import json
+import tempfile
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from home_audio.demo import Demo
+from home_audio.devices import clients
+from home_audio.types import ZERO, JsonObject
+from server import Controller, Error, make_handler
+
+
+class RecordedTransport:
+    """A stateful fake with explicit responses and a trace of Yamaha commands."""
+
+    def __init__(self) -> None:
+        self.demo = Demo()
+        self.calls: list[tuple[str, str, JsonObject | None, JsonObject | None]] = []
+        self.overrides: dict[tuple[str, str], JsonObject | Error] = {}
+
+    def __call__(
+        self,
+        ip: str,
+        path: str,
+        params: JsonObject | None = None,
+        body: JsonObject | None = None,
+    ) -> JsonObject:
+        self.calls.append((ip, path, params, body))
+        if (ip, path) in self.overrides:
+            value = self.overrides[ip, path]
+            if isinstance(value, Error):
+                raise value
+            return value.copy()
+        if path in (
+            "netusb/recallRecentItem",
+            "netusb/recallPreset",
+            "netusb/storePreset",
+        ):
+            return {"response_code": 0}
+        return self.demo(ip, path, params, body)
+
+    def mutations(
+        self, path: str
+    ) -> list[tuple[str, JsonObject | None, JsonObject | None]]:
+        return [(ip, params, body) for ip, p, params, body in self.calls if p == path]
+
+
+class BusinessTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.c = Controller(True)
+        self.fake = RecordedTransport()
+        self.c.api = self.fake
+        self.a, self.b, self.r, self.y, self.z = self.fake.demo.devices
+        for ip, name in zip(
+            (self.a, self.b, self.r, self.y, self.z),
+            ("LP hoek", "Eethoek", "Kantoor Audio", "De Grieze", "De Zwarte"),
+            strict=True,
+        ):
+            self.c.cfg["devices"][ip]["name"] = name
+        sleeper = patch("home_audio.devices.time.sleep", return_value=None)
+        sleeper.start()
+        self.addCleanup(sleeper.stop)
+
+    def test_device_renaming_and_validation(self) -> None:
+        self.c.dispatch(
+            {
+                "action": "settings",
+                "main": self.a,
+                "satellite": self.r,
+                "names": {self.b: "  Dining room  "},
+            }
+        )
+        self.assertEqual(self.c.cfg["devices"][self.b]["name"], "Dining room")
+        self.assertEqual(self.c.cfg["satellite"], self.r)
+        with self.assertRaisesRegex(Error, "verschillen"):
+            self.c.dispatch({"action": "settings", "main": self.a, "satellite": self.a})
+        with self.assertRaisesRegex(Error, "bekend"):
+            self.c.dispatch({"action": "settings", "main": "192.168.9.9"})
+        self.c.dispatch({"action": "forget", "ip": self.r})
+        self.assertEqual(self.c.cfg["satellite"], "")
+        self.assertNotIn(self.r, self.c.cfg["devices"])
+        self.assertIn(
+            self.r, self.fake.demo.devices
+        )  # forget never resets the physical device
+
+    def test_config_persistence_and_device_ip_migration(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            live = Controller(False, path)
+            live.api = self.fake
+            live.add(self.a)
+            live.dispatch(
+                {
+                    "action": "settings",
+                    "main": self.a,
+                    "names": {self.a: "My record player"},
+                }
+            )
+            new = "192.168.99.17"
+            self.fake.demo.devices[new] = self.fake.demo.devices.pop(self.a)
+            self.fake.overrides[new, "system/getDeviceInfo"] = {
+                "model_name": "R-N602",
+                "device_id": self.a,
+            }
+            live.add(new)
+            recovered = Controller(False, path)
+            self.assertEqual(recovered.cfg["main"], new)
+            self.assertEqual(recovered.cfg["devices"][new]["name"], "My record player")
+            self.assertNotIn(self.a, recovered.cfg["devices"])
+            self.assertFalse(path.with_suffix(".tmp").exists())
+
+    def test_discovery_skips_invalid_devices(self) -> None:
+        self.c.demo = False
+        with tempfile.TemporaryDirectory() as tmp:
+            self.c.config = Path(tmp) / "config.json"
+            invalid = "192.168.99.10"
+            self.fake.overrides[invalid, "system/getDeviceInfo"] = Error("offline")
+            with patch(
+                "home_audio.controller.discover", return_value=[self.a, invalid]
+            ):
+                result = self.c.dispatch({"action": "discover"})
+            self.assertIn("1 Yamaha", result)
+            self.assertNotIn(invalid, self.c.cfg["devices"])
+
+    def test_status_normalises_zero_group_and_reports_offline(self) -> None:
+        self.fake.demo.devices[self.a]["dist"].update(role="client", group_id=ZERO)
+        self.assertEqual(self.c.ready(self.a)["dist"]["role"], "none")
+        self.fake.overrides[self.a, "dist/getDistributionInfo"] = Error("no link")
+        self.assertEqual(self.c.status(self.a)["link_error"], "no link")
+        with self.assertRaisesRegex(Error, "Link-status"):
+            self.c.topology()
+        self.fake.overrides[self.a, "main/getStatus"] = Error("offline")
+        self.assertFalse(self.c.status(self.a)["online"])
+        with self.assertRaisesRegex(Error, "bereikbaar"):
+            self.c.ready(self.a)
+
+    def test_volume_respects_step_and_current_max(self) -> None:
+        self.c.ready(self.a)
+        self.c.meta[self.a]["volume_range"] = {"min": 0, "max": 80, "step": 3}
+        self.fake.demo.devices[self.a]["status"]["max_volume"] = 20
+        self.c.setting(self.a, "volume", 100)
+        self.assertEqual(self.c.ready(self.a)["status"]["volume"], 18)
+        self.c.setting(self.a, "volume", -100)
+        self.assertEqual(self.c.ready(self.a)["status"]["volume"], 0)
+        with self.assertRaisesRegex(Error, "Volumebereik"):
+            self.c.setting(self.a, "volume", "invalid")
+
+    def test_source_powers_on_and_mute_and_invalid_commands(self) -> None:
+        self.c.setting(self.z, "source", "spotify")
+        self.assertEqual(self.c.ready(self.z)["status"]["power"], "on")
+        self.assertEqual(self.c.ready(self.z)["status"]["input"], "spotify")
+        self.c.setting(self.z, "mute", True)
+        self.assertTrue(self.c.ready(self.z)["status"]["mute"])
+        for kind, value in (
+            ("power", "invalid"),
+            ("mute", "invalid"),
+            ("mode", "invalid"),
+            ("source", "mc_link"),
+            ("unknown", 1),
+        ):
+            with self.subTest(kind=kind), self.assertRaises(Error):
+                self.c.setting(self.z, kind, value)
+        self.c.dispatch({"action": "alloff"})
+        self.assertTrue(
+            all(d["status"]["power"] == "standby" for d in self.c.state()["devices"])
+        )
+
+    def test_alloff_reports_failure_but_continues(self) -> None:
+        self.fake.overrides[self.a, "main/setPower"] = Error("offline")
+        with self.assertRaisesRegex(Error, "Niet alle"):
+            self.c.dispatch({"action": "alloff"})
+        self.assertEqual(self.c.ready(self.b)["status"]["power"], "standby")
+
+    def test_vinyl_line_cd_without_network_group(self) -> None:
+        self.fake.demo.devices[self.b]["inputs"].append("line_cd")
+        self.c.group(self.a, [self.b, self.y])
+        self.c.vinyl()
+        self.assertEqual(self.c.ready(self.a)["status"]["input"], "phono")
+        self.assertEqual(self.c.ready(self.b)["status"]["input"], "line_cd")
+        self.assertEqual(self.c.ready(self.y)["dist"]["role"], "none")
+        self.assertEqual(self.c.ready(self.a)["dist"]["role"], "none")
+        self.assertEqual(self.c.ready(self.a)["status"]["volume"], 25)
+
+    def test_morning_mood_only_black_bar(self) -> None:
+        self.c.group(self.a, [self.b, self.y])
+        self.c.dispatch({"action": "listening_preset", "preset": "morning"})
+        active = [d for d in self.c.state()["devices"] if d["status"]["power"] == "on"]
+        self.assertEqual([d["ip"] for d in active], [self.z])
+        self.assertEqual(active[0]["status"]["input"], "spotify")
+        self.assertEqual(active[0]["dist"]["role"], "none")
+
+    def test_daily_presets_retain_existing_group_and_independent_room(self) -> None:
+        self.c.setting(self.r, "power", "on")
+        self.c.dispatch({"action": "listening_preset", "preset": "daily_spots"})
+        top = self.c.topology()
+        self.assertEqual(set(clients(top[self.a])), {self.b, self.y})
+        self.assertEqual(self.c.ready(self.a)["status"]["input"], "spotify")
+        gid = top[self.a]["group_id"]
+        self.fake.calls.clear()
+        self.c.dispatch({"action": "listening_preset", "preset": "daily_net"})
+        self.assertEqual(self.c.ready(self.a)["status"]["input"], "net_radio")
+        self.assertEqual(self.c.topology()[self.a]["group_id"], gid)
+        self.assertEqual(self.fake.mutations("dist/setServerInfo"), [])
+        self.assertEqual(self.c.ready(self.r)["status"]["power"], "on")
+
+    def test_preset_rejects_missing_or_ambiguous_room_before_commands(self) -> None:
+        self.c.cfg["devices"][self.z]["name"] = "Other"
+        with self.assertRaisesRegex(Error, "Ruimte niet uniek"):
+            self.c.listening_preset("morning")
+        self.c.cfg["devices"][self.z]["name"] = "De Zwarte"
+        self.c.cfg["devices"][self.b]["name"] = "de zwarte"
+        with self.assertRaisesRegex(Error, "Ruimte niet uniek"):
+            self.c.listening_preset("morning")
+        with self.assertRaisesRegex(Error, "Onbekende luisterpreset"):
+            self.c.listening_preset("invalid")
+        self.assertEqual(self.fake.mutations("main/setPower"), [])
+
+    def test_quick_link_incremental_unlink_keeps_other_room(self) -> None:
+        self.c.dispatch({"action": "quicklink", "leader": self.a, "peer": self.b})
+        gid = self.c.topology()[self.a]["group_id"]
+        self.c.quick_link(self.a, self.y)
+        self.assertEqual(set(clients(self.c.topology()[self.a])), {self.b, self.y})
+        self.assertEqual(self.c.topology()[self.a]["group_id"], gid)
+        self.c.quick_link(self.a, self.b, remove=True)
+        self.assertEqual(clients(self.c.topology()[self.a]), [self.y])
+        self.assertEqual(self.c.topology()[self.b]["role"], "none")
+        self.assertEqual(self.c.topology()[self.y]["group_id"], gid)
+        self.c.quick_link(self.a, self.y, remove=True)
+        self.assertEqual(self.c.topology()[self.a]["role"], "none")
+
+    def test_quick_link_refuses_room_in_other_group(self) -> None:
+        self.c.group(self.a, [self.b])
+        with self.assertRaisesRegex(Error, "andere groep"):
+            self.c.quick_link(self.r, self.b)
+        self.assertEqual(clients(self.c.topology()[self.a]), [self.b])
+        with self.assertRaisesRegex(Error, "andere ruimte"):
+            self.c.quick_link(self.a, self.a)
+        with self.assertRaisesRegex(Error, "niet gekoppeld"):
+            self.c.quick_link(self.a, self.y, remove=True)
+        self.assertIn("al gekoppeld", self.c.quick_link(self.a, self.b))
+
+    def test_quick_link_failure_rolls_back_new_room(self) -> None:
+        self.c.group(self.a, [self.b])
+        self.fake.overrides[self.a, "dist/startDistribution"] = Error("network")
+        with self.assertRaisesRegex(Error, "herstel geprobeerd"):
+            self.c.quick_link(self.a, self.y)
+        top = self.c.topology()
+        self.assertEqual(clients(top[self.a]), [self.b])
+        self.assertEqual(top[self.y]["role"], "none")
+
+    def test_playback_checks_capability_before_sending(self) -> None:
+        self.c.setting(self.a, "source", "spotify")
+        self.fake.overrides[self.a, "netusb/getPlayInfo"] = {
+            "input": "spotify",
+            "attribute": 5,
+        }
+        self.c.dispatch({"action": "playback", "ip": self.a, "command": "pause"})
+        self.assertEqual(
+            self.fake.mutations("netusb/setPlayback"),
+            [(self.a, {"playback": "pause"}, None)],
+        )
+        with self.assertRaisesRegex(Error, "niet ondersteund"):
+            self.c.dispatch({"action": "playback", "ip": self.a, "command": "next"})
+        with self.assertRaisesRegex(Error, "Ongeldige"):
+            self.c.dispatch({"action": "playback", "ip": self.a, "command": "seek"})
+        self.c.setting(self.a, "source", "phono")
+        with self.assertRaisesRegex(Error, "Geen geschikte"):
+            self.c.dispatch({"action": "playback", "ip": self.a, "command": "pause"})
+        self.assertEqual(len(self.fake.mutations("netusb/setPlayback")), 1)
+
+    def test_radio_uses_original_slot_index_and_prevents_stale_selection(self) -> None:
+        self.fake.overrides[self.a, "netusb/getRecentInfo"] = {
+            "recent_info": [
+                {"input": "unknown", "text": ""},
+                {"input": "net_radio", "text": "Test FM"},
+            ]
+        }
+        self.fake.overrides[self.a, "netusb/getPresetInfo"] = {
+            "preset_info": [
+                {"input": "net_radio", "text": "Other FM"},
+                {"input": "net_radio", "text": "Test FM"},
+            ]
+        }
+        for kind, command in (
+            ("recent", "recallRecentItem"),
+            ("preset", "recallPreset"),
+        ):
+            self.c.dispatch(
+                {
+                    "action": "radio_select",
+                    "ip": self.a,
+                    "kind": kind,
+                    "name": "Test FM",
+                }
+            )
+            self.assertEqual(
+                self.fake.mutations("netusb/" + command)[-1],
+                (self.a, {"zone": "main", "num": 2}, None),
+            )
+        with self.assertRaisesRegex(Error, "niet uniek"):
+            self.c.dispatch(
+                {
+                    "action": "radio_select",
+                    "ip": self.a,
+                    "kind": "recent",
+                    "name": "Stale",
+                }
+            )
+        with self.assertRaisesRegex(Error, "Onbekend stationstype"):
+            self.c.dispatch({"action": "radio_select", "ip": self.a, "kind": "invalid"})
+        self.assertEqual(len(self.fake.mutations("netusb/recallRecentItem")), 1)
+
+    def test_radio_save_duplicate_full_and_first_empty_slot(self) -> None:
+        self.fake.overrides[self.a, "netusb/getPlayInfo"] = {
+            "input": "net_radio",
+            "playback": "play",
+            "artist": "Test FM",
+        }
+        self.fake.overrides[self.a, "netusb/getPresetInfo"] = {
+            "preset_info": [
+                {"input": "net_radio", "text": "Other FM"},
+                {"input": "unknown", "text": ""},
+                {"input": "unknown", "text": ""},
+            ]
+        }
+        action = {"action": "radio_save", "ip": self.a}
+        self.c.dispatch(action)
+        self.assertEqual(
+            self.fake.mutations("netusb/storePreset"), [(self.a, {"num": 2}, None)]
+        )
+        self.fake.overrides[self.a, "netusb/getPresetInfo"] = {
+            "preset_info": [{"input": "net_radio", "text": "test fm (Dutch)"}]
+        }
+        self.assertIn("al opgeslagen", self.c.dispatch(action))
+        self.fake.overrides[self.a, "netusb/getPresetInfo"] = {
+            "preset_info": [{"input": "spotify", "text": "Other"}]
+        }
+        with self.assertRaisesRegex(Error, "Geen vrije"):
+            self.c.dispatch(action)
+        self.fake.overrides[self.a, "netusb/getPlayInfo"] = {
+            "input": "net_radio",
+            "playback": "pause",
+        }
+        with self.assertRaisesRegex(Error, "Start eerst"):
+            self.c.dispatch(action)
+        self.c.setting(self.a, "source", "spotify")
+        with self.assertRaisesRegex(Error, "Net Radio"):
+            self.c.dispatch(action)
+        self.assertEqual(len(self.fake.mutations("netusb/storePreset")), 1)
+
+    def test_relative_group_volume_clamps_delta_and_skips_standby(self) -> None:
+        self.c.dispatch(
+            {"action": "groupvol", "ips": [self.a, self.y, self.z, self.a], "delta": 1}
+        )
+        self.assertEqual(self.c.ready(self.a)["status"]["volume"], 30)
+        self.assertEqual(self.c.ready(self.y)["status"]["volume"], 12)
+        self.assertEqual(self.c.ready(self.z)["status"]["volume"], 12)
+
+    def test_http_media_and_request_validation(self) -> None:
+        self.fake.overrides[self.a, "netusb/getPlayInfo"] = {"track": "Test song"}
+        self.fake.overrides[self.a, "netusb/getRecentInfo"] = {
+            "recent_info": [{"text": "Test FM"}]
+        }
+        self.fake.overrides[self.a, "netusb/getPresetInfo"] = {"preset_info": []}
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.c))
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        base = f"http://127.0.0.1:{srv.server_port}"
+        try:
+            with urlopen(base + "/api/state") as resp:
+                token = json.load(resp)["token"]
+            with urlopen(base + "/api/now-playing?ip=" + self.a) as resp:
+                self.assertEqual(json.load(resp)["track"], "Test song")
+            with urlopen(base + "/api/radio-list?ip=" + self.a) as resp:
+                self.assertEqual(json.load(resp)["recent"][0]["text"], "Test FM")
+            for path, code in (
+                ("/api/now-playing?ip=unknown", 400),
+                ("/api/radio-list?ip=unknown", 400),
+                ("/missing", 404),
+            ):
+                with self.assertRaises(HTTPError) as err:
+                    urlopen(base + path)
+                self.assertEqual(err.exception.code, code)
+            with self.assertRaises(HTTPError) as err:
+                urlopen(Request(base, headers={"Host": "example.com"}))
+            self.assertEqual(err.exception.code, 403)
+            for data, headers, code in (
+                (b"{}", {"Origin": "http://example.com"}, 403),
+                (b"not-json", {}, 400),
+                (b"", {}, 400),
+            ):
+                with self.assertRaises(HTTPError) as err:
+                    urlopen(
+                        Request(
+                            base + "/api/action",
+                            data=data,
+                            headers={"X-Home-Token": token, **headers},
+                        )
+                    )
+                self.assertEqual(err.exception.code, code)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            t.join()
