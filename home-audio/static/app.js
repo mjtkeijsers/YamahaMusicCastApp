@@ -768,6 +768,66 @@ $('savePreset').onclick=async()=>{
     if(await action({action:'save_preset',preset})){$('presetSlots').hidden=false;showPresetSlots()}
 };
 
+function speakerLabel(d,channel) {
+    return d.speaker_names?.[channel]||'Speakers '+channel.toUpperCase();
+}
+function speakerIcon(channel) {
+    const icon=el('span','speaker-cabinet');
+    icon.setAttribute('aria-hidden','true');
+    icon.append(el('span','speaker-tweeter'),el('span','speaker-driver',channel.toUpperCase()));
+    return icon;
+}
+function renderSpeakers(d,active) {
+    const channels=Object.entries(d.speakers||{});
+    if(!channels.length)return null;
+    const row=el('div','speaker-outputs');
+    for(const [channel,enabled] of channels) {
+        const label=speakerLabel(d,channel);
+        const b=btn('', 'speaker-output'+(enabled===true?' on':''),async()=>{
+            b.disabled=true;
+            await action({action:'speaker',ip:d.ip,device_id:d.device_id,
+                channel,enabled:!enabled});
+            // Only a freshly rendered status can confirm a relay change.
+            await refresh(true);
+        });
+        b.disabled=!active||typeof enabled!=='boolean'||!d.device_id;
+        if(typeof enabled==='boolean')b.setAttribute('aria-pressed',String(enabled));
+        b.setAttribute('aria-label',d.name+' · '+label+' · Speakers '+channel.toUpperCase());
+        b.append(speakerIcon(channel));
+        if(label!=='Speakers '+channel.toUpperCase())
+            b.append(el('b','speaker-label',label));
+        b.append(el('span','speaker-state',enabled===true?'Aan':enabled===false?'Uit':'—'));
+        row.append(b);
+    }
+    return row;
+}
+function renderSpeakerNames() {
+    const container=$('speakerNameFields');
+    container.replaceChildren();
+    for(const d of state.devices) {
+        if(!d.device_id||!Object.keys(d.speakers||{}).length)continue;
+        const group=el('div','speaker-name-group');
+        group.append(el('b',null,d.name));
+        for(const channel of Object.keys(d.speakers)) {
+            const label=el('label',null,'Speakers '+channel.toUpperCase());
+            const input=el('input');
+            input.value=speakerLabel(d,channel);input.maxLength=40;
+            input.dataset.identity=d.device_id;input.dataset.channel=channel;
+            label.append(input);group.append(label);
+        }
+        container.append(group);
+    }
+    $('speakerNameSettings').hidden=!container.children.length;
+}
+function collectSpeakerNames() {
+    const result=Object.create(null);
+    for(const input of $('speakerNameFields').querySelectorAll('input')){
+        const names=result[input.dataset.identity]??=Object.create(null);
+        names[input.dataset.channel]=input.value;
+    }
+    return result;
+}
+
 function render(){
  $('vinyl').hidden=!state.show_vinyl;
  $('vinyl').parentElement.classList.toggle('no-vinyl',!state.show_vinyl);
@@ -844,6 +904,7 @@ sl.onchange=()=>{
    let controls=el('div','room-controls'),src=el('select');src.setAttribute('aria-label','Bron '+d.name);options(src,(d.inputs||[]).filter(x=>visibleSource(x,d)).map(x=>[x,title(x,d)]),s.input,'Bron kiezen');src.onchange=()=>{if(src.value&&src.value!=='mc_link')cmd(d.ip,'source',src.value)};for(let opt of src.options)if(opt.value==='mc_link')opt.disabled=true;controls.append(src);let mute=btn(s.mute?'Geluid aan':'Mute','',()=>cmd(d.ip,'mute',!s.mute));mute.disabled=!active;controls.append(mute);card.append(controls);
    if(d.modes?.length){let lab=el('div','room-controls'),label=el('label',null,'Sound Field'),mode=el('select');mode.setAttribute('aria-label','Sound Field '+d.name);options(mode,d.modes.map(x=>[x,title(x)]),s.sound_program,'Kies modus');mode.disabled=!active;mode.onchange=()=>{if(mode.value)cmd(d.ip,'mode',mode.value)};lab.append(label,mode);card.append(lab)}
   }else if(d.error)card.append(el('div','error-line',d.error));
+  const speakers=renderSpeakers(d,active);if(speakers)card.append(speakers);
   $('rooms').append(card)
  }
  if(!ds.length)$('rooms').append(el('div','empty','Nog geen Yamaha’s gevonden. Open Instellingen om apparaten te zoeken of een IP-adres toe te voegen.'));
@@ -896,7 +957,7 @@ $('whole').setAttribute('aria-pressed',String(wholeActive));
 $('vinyl').disabled=!state.main||!state.satellite;$('whole').disabled=!m||ds.length<2;$('repair').disabled=groupIPs(m).length<2;$('alloff').disabled=!ds.length;
  $('group').disabled=!leader||ds.length<2;$('unlink').disabled=!ds.length;
 }
-function settings(){$('showVinyl').checked=!!state.show_vinyl;$('syncYamaha').checked=false;let ds=state.devices;options($('mainRole'),ds.map(d=>[d.ip,d.name]),state.main,'Niet ingesteld');options($('satRole'),ds.map(d=>[d.ip,d.name]),state.satellite,'Niet ingesteld');$('nameFields').replaceChildren();for(let d of ds){let label=el('label',null,d.model+' · '+d.ip),row=el('div','inline'),input=el('input');input.value=d.name;input.dataset.ip=d.ip;let remove=btn('Vergeet','',async()=>{if(confirm('Verwijder dit apparaat alleen uit Home Audio?')&&await action({action:'forget',ip:d.ip}))settings()});row.append(input,remove);label.append(row);$('nameFields').append(label)}$('diagnostics').textContent=JSON.stringify(ds.map(d=>({ip:d.ip,model:d.model,online:d.online,firmware:d.firmware,api_version:d.api_version,inputs:d.inputs,volume_range:d.volume_range,sound_fields:d.modes,functions:d.functions,link:d.dist,error:d.error||d.link_error})),null,2)}
+function settings(){renderSpeakerNames();$('showVinyl').checked=!!state.show_vinyl;$('syncYamaha').checked=false;let ds=state.devices;options($('mainRole'),ds.map(d=>[d.ip,d.name]),state.main,'Niet ingesteld');options($('satRole'),ds.map(d=>[d.ip,d.name]),state.satellite,'Niet ingesteld');$('nameFields').replaceChildren();for(let d of ds){let label=el('label',null,d.model+' · '+d.ip),row=el('div','inline'),input=el('input');input.value=d.name;input.dataset.ip=d.ip;let remove=btn('Vergeet','',async()=>{if(confirm('Verwijder dit apparaat alleen uit Home Audio?')&&await action({action:'forget',ip:d.ip}))settings()});row.append(input,remove);label.append(row);$('nameFields').append(label)}$('diagnostics').textContent=JSON.stringify(ds.map(d=>({ip:d.ip,model:d.model,online:d.online,firmware:d.firmware,api_version:d.api_version,inputs:d.inputs,volume_range:d.volume_range,sound_fields:d.modes,functions:d.functions,speakers:d.speakers,speaker_error:d.speaker_error,link:d.dist,error:d.error||d.link_error})),null,2)}
 $('settingsOpen').onclick=()=>{settings();$('settings').showModal()};
 $('discover').onclick=async()=>{if(await action({action:'discover'}))settings()};
 $('add').onclick=async()=>{if(await action({action:'add',ip:$('ip').value.trim()})){$('ip').value='';settings()}};
@@ -904,7 +965,7 @@ $('importYamahaNames').onclick=async()=>{
     if(!confirm('Vervang alle lokale kamernamen door de actuele Yamaha-namen? Niet-opgeslagen wijzigingen vervallen.'))return;
     if(await action({action:'import_names'}))settings();
 };
-$('save').onclick=async()=>{let names={};for(let inp of $('nameFields').querySelectorAll('input'))names[inp.dataset.ip]=inp.value;if(await action({action:'settings',main:$('mainRole').value,satellite:$('satRole').value,names,show_vinyl:$('showVinyl').checked,sync_yamaha:$('syncYamaha').checked})){leader=state.main||leader;render();$('settings').close()}};
+$('save').onclick=async()=>{let names={};for(let inp of $('nameFields').querySelectorAll('input'))names[inp.dataset.ip]=inp.value;if(await action({action:'settings',main:$('mainRole').value,satellite:$('satRole').value,names,speaker_names:collectSpeakerNames(),show_vinyl:$('showVinyl').checked,sync_yamaha:$('syncYamaha').checked})){leader=state.main||leader;render();$('settings').close()}};
 $('leader').onchange=()=>{leader=$('leader').value;members.delete(leader);render()};
 $('refresh').onclick=()=>refresh(true);
 $('mainPower').onclick=()=>{let m=target();if(m)cmd(m.ip,'power',m.status?.power==='on'?'standby':'on')};

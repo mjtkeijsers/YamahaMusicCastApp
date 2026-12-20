@@ -323,3 +323,60 @@ section:has(#sources) { display: none; }
 #vinyl[hidden] {display:none}
 .preset-grid.no-vinyl {grid-template-columns:repeat(3,minmax(0,1fr))}
 .preset-grid.no-vinyl .preset {padding:10px}
+
+/* Independent stereo receiver speaker outputs. */
+.speaker-outputs {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+    margin-top:10px;
+}
+.speaker-output {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    min-width:0;
+    gap:6px;
+    text-align:left;
+    background:var(--panel);
+    padding:9px 10px;
+}
+.speaker-output.on {
+    background:var(--green-d);
+    border-color:#6eaa92;
+}
+.speaker-cabinet {
+    width:24px;
+    height:36px;
+    flex-shrink:0;
+    border:1.5px solid currentColor;
+    border-radius:4px;
+    color:var(--muted);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:space-evenly;
+}
+.speaker-output.on .speaker-cabinet {color:var(--green)}
+.speaker-tweeter {
+    width:6px;
+    height:6px;
+    border:1.3px solid currentColor;
+    border-radius:50%;
+}
+.speaker-driver {
+    width:17px;
+    height:17px;
+    border:1.3px solid currentColor;
+    border-radius:50%;
+    display:grid;
+    place-items:center;
+    font-size:11px;
+    line-height:1;
+    font-weight:700;
+}
+.speaker-label {flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;font-weight:600}
+.speaker-state {font-size:12px;color:var(--muted);flex-shrink:0}
+.speaker-output.on .speaker-state {color:var(--green);font-weight:600}
+.speaker-name-group {margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+#speakerNameSettings[hidden] {display:none}

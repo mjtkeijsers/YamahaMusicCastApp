@@ -1,6 +1,6 @@
 # Home Audio — Installation and usage guide
 
-**Application version: v2.0.0** · [Project overview and screenshot](../README.md)
+**Application version: v2.1.0** · [Project overview and screenshot](../README.md)
 
 Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
@@ -87,11 +87,16 @@ Reserve the server and device IP addresses in your router, especially on a mesh 
 | Master volume | Adjusts the current linked group, the active RCA vinyl pair or the selected playback device. Relative per-room volume offsets are preserved where possible, within device limits. |
 | Ruimtes (Rooms) | Per-device power, volume, mute and source list. Sliders send coalesced updates while being moved. |
 | Sound Field | Choose firmware-reported modes when supported (for example Stereo on the YAS-306). |
+| Speakers A/B | Independently switch supported stereo receiver outputs. Active status is read from the receiver; unavailable or standby controls are disabled. |
 | Quick Link / Unlink | Add or remove individual rooms from the current MusicCast group. A warning is retained for PHONO over MusicCast. |
 | Radio favourites | When the playback target is on Net Radio, select a recent or saved station and save the playing station in an available Yamaha preset slot. |
 | Groep samenstellen | Manually choose a group leader and members. Confirmations remain for manual regrouping and unlinking. |
 
 Long titles scroll only when necessary; short titles stay still. The interface respects the operating system's Reduce Motion preference. The central source selector is intentionally hidden because every room has its own source dropdown.
+
+## Speaker A/B outputs
+
+Receivers that return boolean `speaker_a` and/or `speaker_b` status in `system/getFuncStatus` display independent controls in their room card. The R-N602 and R-N402D in the example installation report both outputs; YAS-306 soundbars do not. In **Instellingen → Luidsprekernamen (A/B)**, give each output a meaningful local name (for example Binnen or Terras) and save Settings. Labels are stored by Yamaha device ID rather than IP or room name. Clearing a label restores its default. Both outputs play the same receiver source at the receiver's shared volume; switching does not change sources, volume, groups or presets. No output is switched automatically when saving labels or activating a preset. Controls are disabled while the receiver is in standby or the output status is unavailable. The app verifies the device identity and reads back the result after a switching command. A/B support is detected from the actual Yamaha API, not a hardcoded model list.
 
 ## One-tap presets
 
@@ -116,6 +121,7 @@ Vinyl remains a separate optional shortcut with the existing Main/Satellite RCA 
 Control requests use the `/YamahaExtendedControl/v1/` prefix. The app discovers advertised capabilities using system and main endpoints, then uses distribution and netusb endpoints for groups and media.
 
 - `system/getDeviceInfo`, `system/getFeatures`, `system/getNameText`, `system/setNameText`
+- `system/getFuncStatus`, `system/setSpeakerA`, `system/setSpeakerB`
 - `main/getStatus`, `main/setPower`, `main/setInput`, `main/setVolume`, `main/setMute`, `main/getSoundProgramList`, `main/setSoundProgram`
 - `dist/getDistributionInfo`, `dist/setClientInfo`, `dist/setServerInfo`, `dist/startDistribution`
 - `netusb/getPlayInfo`, `netusb/setPlayback`, `netusb/getRecentInfo`, `netusb/getPresetInfo`, `netusb/recallRecentItem`, `netusb/recallPreset`, `netusb/storePreset`
@@ -150,6 +156,7 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 | `home_audio/devices.py` | Device capabilities, configuration, status and controls. |
 | `home_audio/groups.py` | Group topology, linking, unlinking and rollback. |
 | `home_audio/presets.py` | Vinyl and generic listening preset execution. |
+| `home_audio/speakers.py` | Speaker A/B capability detection, switching and local label validation. |
 | `home_audio/preset_config.py` | Preset validation, persistence and legacy migration. |
 | `home_audio/room_names.py` | Stable preset assignments, local and Yamaha names, read-back verification. |
 | `home_audio/media.py` | Transport commands and radio favourites. |

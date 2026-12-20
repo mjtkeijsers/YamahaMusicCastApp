@@ -49,6 +49,7 @@ class Configuration(_RequiredConfiguration, total=False):
     preset_devices: dict[str, str]
     presets: list[Preset]
     show_vinyl: bool
+    speaker_names: dict[str, dict[str, str]]
 
 
 class YamahaTransport(Protocol):

@@ -7,6 +7,7 @@ from .media import playback, radio_action
 from .preset_config import delete_preset, save_preset
 from .presets import activate_preset, listening_preset, vinyl
 from .room_names import import_names, save_settings
+from .speakers import switch_speaker
 from .transport import discover
 from .types import Error, JsonObject
 
@@ -63,6 +64,8 @@ class Controller(GroupController):
         if action in ("radio_select", "radio_save"):
             return radio_action(self, action, b)
 
+        if action == "speaker":
+            return switch_speaker(self, b)
         if action == "device":
             self.setting(b["ip"], b["kind"], b["value"])
             return "Opdracht verzonden."

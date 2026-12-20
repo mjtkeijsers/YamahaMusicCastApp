@@ -27,6 +27,7 @@ class Demo:
                 "room_name": model + " · " + str(i),
                 "inputs": inputs,
                 "modes": modes,
+                "speakers": {"speaker_a": True, "speaker_b": False} if i <= 3 else {},
                 "status": {
                     "power": "on" if i < 4 else "standby",
                     "volume": 25 if i < 4 else 12,
@@ -88,6 +89,13 @@ class Demo:
             if b.get("id") != "main":
                 raise Error("Ongeldige zone.")
             d["room_name"] = b["text"]
+        elif path == "system/getFuncStatus":
+            out = {"auto_power_standby": True, **d["speakers"]}
+        elif path in ("system/setSpeakerA", "system/setSpeakerB"):
+            channel = "speaker_a" if path.endswith("A") else "speaker_b"
+            if channel not in d["speakers"] or s["power"] != "on":
+                raise Error("Luidsprekeruitgang niet beschikbaar.")
+            d["speakers"][channel] = p["enable"] == "true"
         elif path == "main/getStatus":
             out = s
         elif path == "main/getSoundProgramList":
