@@ -802,7 +802,6 @@ function renderSpeakers(d,active) {
         b.append(speakerIcon(channel));
         if(label!=='Speakers '+channel.toUpperCase())
             b.append(el('b','speaker-label',label));
-        b.append(el('span','speaker-state',enabled===true?t('Aan'):enabled===false?t('Uit'):'—'));
         row.append(b);
     }
     return row;
