@@ -581,7 +581,7 @@ async function refreshNowPlaying() {
     }
 }
 
-setInterval(refreshNowPlaying,7000);
+setInterval(refreshNowPlaying,2000);
 setTimeout(refreshNowPlaying,1500);
 
 
