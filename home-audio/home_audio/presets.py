@@ -1,7 +1,8 @@
 from .devices import clients
 from .groups import GroupController
-from .room_names import preset_rooms, remember_preset_devices
-from .types import Error
+from .preset_config import SLOTS, migrate, resolve, source_for
+from .room_names import remember_preset_devices
+from .types import Error, JsonObject
 
 
 def vinyl(controller: GroupController) -> str:
@@ -36,86 +37,89 @@ def _standby_others(controller: GroupController, selected: set[str]) -> None:
 
 
 def listening_preset(controller: GroupController, preset: str) -> str:
-    remember_preset_devices(controller)
-    rooms = preset_rooms(controller)
-
-    def room(role: str) -> str:
-        if role not in rooms:
-            raise Error("Ruimte niet uniek gevonden: " + role)
-        ip = rooms[role]
-        identity = controller.api(ip, "system/getDeviceInfo").get("device_id")
-        if identity != controller.cfg.get("preset_devices", {}).get(role):
-            raise Error("Apparaat-ID gewijzigd; zoek apparaten opnieuw: " + role)
-        return ip
-
-    if preset == "morning":
-        ip = room("De Zwarte")
-
-        if "spotify" not in controller.ready(ip)["inputs"]:
-            raise Error(
-                "Spotify niet beschikbaar op " + controller.cfg["devices"][ip]["name"]
-            )
-
-        top = controller.topology()
-        controller.detach(list(top), top)
-
-        d = controller.ready(ip)
-        if d["status"]["input"] != "spotify" or d["status"]["power"] != "on":
-            controller.setting(ip, "source", "spotify")
-
-        _standby_others(controller, {ip})
-
-        return "Morning Mood: Spotify op " + controller.cfg["devices"][ip]["name"] + "."
-
-    if preset not in ("daily_spots", "daily_net"):
+    """Compatibility endpoint for older clients; use the same execution engine."""
+    if preset not in SLOTS:
         raise Error("Onbekende luisterpreset.")
+    if "presets" not in controller.cfg:
+        remember_preset_devices(controller)
+        migrate(controller)
+    if not any(p["id"] == preset for p in controller.cfg.get("presets", [])):
+        raise Error("Ruimte niet uniek gevonden of preset niet ingesteld.")
+    return activate_preset(controller, preset)
 
-    leader = room("LP hoek")
-    peers = [room("Eethoek"), room("De Grieze")]
-    src = "spotify" if preset == "daily_spots" else "net_radio"
 
-    if src not in controller.ready(leader)["inputs"]:
-        raise Error("Gewenste bron is niet beschikbaar.")
+def activate_preset(controller: GroupController, slot: str) -> str:
+    preset = next(
+        (p for p in controller.cfg.get("presets", []) if p["id"] == slot), None
+    )
+    if preset is None:
+        raise Error("Onbekende preset.")
+    linked = preset["mode"] == "linked"
+    prepared: list[tuple[str, JsonObject, str, float | None]] = []
+    for room in preset["rooms"]:
+        ip = resolve(controller, room["device_id"])
+        if (
+            controller.api(ip, "system/getDeviceInfo").get("device_id")
+            != room["device_id"]
+        ):
+            raise Error("Apparaat-ID gewijzigd; zoek apparaten opnieuw.")
+        d = controller.ready(ip)
+        src = source_for(room["source"], d)
+        if (not linked or not prepared) and src not in d["inputs"]:
+            raise Error("Bron niet beschikbaar: " + d["name"])
+        if linked and not prepared and not d["link_server"]:
+            raise Error("Dit apparaat kan geen groepsleider zijn.")
+        volume = room.get("volume")
+        if volume is not None:
+            rng = d["volume_range"]
+            if "min" not in rng or "max" not in rng:
+                raise Error("Volumebereik onbekend: " + d["name"])
+            volume = rng["min"] + (rng["max"] - rng["min"]) * volume / 100
+        prepared.append((ip, d, src, volume))
 
     top = controller.topology()
-    master = top[leader]
-    selected = {leader, *peers}
+    leader = prepared[0][0]
+    selected = {ip for ip, _, _, _ in prepared}
+    peers = [ip for ip, _, _, _ in prepared[1:]]
     others = [ip for ip in top if ip not in selected]
-
-    already_linked = (
+    master = top[leader]
+    already_linked = linked and (
         master.get("role") == "server"
         and set(clients(master)) == set(peers)
         and all(
-            top[x].get("role") == "client"
-            and top[x].get("group_id") == master.get("group_id")
-            and controller.ready(x)["status"]["power"] == "on"
-            for x in peers
+            top[ip].get("role") == "client"
+            and top[ip].get("group_id") == master.get("group_id")
+            and d["status"]["power"] == "on"
+            for ip, d, _, _ in prepared[1:]
         )
         and all(
-            top[x].get("role") == "none"
-            or top[x].get("group_id") != master.get("group_id")
-            for x in others
+            top[ip].get("role") == "none"
+            or top[ip].get("group_id") != master.get("group_id")
+            for ip in others
         )
     )
-
-    # Remove unrelated groups too. Preserve an exact existing daily group
-    # rather than interrupt its playback just to switch between daily sources.
-    controller.detach(others if already_linked else list(top), top)
-
-    current = controller.ready(leader)["status"]
-
-    if current["input"] != src or current["power"] != "on":
-        controller.setting(leader, "source", src)
-
-    if not already_linked:
-        controller.group(leader, peers)
-
-    _standby_others(controller, selected)
-
-    label = "Daily Spots" if preset == "daily_spots" else "Daily Net"
-    return (
-        label
-        + ": "
-        + ", ".join(controller.cfg["devices"][ip]["name"] for ip in [leader, *peers])
-        + "."
+    detach = (
+        others
+        if already_linked and preset["exclusive"]
+        else (
+            []
+            if already_linked
+            else list(top)
+            if preset["exclusive"]
+            else list(selected)
+        )
     )
+    controller.detach(detach, top)
+    # Set explicit starting volumes before starting new sources or linking.
+    for ip, _, _, volume in prepared:
+        if volume is not None:
+            controller.setting(ip, "volume", volume)
+    for ip, _, src, _ in prepared[:1] if linked else prepared:
+        current = controller.ready(ip)["status"]
+        if current["input"] != src or current["power"] != "on":
+            controller.setting(ip, "source", src)
+    if linked and not already_linked:
+        controller.group(leader, peers)
+    if preset["exclusive"]:
+        _standby_others(controller, selected)
+    return preset["name"] + " geactiveerd."

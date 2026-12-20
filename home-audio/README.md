@@ -31,7 +31,7 @@ If necessary, install Python using `sudo apt install python3`. The server does n
 python3 server.py --demo --host 127.0.0.1
 ```
 
-Open http://127.0.0.1:8765 on the same computer. Demo mode simulates Yamaha devices and does not send commands to your real receivers or persist their configuration. The installation-specific listening presets require matching room names; not every later feature has been tested in demo mode. Stop with Ctrl+C.
+Open http://127.0.0.1:8765 on the same computer. Demo mode simulates Yamaha devices and does not send commands to your real receivers or persist their configuration. Use Settings → Presets beheren to create up to three listening presets in demo mode. Stop with Ctrl+C.
 
 ### Start the live service
 
@@ -105,7 +105,11 @@ Long titles scroll only when necessary; short titles stay still. The interface r
 | Daily Spots | LP hoek as leader, linked to Eethoek and De Grieze, with Spotify selected; all other configured rooms go into standby. |
 | Daily Net | Same three-room group, with Net Radio selected; all other configured rooms go into standby. |
 
-All seven presets execute without a confirmation dialogue. Morning Mood, Daily Spots and Daily Net are exclusive listening scenarios: unrelated groups are detached and rooms outside the selected preset are put into standby. Daily Spots and Daily Net retain the group when it already matches. A failure to put an unused room into standby is reported; the controller attempts the other unused rooms as well. Vinyl, manual room controls and whole-house grouping retain their existing behaviour. Source selection does not guarantee that a streaming service has a playable session. The three listening presets use the original case-insensitive room names to migrate existing assignments once, then store stable Yamaha device IDs in the local `preset_devices` configuration. Renaming a room does not change its assignment. Rediscover a device if its IP changes; an unavailable or ambiguous ID fails safely rather than selecting another room by name. For a different household, the legacy seed roles or local device-ID assignments must be adapted; there is no preset editor yet.
+The three listening preset slots are editable under **Instellingen → Presets beheren**. Set a name, icon, room list, MusicCast Link (first room is leader) or separate sources, optional starting volume (percentage of the advertised device volume range, subject to the receiver's current maximum), and whether unused rooms should go into standby. Leave volume blank to retain existing levels. Saving or deleting a preset does not send audio control commands. Activation is immediate; an exclusive preset detaches unrelated groups and places all other registered rooms in standby. An independent preset leaves unrelated groups alone, but detaches groups involving the selected rooms. A matching linked group is retained. A failure to put an unused room into standby is reported; the controller attempts the other unused rooms as well. MusicCast streaming sessions still depend on the receiver/service. The master control follows the active playback device or linked group, not every separate source in a preset.
+
+Existing installations migrate Morning Mood, Daily Spots and Daily Net from their saved Yamaha device IDs (or unambiguous original room names) on the first state request. Only resolvable legacy assignments are seeded; missing slots can be configured manually. New installations can create presets without editing source code. Device IDs rather than names or IP addresses are persisted in local `config.json`; rediscover devices after an IP change. Forgetting a device does not silently rebind its presets. Deleted presets are not recreated. 
+
+Vinyl remains a separate optional shortcut with the existing Main/Satellite RCA configuration. Hide or show it under **Instellingen → Geavanceerd → Toon Vinyl-preset**, then save Settings. Hiding it does not change the receivers or delete their assignments. It defaults to visible when Main and Satellite are configured. All other fixed controls retain their existing behaviour.
 
 ## API and implementation
 
@@ -145,7 +149,8 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 | `home_audio/transport.py` | HTTP requests, local IP validation and SSDP discovery. |
 | `home_audio/devices.py` | Device capabilities, configuration, status and controls. |
 | `home_audio/groups.py` | Group topology, linking, unlinking and rollback. |
-| `home_audio/presets.py` | Vinyl and personal listening presets. |
+| `home_audio/presets.py` | Vinyl and generic listening preset execution. |
+| `home_audio/preset_config.py` | Preset validation, persistence and legacy migration. |
 | `home_audio/room_names.py` | Stable preset assignments, local and Yamaha names, read-back verification. |
 | `home_audio/media.py` | Transport commands and radio favourites. |
 | `home_audio/controller.py` | Routes browser actions to business logic. |

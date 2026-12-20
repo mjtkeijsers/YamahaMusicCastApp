@@ -424,6 +424,114 @@ class BusinessTests(unittest.TestCase):
             self.c.dispatch({"action": "settings", "names": {self.z: "Black"}})
         self.assertEqual(self.c.cfg["devices"][self.z]["name"], "De Zwarte")
 
+    def test_configurable_presets_migrate_and_persist(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            live = Controller(False, path)
+            live.api = self.fake
+            for ip, record in self.c.cfg["devices"].items():
+                live.add(ip)
+                live.cfg["devices"][ip]["name"] = record["name"]
+            presets = live.state()["presets"]
+            self.assertEqual(
+                [p["name"] for p in presets],
+                ["Morning Mood", "Daily Spots", "Daily Net"],
+            )
+            p = presets[0]
+            p["name"] = "Read a book"
+            p["exclusive"] = False
+            p["rooms"] = [{"device_id": self.r, "source": "cd"}]
+            self.fake.calls.clear()
+            live.dispatch({"action": "save_preset", "preset": p})
+            self.assertFalse(any("/set" in path for _, path, _, _ in self.fake.calls))
+            live.dispatch({"action": "delete_preset", "id": "daily_net"})
+            recovered = Controller(False, path)
+            recovered.api = self.fake
+            self.assertEqual(
+                [p["name"] for p in recovered.state()["presets"]],
+                ["Read a book", "Daily Spots"],
+            )
+            recovered.setting(self.z, "source", "spotify")
+            recovered.dispatch({"action": "activate_preset", "id": "morning"})
+            self.assertEqual(recovered.ready(self.r)["status"]["input"], "cd")
+            self.assertEqual(recovered.ready(self.z)["status"]["power"], "on")
+
+    def test_configurable_separate_sources_and_optional_volume(self) -> None:
+        self.c.state()
+        self.fake.demo.devices[self.b]["inputs"].append("line_cd")
+        self.c.meta.pop(self.b)
+        self.c.ready(self.b)
+        p = {
+            "id": "morning",
+            "name": "Two sources",
+            "icon": "record",
+            "mode": "separate",
+            "exclusive": True,
+            "rooms": [
+                {"device_id": self.a, "source": "phono", "volume": 10},
+                {"device_id": self.b, "source": "cd"},
+            ],
+        }
+        self.c.dispatch({"action": "save_preset", "preset": p})
+        self.c.dispatch({"action": "activate_preset", "id": "morning"})
+        self.assertEqual(self.c.ready(self.a)["status"]["input"], "phono")
+        self.assertEqual(self.c.ready(self.b)["status"]["input"], "line_cd")
+        self.assertEqual(self.c.ready(self.a)["status"]["volume"], 10)
+        self.assertEqual(self.c.ready(self.b)["status"]["volume"], 25)
+        self.assertEqual(self.c.ready(self.z)["status"]["power"], "standby")
+        self.assertEqual(self.c.ready(self.a)["dist"]["role"], "none")
+
+    def test_invalid_editor_inputs_do_not_change_presets_or_hardware(self) -> None:
+        self.c.state()
+        original = json.dumps(self.c.cfg.get("presets", []))
+        valid = {
+            "id": "morning",
+            "name": "Test",
+            "icon": "sun",
+            "mode": "separate",
+            "exclusive": True,
+            "rooms": [{"device_id": self.z, "source": "spotify"}],
+        }
+        for invalid in (
+            None,
+            {**valid, "id": "fourth"},
+            {**valid, "name": ""},
+            {**valid, "icon": "unknown"},
+            {**valid, "exclusive": "yes"},
+            {**valid, "mode": "linked"},
+            {**valid, "rooms": []},
+            {**valid, "rooms": [None]},
+            {**valid, "rooms": valid["rooms"] * 2},
+            {**valid, "rooms": [{"device_id": "missing", "source": "spotify"}]},
+            {**valid, "rooms": [{"device_id": self.z, "source": "mc_link"}]},
+            {
+                **valid,
+                "rooms": [{"device_id": self.z, "source": "spotify", "volume": 101}],
+            },
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(Error):
+                self.c.dispatch({"action": "save_preset", "preset": invalid})
+        self.assertEqual(json.dumps(self.c.cfg.get("presets", [])), original)
+        self.assertFalse(any("/set" in path for _, path, _, _ in self.fake.calls))
+        with self.assertRaises(Error):
+            self.c.dispatch({"action": "delete_preset", "id": "fourth"})
+
+    def test_hide_vinyl_keeps_assignments(self) -> None:
+        self.assertTrue(self.c.state()["show_vinyl"])
+        self.c.dispatch(
+            {
+                "action": "settings",
+                "main": self.a,
+                "satellite": self.b,
+                "show_vinyl": False,
+            }
+        )
+        self.assertFalse(self.c.state()["show_vinyl"])
+        self.assertEqual(self.c.cfg["main"], self.a)
+        self.assertEqual(self.c.cfg["satellite"], self.b)
+        with self.assertRaises(Error):
+            self.c.dispatch({"action": "settings", "show_vinyl": "false"})
+
     def test_quick_link_incremental_unlink_keeps_other_room(self) -> None:
         self.c.dispatch({"action": "quicklink", "leader": self.a, "peer": self.b})
         gid = self.c.topology()[self.a]["group_id"]

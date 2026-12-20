@@ -27,8 +27,28 @@ class _RequiredConfiguration(TypedDict):
     satellite: str
 
 
+class _RequiredPresetRoom(TypedDict):
+    device_id: str
+    source: str
+
+
+class PresetRoom(_RequiredPresetRoom, total=False):
+    volume: float
+
+
+class Preset(TypedDict):
+    id: str
+    name: str
+    icon: str
+    mode: str
+    exclusive: bool
+    rooms: list[PresetRoom]
+
+
 class Configuration(_RequiredConfiguration, total=False):
     preset_devices: dict[str, str]
+    presets: list[Preset]
+    show_vinyl: bool
 
 
 class YamahaTransport(Protocol):

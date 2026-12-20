@@ -11,12 +11,18 @@ const target=()=>{
     const active=state.devices.filter(d=>
         d.online && d.status?.power==='on'
     );
-    if(m?.online && m.status?.power==='on') return m;
-    if(active.length===1) return active[0];
-    return m||device(leader);
+    if(m?.online && m.status?.power==='on') {
+        if(m.dist?.role==='client') {
+            const server=active.find(d=>d.dist?.role==='server' &&
+                d.dist.group_id===m.dist.group_id);
+            if(server)return server;
+        }
+        return m;
+    }
+    return active.find(d=>d.dist?.role==='server')||active[0]||m||device(leader);
 };
 const groupRole=d=>d?.dist?.role||'none';
-function toast(msg,error=false){let t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true},error?13000:5500)}
+function toast(msg,error=false){if($('presetEditor')?.open){const notice=$('presetMessage');notice.textContent=msg;notice.hidden=false;notice.classList.toggle('error-line',error)}let t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true},error?13000:5500)}
 async function refresh(force=false){if(volumeDragging||volumePending.size||loading||busy&&!force||document.hidden&&!force)return;loading=true;try{let r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw Error('Server niet bereikbaar');state=await r.json();token=state.token;if(!initialized){leader=state.main||state.devices[0]?.ip||'';initialized=true}if(!device(leader))leader=state.main||state.devices[0]?.ip||'';if(!document.querySelector('input[type=range]:active')&&!document.querySelector('.room select:focus'))render();}catch(e){$('connection').textContent='Server niet bereikbaar';if(force)toast(e.message,true)}finally{loading=false}}
 async function action(data){if(busy)return false;busy=true;document.body.setAttribute('aria-busy','true');try{let r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Home-Token':token},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.error||'Opdracht mislukt');toast(j.message);await refresh(true);return true}catch(e){toast(e.message,true);await refresh(true);return false}finally{busy=false;document.body.removeAttribute('aria-busy')}}
 
@@ -635,82 +641,136 @@ function quickLinkButton(d) {
 }
 
 
-function presetRoom(role) {
-    const ip = state.preset_rooms?.[role];
-    return ip ? device(ip) : undefined;
+const presetSlots=['morning','daily_spots','daily_net'];
+const presetIcons={sun:'☀',music:'♫',radio:'≋',home:'⌂',moon:'☾',record:'▣'};
+function presetDevice(id) {
+    const matches=state.devices.filter(d=>d.device_id===id);
+    return matches.length===1 ? matches[0] : undefined;
 }
-
-function activeDaily(source) {
-    const m=presetRoom('LP hoek');
-    const e=presetRoom('Eethoek');
-    const g=presetRoom('De Grieze');
-
-    if(!m || !e || !g) return false;
-
-    const peers=(m.dist?.client_list||[]).map(x=>
-        typeof x==='string'?x:x.ip_address
-    );
-
-    return Boolean(
-        m.online && m.status?.power==='on' &&
-        m.status?.input===source &&
-        m.dist?.role==='server' &&
-        peers.length===2 &&
-        peers.includes(e.ip) &&
-        peers.includes(g.ip) &&
-        [e,g].every(d=>
-            d.online &&
-            d.status?.power==='on' &&
-            d.dist?.role==='client' &&
-            d.dist?.group_id===m.dist.group_id
-        ) &&
-        state.devices.every(d=>
-            [m.ip,e.ip,g.ip].includes(d.ip) ||
-            (d.online && d.status?.power==='standby')
-        )
-    );
+function presetSource(src,d) {
+    return src==='cd' && d?.inputs?.includes('line_cd') ? 'line_cd' : src;
 }
-
+function presetActive(p) {
+    const rooms=p.rooms.map(r=>presetDevice(r.device_id));
+    if(!rooms.every(d=>d?.online && d.status?.power==='on'))return false;
+    const m=rooms[0];
+    if(p.exclusive && !state.devices.every(d=>rooms.includes(d) ||
+        (d.online && d.status?.power==='standby')))return false;
+    if(p.mode==='separate')return rooms.every((d,i)=>
+        d.dist?.role==='none' && d.status.input===presetSource(p.rooms[i].source,d));
+    const peers=(m.dist?.client_list||[]).map(x=>typeof x==='string'?x:x.ip_address);
+    return m.status.input===presetSource(p.rooms[0].source,m) &&
+        m.dist?.role==='server' && peers.length===rooms.length-1 &&
+        rooms.slice(1).every(d=>peers.includes(d.ip) && d.dist?.role==='client' &&
+            d.dist.group_id===m.dist.group_id);
+}
+function presetDescription(p) {
+    const first=presetDevice(p.rooms[0].device_id);
+    const src=title(p.rooms[0].source,first);
+    if(p.rooms.length===1)return src+' · '+(first?.name||'Onbekende ruimte');
+    return (p.mode==='linked'?src:'Afzonderlijk')+' · '+p.rooms.length+' ruimtes';
+}
 function renderListeningPresets() {
-    const z=presetRoom('De Zwarte');
-    $('morningMood').querySelector('small').textContent =
-        z ? 'Spotify · '+z.name : 'Spotify';
-
-    const morningActive=Boolean(
-        z?.online &&
-        z.status?.power==='on' &&
-        z.status?.input==='spotify' &&
-        z.dist?.role==='none' &&
-        state.devices.every(d=>
-            d.ip===z.ip ||
-            (d.online && d.status?.power==='standby')
-        )
-    );
-
-    const modes=[
-        ['morningMood',morningActive],
-        ['dailySpots',activeDaily('spotify')],
-        ['dailyNet',activeDaily('net_radio')]
-    ];
-
-    for(const [id,active] of modes) {
-        $(id).classList.toggle('active',active);
-        $(id).setAttribute('aria-pressed',String(active));
+    const container=$('customPresets');
+    container.replaceChildren();
+    for(const p of state.presets||[]) {
+        const active=presetActive(p);
+        const b=btn('', 'preset mood'+(active?' active':''),()=>action({action:'activate_preset',id:p.id}));
+        b.setAttribute('aria-pressed',String(active));
+        b.disabled=!p.rooms.every(r=>presetDevice(r.device_id)?.online);
+        b.append(el('span','preset-icon',presetIcons[p.icon]||'♫'),el('b',null,p.name),
+            el('small',null,presetDescription(p)));
+        container.append(b);
+    }
+    container.classList.toggle('odd',container.children.length%2===1);
+}
+let editingPreset=null;
+function showPresetSlots() {
+    editingPreset=null;
+    $('presetSlots').hidden=false;
+    $('presetForm').hidden=true;
+    $('presetSlots').replaceChildren();
+    for(const [i,id] of presetSlots.entries()) {
+        const p=(state.presets||[]).find(x=>x.id===id);
+        const row=el('div','preset-slot');
+        const b=btn(p ? presetIcons[p.icon]+'  '+p.name : '+ Nieuwe preset '+(i+1),'',()=>editPreset(id));
+        row.append(b);
+        if(p)row.append(btn('Verwijder','text-btn',async()=>{
+            if(confirm('Preset verwijderen?') && await action({action:'delete_preset',id}))showPresetSlots();
+        }));
+        $('presetSlots').append(row);
     }
 }
-
-$('morningMood').onclick=()=>{
-    
-        action({action:'listening_preset',preset:'morning'});
+function editPreset(id) {
+    const p=(state.presets||[]).find(x=>x.id===id);
+    $('presetMessage').hidden=true;
+    editingPreset={id,rooms:p?JSON.parse(JSON.stringify(p.rooms)):[]};
+    $('presetName').value=p?.name||'';
+    options($('presetIcon'),Object.entries(presetIcons).map(([v,t])=>[v,t+' '+v]),p?.icon||'music');
+    $('presetMode').value=p?.mode||'linked';
+    $('presetExclusive').checked=p?.exclusive??true;
+    $('presetForm').hidden=false;
+    $('presetSlots').hidden=true;
+    if(!editingPreset.rooms.length)editingPreset.rooms.push({device_id:'',source:''});
+    renderPresetRooms();
+}
+function renderPresetRooms() {
+    const linked=$('presetMode').value==='linked';
+    $('presetHint').textContent=linked?'De eerste ruimte is de groepsleider.':'Elke ruimte krijgt een eigen bron.';
+    const list=$('presetRoomFields');
+    list.replaceChildren();
+    editingPreset.rooms.forEach((room,i)=>{
+        const card=el('div','preset-room-edit');
+        const heading=el('div','heading');
+        heading.append(el('b',null,linked&&i===0?'Groepsleider':'Ruimte '+(i+1)),
+            btn('−','icon',()=>{editingPreset.rooms.splice(i,1);renderPresetRooms()}));
+        card.append(heading);
+        const selection=el('select');
+        selection.setAttribute('aria-label','Ruimte '+(i+1));
+        const values=state.devices.filter(d=>d.device_id &&
+            !editingPreset.rooms.some((r,j)=>j!==i&&r.device_id===d.device_id))
+            .map(d=>[d.device_id,d.name]);
+        if(room.device_id&&!values.some(([id])=>id===room.device_id))
+            values.push([room.device_id,'Onbekende ruimte']);
+        options(selection,values,room.device_id,'Kies ruimte');
+        selection.onchange=()=>{room.device_id=selection.value;room.source='';renderPresetRooms()};
+        card.append(selection);
+        if(!linked||i===0) {
+            const d=presetDevice(room.device_id);
+            const source=el('select');
+            source.setAttribute('aria-label','Bron');
+            const sources=(d?.inputs||[]).filter(s=>s!=='mc_link').map(s=>[s,title(s,d)]);
+            if(room.source&&!sources.some(([s])=>s===room.source))sources.push([room.source,room.source]);
+            options(source,sources,room.source,'Kies bron');
+            source.onchange=()=>room.source=source.value;
+            card.append(source);
+        }
+        const label=el('label',null,'Startvolume (%)');
+        const volume=el('input');
+        volume.type='number';volume.min='0';volume.max='100';volume.placeholder='Ongewijzigd';
+        volume.value=room.volume??'';
+        volume.oninput=()=>{if(volume.value==='')delete room.volume;else room.volume=Number(volume.value)};
+        label.append(volume);card.append(label);
+        list.append(card);
+    });
+    $('addPresetRoom').disabled=editingPreset.rooms.length>=Math.min(10,state.devices.length);
+}
+$('managePresets').onclick=()=>{
+    $('settings').close();$('presetMessage').hidden=true;$('presetSlots').hidden=false;showPresetSlots();$('presetEditor').showModal();
+};
+$('closePresets').onclick=()=>{$('presetEditor').close();settings();$('settings').showModal()};
+$('cancelPreset').onclick=()=>{$('presetSlots').hidden=false;showPresetSlots()};
+$('presetMode').onchange=renderPresetRooms;
+$('addPresetRoom').onclick=()=>{editingPreset.rooms.push({device_id:'',source:''});renderPresetRooms()};
+$('savePreset').onclick=async()=>{
+    const preset={...editingPreset,name:$('presetName').value,icon:$('presetIcon').value,
+        mode:$('presetMode').value,exclusive:$('presetExclusive').checked};
+    if(await action({action:'save_preset',preset})){$('presetSlots').hidden=false;showPresetSlots()}
 };
 
-$('dailySpots').onclick=()=>
-    action({action:'listening_preset',preset:'daily_spots'});
-
-$('dailyNet').onclick=()=>
-    action({action:'listening_preset',preset:'daily_net'});
-
 function render(){
+ $('vinyl').hidden=!state.show_vinyl;
+ $('vinyl').parentElement.classList.toggle('no-vinyl',!state.show_vinyl);
  renderListeningPresets();
  renderMaster();
  let ds=state.devices,m=target(),on=ds.filter(d=>d.online&&d.status?.power==='on');
@@ -836,7 +896,7 @@ $('whole').setAttribute('aria-pressed',String(wholeActive));
 $('vinyl').disabled=!state.main||!state.satellite;$('whole').disabled=!m||ds.length<2;$('repair').disabled=groupIPs(m).length<2;$('alloff').disabled=!ds.length;
  $('group').disabled=!leader||ds.length<2;$('unlink').disabled=!ds.length;
 }
-function settings(){$('syncYamaha').checked=false;let ds=state.devices;options($('mainRole'),ds.map(d=>[d.ip,d.name]),state.main,'Niet ingesteld');options($('satRole'),ds.map(d=>[d.ip,d.name]),state.satellite,'Niet ingesteld');$('nameFields').replaceChildren();for(let d of ds){let label=el('label',null,d.model+' · '+d.ip),row=el('div','inline'),input=el('input');input.value=d.name;input.dataset.ip=d.ip;let remove=btn('Vergeet','',async()=>{if(confirm('Verwijder dit apparaat alleen uit Home Audio?')&&await action({action:'forget',ip:d.ip}))settings()});row.append(input,remove);label.append(row);$('nameFields').append(label)}$('diagnostics').textContent=JSON.stringify(ds.map(d=>({ip:d.ip,model:d.model,online:d.online,firmware:d.firmware,api_version:d.api_version,inputs:d.inputs,volume_range:d.volume_range,sound_fields:d.modes,functions:d.functions,link:d.dist,error:d.error||d.link_error})),null,2)}
+function settings(){$('showVinyl').checked=!!state.show_vinyl;$('syncYamaha').checked=false;let ds=state.devices;options($('mainRole'),ds.map(d=>[d.ip,d.name]),state.main,'Niet ingesteld');options($('satRole'),ds.map(d=>[d.ip,d.name]),state.satellite,'Niet ingesteld');$('nameFields').replaceChildren();for(let d of ds){let label=el('label',null,d.model+' · '+d.ip),row=el('div','inline'),input=el('input');input.value=d.name;input.dataset.ip=d.ip;let remove=btn('Vergeet','',async()=>{if(confirm('Verwijder dit apparaat alleen uit Home Audio?')&&await action({action:'forget',ip:d.ip}))settings()});row.append(input,remove);label.append(row);$('nameFields').append(label)}$('diagnostics').textContent=JSON.stringify(ds.map(d=>({ip:d.ip,model:d.model,online:d.online,firmware:d.firmware,api_version:d.api_version,inputs:d.inputs,volume_range:d.volume_range,sound_fields:d.modes,functions:d.functions,link:d.dist,error:d.error||d.link_error})),null,2)}
 $('settingsOpen').onclick=()=>{settings();$('settings').showModal()};
 $('discover').onclick=async()=>{if(await action({action:'discover'}))settings()};
 $('add').onclick=async()=>{if(await action({action:'add',ip:$('ip').value.trim()})){$('ip').value='';settings()}};
@@ -844,7 +904,7 @@ $('importYamahaNames').onclick=async()=>{
     if(!confirm('Vervang alle lokale kamernamen door de actuele Yamaha-namen? Niet-opgeslagen wijzigingen vervallen.'))return;
     if(await action({action:'import_names'}))settings();
 };
-$('save').onclick=async()=>{let names={};for(let inp of $('nameFields').querySelectorAll('input'))names[inp.dataset.ip]=inp.value;if(await action({action:'settings',main:$('mainRole').value,satellite:$('satRole').value,names,sync_yamaha:$('syncYamaha').checked})){leader=state.main||leader;render();$('settings').close()}};
+$('save').onclick=async()=>{let names={};for(let inp of $('nameFields').querySelectorAll('input'))names[inp.dataset.ip]=inp.value;if(await action({action:'settings',main:$('mainRole').value,satellite:$('satRole').value,names,show_vinyl:$('showVinyl').checked,sync_yamaha:$('syncYamaha').checked})){leader=state.main||leader;render();$('settings').close()}};
 $('leader').onchange=()=>{leader=$('leader').value;members.delete(leader);render()};
 $('refresh').onclick=()=>refresh(true);
 $('mainPower').onclick=()=>{let m=target();if(m)cmd(m.ip,'power',m.status?.power==='on'?'standby':'on')};
