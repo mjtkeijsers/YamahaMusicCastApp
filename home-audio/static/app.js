@@ -288,21 +288,37 @@ function stationKey(name) {
         .trim().toLowerCase();
 }
 
-function radioCards() {
-    if(!radioData) return;
+function appendRadioLogo(button,logo) {
+    if(!logo) return;
+    try {
+        const url=new URL(logo);
+        if(url.hostname==='static.airable.io' &&
+           ['http:','https:'].includes(url.protocol) &&
+           !url.username && !url.password) {
+            const img=el('img');
+            img.alt='';
+            img.referrerPolicy='no-referrer';
+            img.loading='lazy';
+            img.onerror=()=>{img.hidden=true};
+            img.src=url.href;
+            button.append(img);
+        }
+    } catch(e) {}
+}
 
+function radioCards() {
     for(const [kind,items,id] of [
-        ['preset',radioData.presets,'radioPresets'],
-        ['recent',radioData.recent,'radioRecent']
+        ['preset',radioData?.presets,'radioPresets'],
+        ['recent',radioData?.recent,'radioRecent']
     ]) {
         const container=$(id);
         container.replaceChildren();
 
         const stations=(items||[]).filter(x=>
             x.input==='net_radio' && x.text
-        );
+        ).slice(0,9);
 
-        if(!stations.length) {
+        if(radioData && !stations.length) {
             container.append(el('div','radio-empty',
                 kind==='preset'
                     ? t('Nog geen opgeslagen favorieten.')
@@ -330,26 +346,14 @@ function radioCards() {
 
             const logo=station.albumart_url||match?.albumart_url;
 
-            if(logo) {
-                try {
-                    const url=new URL(logo);
-                    if(url.hostname==='static.airable.io' &&
-                       ['http:','https:'].includes(url.protocol)) {
-                        const img=el('img');
-                        img.alt='';
-                        img.referrerPolicy='no-referrer';
-                        img.onerror=()=>{img.hidden=true};
-                        img.src=url.href;
-                        b.append(img);
-                    }
-                } catch(e) {}
-            }
+            appendRadioLogo(b,logo);
 
             b.append(el('span',null,
                 station.text.split(' (')[0]));
 
             container.append(b);
         }
+
     }
 
     highlightRadio();
@@ -410,6 +414,7 @@ function renderRadioPanel(m) {
     );
 
     $('radioPanel').hidden=!visible;
+    if($('radioSearchDialog').open && (!visible || m.ip!==searchIP)) $('radioSearchDialog').close();
 
     if(!visible) {
         radioData=null;
@@ -422,8 +427,7 @@ function renderRadioPanel(m) {
         radioIP=m.ip;
         radioData=null;
         radioLastRequest=0;
-        $('radioPresets').replaceChildren();
-        $('radioRecent').replaceChildren();
+        radioCards();
     }
 
     $('saveStation').disabled=!(
@@ -436,6 +440,99 @@ function renderRadioPanel(m) {
 
     if(!radioData) refreshRadioList();
 }
+
+// Browse the active Yamaha device, not the local favourites or recent history.
+let searchIP='', searchQuery='', searchNext=null, searchGeneration=0, searchBusy=false;
+
+function openRadioSearch() {
+    const m=target();
+    if(!m?.online || m.status?.input!=='net_radio' || m.status?.power!=='on') return;
+    searchIP=m.ip;
+    searchQuery='';
+    searchNext=null;
+    searchGeneration++;
+    searchBusy=false;
+    $('radioSearchInput').value='';
+    $('radioSearchResults').replaceChildren();
+    $('radioSearchStatus').textContent='';
+    $('radioSearchMore').hidden=true;
+    $('radioSearchSubmit').disabled=false;
+    $('radioSearchDialog').showModal();
+    $('radioSearchInput').focus();
+}
+
+async function radioSearchRequest(data) {
+    const response=await apiFetch('/api/radio-search',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','X-Home-Token':token},
+        body:JSON.stringify({ip:searchIP,...data})
+    });
+    const result=await response.json();
+    if(!response.ok) throw Error(result.error||t('Opdracht mislukt'));
+    return result;
+}
+
+async function loadRadioSearch(more=false) {
+    if(searchBusy || (more && searchNext===null)) return;
+    if(!more) {
+        searchQuery=$('radioSearchInput').value.trim();
+        if(!searchQuery) return;
+        $('radioSearchResults').replaceChildren();
+        searchNext=null;
+    }
+    const generation=searchGeneration;
+    searchBusy=true;
+    $('radioSearchSubmit').disabled=true;
+    $('radioSearchMore').disabled=true;
+    $('radioSearchStatus').textContent=t('Radiostations zoeken…');
+    try {
+        const response=await radioSearchRequest({
+            query:searchQuery,offset:more?searchNext:0
+        });
+        if(generation!==searchGeneration || !$('radioSearchDialog').open) return;
+        for(const station of response.results) {
+            const b=btn('','radio-search-result',()=>playRadioSearch(station));
+            appendRadioLogo(b,station.thumbnail);
+            b.append(el('span',null,station.text));
+            $('radioSearchResults').append(b);
+        }
+        searchNext=response.next;
+        $('radioSearchMore').hidden=searchNext===null;
+        $('radioSearchStatus').textContent=$('radioSearchResults').children.length
+            ? '' : searchNext===null?t('Geen radiostations gevonden.'):t('Geen resultaten op deze pagina.');
+    } catch(e) {
+        if(generation===searchGeneration) $('radioSearchStatus').textContent=e.message;
+    } finally {
+        if(generation===searchGeneration) {
+            searchBusy=false;
+            $('radioSearchSubmit').disabled=false;
+            $('radioSearchMore').disabled=false;
+        }
+    }
+}
+
+async function playRadioSearch(station) {
+    if(searchBusy) return;
+    searchBusy=true;
+    const generation=searchGeneration;
+    $('radioSearchStatus').textContent=t('Station starten…');
+    try {
+        await radioSearchRequest({operation:'play',query:searchQuery,offset:station.index,name:station.text});
+        if(generation!==searchGeneration) return;
+        $('radioSearchDialog').close();
+        setTimeout(refreshNowPlaying,300);
+        setTimeout(()=>refreshRadioList(true),1200);
+    } catch(e) {
+        if(generation===searchGeneration) $('radioSearchStatus').textContent=e.message;
+    } finally {
+        if(generation===searchGeneration) searchBusy=false;
+    }
+}
+
+$('radioSearchOpen').onclick=openRadioSearch;
+$('radioSearchForm').onsubmit=e=>{e.preventDefault();loadRadioSearch();};
+$('radioSearchMore').onclick=()=>loadRadioSearch(true);
+$('radioSearchDialog').addEventListener('close',()=>{searchGeneration++;searchBusy=false;});
 
 $('saveStation').onclick=async()=>{
     const m=target();

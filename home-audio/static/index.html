@@ -56,6 +56,10 @@
     </div>
 
     <div id="radioPresets" class="radio-grid"></div>
+    <button id="radioSearchOpen" class="radio-search-button" type="button">
+        <span class="radio-search-icon" aria-hidden="true"></span>
+        <span data-i18n="Zoek radiostations">Zoek radiostations</span>
+    </button>
 
     <details class="radio-recent" open>
         <summary data-i18n="Recently played">Recently played</summary>
@@ -70,6 +74,22 @@
 <section class="group-panel"><div class="heading"><h2 data-i18n="Groep samenstellen">Groep samenstellen</h2><span>MusicCast</span></div><label><span data-i18n="Groepsleider">Groepsleider</span><select id="leader"></select></label><div id="members"></div><div class="group-actions"><button class="primary" id="group" data-i18n="Groeperen">Groeperen</button><button id="unlink" data-i18n="Ontkoppelen">Ontkoppelen</button></div><div class="volume-group"><span data-i18n="Groepsvolume">Groepsvolume</span><button id="lower" aria-label="Groepsvolume lager" data-i18n-aria-label="Groepsvolume lager">−</button><button id="raise" aria-label="Groepsvolume hoger" data-i18n-aria-label="Groepsvolume hoger">+</button></div></section>
 <footer data-i18n="Home Audio · lokaal via je thuisnetwerk">Home Audio · lokaal via je thuisnetwerk</footer>
 </main>
+<dialog id="radioSearchDialog" aria-labelledby="radioSearchTitle">
+    <form method="dialog"><div class="heading">
+        <h2 id="radioSearchTitle" data-i18n="Zoek radiostations">Zoek radiostations</h2>
+        <button class="icon" aria-label="Sluiten" data-i18n-aria-label="Sluiten">×</button>
+    </div></form>
+    <form id="radioSearchForm">
+        <label><span data-i18n="Station of zoekwoord">Station of zoekwoord</span>
+            <input id="radioSearchInput" type="search" maxlength="100" required
+                data-i18n-placeholder="Bijv. christmas of lounge" placeholder="Bijv. christmas of lounge">
+        </label>
+        <button class="primary" id="radioSearchSubmit" data-i18n="Zoeken">Zoeken</button>
+    </form>
+    <p id="radioSearchStatus" role="status" aria-live="polite"></p>
+    <div id="radioSearchResults"></div>
+    <button id="radioSearchMore" class="text-btn" hidden data-i18n="Meer resultaten">Meer resultaten</button>
+</dialog>
 <dialog id="settings"><form method="dialog"><div class="heading"><h2 data-i18n="Instellingen">Instellingen</h2><button class="icon" aria-label="Sluiten" data-i18n-aria-label="Sluiten">×</button></div></form><label><span data-i18n="Taal">Taal</span><select id="languageSelect">
 <option value="nl" lang="nl">Nederlands</option>
 <option value="en" lang="en">English</option>

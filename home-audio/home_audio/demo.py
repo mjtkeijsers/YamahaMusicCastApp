@@ -37,6 +37,11 @@ class Demo:
                     "sound_program": "stereo",
                 },
                 "dist": {"role": "none", "group_id": ZERO, "client_list": []},
+                "radio_layer": 0,
+                "radio_results": [],
+                "radio_station": "Demo Lounge",
+                "radio_presets": [],
+                "radio_recent": ["Demo Lounge"],
             }
 
     def __call__(
@@ -141,8 +146,76 @@ class Demo:
             dist["group_name"] = b["name"] or d["room_name"]
         elif path in ("dist/startDistribution", "dist/stopDistribution"):
             pass
+        elif path == "netusb/getListInfo":
+            layer = d["radio_layer"]
+            rows = (
+                [{"text": "Radio", "attribute": 2}]
+                if layer == 0
+                else [{"text": "Search", "attribute": 10}]
+                if layer == 1
+                else [{"text": name, "attribute": 4} for name in d["radio_results"]]
+            )
+            index = p.get("index", 0)
+            if index % 8:
+                raise Error("Ongeldige aanvraag.")
+            out = {
+                "input": "net_radio",
+                "menu_layer": layer,
+                "max_line": len(rows),
+                "index": index,
+                "menu_name": ("NET RADIO", "Radio", "Search")[layer],
+                "list_info": rows[index : index + p.get("size", 8)],
+            }
+        elif path == "netusb/setSearchString":
+            query = b["string"].casefold()
+            d["radio_results"] = [
+                name
+                for name in (
+                    "Demo Lounge",
+                    "Demo Christmas",
+                    "Demo Jazz",
+                    "Demo Christmas Classics",
+                    "Demo Lounge Acoustic",
+                    "Demo News",
+                    "Demo Christmas Jazz",
+                )
+                if query in name.casefold()
+            ]
+            d["radio_layer"] = 2
+        elif path == "netusb/setListControl":
+            if p["type"] == "return":
+                d["radio_layer"] = max(0, d["radio_layer"] - 1)
+            elif p["type"] == "select":
+                d["radio_layer"] = 1
+            elif p["type"] == "play":
+                name = d["radio_results"][p["index"]]
+                d["radio_station"] = name
+                d["radio_recent"] = list(dict.fromkeys([name, *d["radio_recent"]]))
+        elif path == "netusb/getPresetInfo":
+            out = {
+                "preset_info": [
+                    {"input": "net_radio", "text": name} for name in d["radio_presets"]
+                ]
+                + [{"input": "unknown", "text": ""}] * (40 - len(d["radio_presets"]))
+            }
+        elif path == "netusb/getRecentInfo":
+            out = {
+                "recent_info": [
+                    {"input": "net_radio", "text": name} for name in d["radio_recent"]
+                ]
+            }
+        elif path == "netusb/storePreset":
+            d["radio_presets"].append(d["radio_station"])
+        elif path in ("netusb/recallPreset", "netusb/recallRecentItem"):
+            key = "radio_presets" if path.endswith("Preset") else "radio_recent"
+            d["radio_station"] = d[key][p["num"] - 1]
         elif path == "netusb/getPlayInfo":
-            out = {"artist": "", "track": "Demo internetradio", "playback": "play"}
+            out = {
+                "input": s["input"],
+                "artist": d["radio_station"],
+                "track": "Demo internetradio",
+                "playback": "play",
+            }
         elif path == "netusb/setPlayback":
             pass
         else:

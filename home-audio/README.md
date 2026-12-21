@@ -1,6 +1,6 @@
 # Home Audio — Installation and usage guide
 
-**Application version: v2.2.0** · [Project overview and screenshots](../README.md)
+**Application version: v3.0.0** · [Project overview and screenshots](../README.md)
 
 Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
@@ -78,6 +78,10 @@ The Yamaha API changes the main-zone and network names together; MusicCast and S
 
 Reserve the server and device IP addresses in your router, especially on a mesh network. The local `config.json` stores the device list and assignments; it is intentionally excluded from Git. Back it up separately; never commit your runtime configuration. Device controls and available inputs depend on firmware capabilities.
 
+## Searching Internet radio
+
+When the active receiver or soundbar is playing Net Radio, tap **Search radio stations** in its own row below the favourites grid. Enter a station name or keyword, such as `christmas` or `lounge`. Results come from the device’s Net Radio catalogue, not the saved or recently played stations. Station thumbnails are displayed when supplied by the device. Use **More results** to browse the next page, and select a station to start playback without altering the current group. The query is case-insensitive; results depend on the Yamaha firmware and catalogue service. If the device does not advertise a search entry, the app reports that search is unsupported. Saved favourites and recent history remain available. No presets are removed by the nine-item display limit.
+
 ## Interface language
 
 Open Settings (gear icon). The first option is **Taal / Language**: Nederlands, English, Deutsch,
@@ -99,7 +103,7 @@ retain their original language.
 | Sound Field | Choose firmware-reported modes when supported (for example Stereo on the YAS-306). |
 | Speakers A/B | Independently switch supported stereo receiver outputs. Active status is read from the receiver; unavailable or standby controls are disabled. |
 | Quick Link / Unlink | Add or remove individual rooms from the current MusicCast group. A warning is retained for PHONO over MusicCast. |
-| Radio favourites | When the playback target is on Net Radio, select a recent or saved station and save the playing station in an available Yamaha preset slot. |
+| Radio favourites | When the playback target is on Net Radio, select one of up to nine recent or saved stations per grid, or use **Search radio stations** to find new stations. Save the playing station in an available Yamaha preset slot. The display limit does not delete presets. |
 | Groep samenstellen | Manually choose a group leader and members. Confirmations remain for manual regrouping and unlinking. |
 
 Long titles scroll only when necessary; short titles stay still. The interface respects the operating system's Reduce Motion preference. The central source selector is intentionally hidden because every room has its own source dropdown.
@@ -177,6 +181,7 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 | `home_audio/preset_config.py` | Preset validation, persistence and neutral slot-ID normalization. |
 | `home_audio/room_names.py` | Stable preset assignments, local and Yamaha names, read-back verification. |
 | `home_audio/media.py` | Transport commands and radio favourites. |
+| `home_audio/radio_search.py` | Yamaha catalogue browsing, search, pagination and validated station selection. |
 | `home_audio/controller.py` | Routes browser actions to business logic. |
 | `home_audio/http.py` | HTTP interface, request validation and CLI. |
 | `home_audio/demo.py` / `types.py` | Device simulator and shared type definitions. |

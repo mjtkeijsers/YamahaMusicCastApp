@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .controller import Controller
 from .i18n import browser_catalogue, localize_response
+from .radio_search import radio_search
 from .transport import local_ip
 from .types import ROOT, Error, JsonObject
 from .vinyl_art import MAX_ART_REQUEST, art_revision, read_art, set_art
@@ -104,7 +105,8 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
         def do_POST(self) -> None:
             if (
                 not self.allowed_host()
-                or self.path not in ("/api/action", "/api/vinyl-art")
+                or self.path
+                not in ("/api/action", "/api/vinyl-art", "/api/radio-search")
                 or self.headers.get("X-Home-Token") != token
             ):
                 return self.send({"error": "Niet toegestaan"}, 403)
@@ -138,6 +140,10 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
                             "message": msg,
                             "revision": art_revision(controller.cfg),
                         }
+                    elif self.path == "/api/radio-search":
+                        if not isinstance(b, dict):
+                            raise Error("Ongeldige aanvraag.")
+                        result = radio_search(controller, b)
                     else:
                         result = {"message": controller.dispatch(b)}
                 self.send(result)

@@ -393,3 +393,16 @@ section:has(#sources) { display: none; }
 .preset b,.preset small,.room-title {overflow-wrap:anywhere;min-width:0}
 
 #vinylArtFile[hidden] {display:none}
+
+/* Net Radio catalogue search */
+.radio-search-button {display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:9px;color:var(--green);border-color:#587d6b;background:var(--panel);overflow-wrap:anywhere;}
+.radio-search-icon {position:relative;width:14px;height:14px;border:2px solid currentColor;border-radius:50%;margin-right:4px;flex-shrink:0;}
+.radio-search-icon::after {content:"";position:absolute;width:7px;height:2px;background:currentColor;top:10px;left:9px;transform:rotate(45deg);transform-origin:left center;border-radius:1px;}
+#radioSearchForm .primary {width:100%;}
+#radioSearchResults {display:grid;gap:8px;}
+.radio-search-result {display:flex;align-items:center;gap:12px;text-align:left;overflow-wrap:anywhere;min-width:0;}
+.radio-search-result img {width:44px;height:44px;object-fit:contain;flex-shrink:0;border-radius:6px;background:#fff;}
+.radio-search-result span {min-width:0;}
+#radioSearchStatus {overflow-wrap:anywhere;}
+#radioSearchMore {width:100%;margin-top:8px;}
+#radioSearchMore[hidden] {display:none;}
