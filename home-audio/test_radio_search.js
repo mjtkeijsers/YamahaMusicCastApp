@@ -14,7 +14,7 @@ function setup() {
             setAttribute(){},append(...children){this.children.push(...children)},
             replaceChildren(){this.children=[]},classList:{toggle(){}},
             showModal(){this.open=true},close(){this.open=false;this.listener?.()},
-            focus(){},addEventListener(_,fn){this.listener=fn}};
+            focus(){this.focused=true},blur(){this.focused=false},addEventListener(_,fn){this.listener=fn}};
     }
     const $=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)};
     const requests=[];
@@ -52,7 +52,11 @@ test('search dialog uses currently playing soundbar and plays selected result on
     const app=setup();
     vm.runInContext('openRadioSearch()',app.context);
     app.$('radioSearchInput').value='CHRISTMAS';
-    await vm.runInContext('loadRadioSearch()',app.context);
+    assert.equal(app.$('radioSearchInput').focused,true);
+    let prevented=false;
+    await app.$('radioSearchForm').onsubmit({preventDefault(){prevented=true;}});
+    assert.equal(prevented,true);
+    assert.equal(app.$('radioSearchInput').focused,false);
     assert.equal(app.requests[0].ip,'192.168.99.4');
     assert.equal(app.requests[0].query,'CHRISTMAS');
     const button=app.$('radioSearchResults').children[0];
@@ -72,4 +76,13 @@ test('station logos use only the permitted artwork host',()=>{
     assert.equal(app.$('logo').children.length,0);
     vm.runInContext("appendRadioLogo($('logo'),'https://static.airable.io/image.png')",app.context);
     assert.equal(app.$('logo').children.length,1);
+});
+
+test('radio search keeps a compact dialog with mobile margins and a non-zooming input',()=>{
+    const css=fs.readFileSync(require.resolve('./static/style.css'),'utf8');
+    const html=fs.readFileSync(require.resolve('./static/index.html'),'utf8');
+    assert.match(css,/#radioSearchDialog\s*\{[^}]*width:min\(calc\(100% - 32px\),480px\)/);
+    assert.match(css,/#radioSearchInput\s*\{[^}]*font-size:16px/);
+    assert.match(css,/.radio-search-result\s*\{[^}]*min-height:44px/);
+    assert.match(html,/id="radioSearchInput"[^>]*enterkeyhint="search"/);
 });

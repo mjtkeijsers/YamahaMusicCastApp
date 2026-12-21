@@ -530,7 +530,12 @@ async function playRadioSearch(station) {
 }
 
 $('radioSearchOpen').onclick=openRadioSearch;
-$('radioSearchForm').onsubmit=e=>{e.preventDefault();loadRadioSearch();};
+$('radioSearchForm').onsubmit=e=>{
+    e.preventDefault();
+    // iOS keeps the software keyboard open unless the input loses focus.
+    $('radioSearchInput').blur();
+    return loadRadioSearch();
+};
 $('radioSearchMore').onclick=()=>loadRadioSearch(true);
 $('radioSearchDialog').addEventListener('close',()=>{searchGeneration++;searchBusy=false;});
 
