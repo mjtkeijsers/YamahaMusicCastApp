@@ -82,5 +82,7 @@ test('all dashboard headings share a leading chevron and group card is content o
     assert.match(css,/\.heading \.settings-gear\s*\{[^}]*width:20px;height:20px;[^}]*color:var\(--green\)/);
     assert.match(css,/\.section-chevron, \.radio-recent summary::before\s*\{/);
     assert.equal((html.match(/class="[^"]*\bdashboard-card\b[^"]*"/g)||[]).length,6);
-    assert.match(css,/\.dashboard-card\s*\{[^}]*linear-gradient/);
+    assert.match(css,/\.dashboard-card\s*\{[^}]*border:0;background:none;padding:0/);
+    assert.match(css,/\.dashboard-card:has\(> \.section-content\[hidden\]\),\s*\.radio-recent\.dashboard-card:not\(\[open\]\),\s*header\.settings-section\.dashboard-card\s*\{[^}]*linear-gradient/);
+    assert.match(css,/\.dashboard-card > \.section-content\.group-panel\s*\{[^}]*border:0;background:none;padding:0/);
 });

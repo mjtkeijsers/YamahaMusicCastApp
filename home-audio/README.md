@@ -98,7 +98,7 @@ retain their original language.
 
 ## Dashboard layout
 
-Tap a section heading or its chevron to expand or collapse Presets, Radio favourites, Media Players and Create group. Recently played radio stations have their own independent disclosure. Each dashboard section uses a compact themed card that expands around its controls. Create group starts collapsed; the other sections start expanded. Now Playing and master volume always remain visible. Tap the always-visible Settings row (theme-coloured gear icon) to open the settings dialog directly. Each browser remembers its own layout locally, even after reloading or switching languages. Collapsing a section hides its controls without changing playback, device settings, or polling behaviour.
+Tap a section heading or its chevron to expand or collapse Presets, Radio favourites, Media Players and Create group. Recently played radio stations have their own independent disclosure. Collapsed sections use compact themed cards. Expanded sections have no surrounding card, allowing their controls to use the full available width. Create group starts collapsed; the other sections start expanded. Now Playing and master volume always remain visible. Tap the always-visible Settings row (theme-coloured gear icon) to open the settings dialog directly. Each browser remembers its own layout locally, even after reloading or switching languages. Collapsing a section hides its controls without changing playback, device settings, or polling behaviour.
 
 ## Everyday controls
 

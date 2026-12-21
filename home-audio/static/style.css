@@ -630,20 +630,26 @@ header.settings-section #connection {margin:0 0 0 28px}
     color:var(--green);
 }
 
-/* Match Now Playing with a quieter themed card for every dashboard section. */
+/* Expanded sections use the full dashboard width without an outer card. */
 .dashboard-card {
-    border:1px solid var(--card-border);border-radius:17px;
-    background:linear-gradient(125deg,var(--section-start),var(--card-end) 85%);
-    padding:8px 12px;margin:0 0 12px;
+    border:0;background:none;padding:0;margin:0 0 24px;
 }
 .dashboard-card > .heading {margin-bottom:10px}
-.dashboard-card:has(> .section-content[hidden]) > .heading,
-header.dashboard-card > .heading {margin-bottom:0}
 .dashboard-card > .section-content.group-panel {
     border:0;background:none;padding:0;border-radius:0;
 }
 .dashboard-card .room:last-child {margin-bottom:0}
-#radioPanel {margin-bottom:12px}
+#radioPanel {margin-bottom:24px}
 .radio-recent.dashboard-card {margin-top:0}
-header.settings-section.dashboard-card {margin:0 0 12px}
+
+/* Only collapsed sections and Settings retain the compact themed card. */
+.dashboard-card:has(> .section-content[hidden]),
+.radio-recent.dashboard-card:not([open]),
+header.settings-section.dashboard-card {
+    border:1px solid var(--card-border);border-radius:17px;
+    background:linear-gradient(125deg,var(--section-start),var(--card-end) 85%);
+    padding:8px 12px;margin:0 0 12px;
+}
+.dashboard-card:has(> .section-content[hidden]) > .heading,
+header.settings-section.dashboard-card > .heading {margin-bottom:0}
 header.settings-section.dashboard-card #connection {margin-bottom:4px}
