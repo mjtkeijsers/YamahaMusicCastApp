@@ -77,8 +77,9 @@ test('all dashboard headings share a leading chevron and group card is content o
         assert.match(body,/^<span class="section-chevron" aria-hidden="true"><\/span><span class="section-title"/);
     assert.match(html,/<div id="groupContent" class="section-content group-panel" hidden>/);
     assert.doesNotMatch(html,/<section class="group-panel/);
-    assert.match(html,/<button id="settingsOpen" class="settings-toggle" type="button" aria-haspopup="dialog" aria-controls="settings"><span class="settings-gear" aria-hidden="true">⚙︎<\/span>/);
+    assert.match(html,/<button id="settingsOpen" class="settings-toggle" type="button" aria-haspopup="dialog" aria-controls="settings"><svg class="settings-gear" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor"[^>]*><path[^>]+\/><circle[^>]+\/><\/svg>/);
     const css=fs.readFileSync(require.resolve('./static/style.css'),'utf8');
+    assert.match(css,/\.heading \.settings-gear\s*\{[^}]*width:20px;height:20px;[^}]*color:var\(--green\)/);
     assert.match(css,/\.section-chevron, \.radio-recent summary::before\s*\{/);
     assert.equal((html.match(/class="[^"]*\bdashboard-card\b[^"]*"/g)||[]).length,6);
     assert.match(css,/\.dashboard-card\s*\{[^}]*linear-gradient/);

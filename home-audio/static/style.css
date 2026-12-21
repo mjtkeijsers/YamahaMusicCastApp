@@ -623,11 +623,11 @@ section:has(#sources) { display: none; }
 /* Settings is an always-visible entry, not a collapsed dashboard section. */
 header.settings-section {display:block;margin-bottom:12px}
 header.settings-section > .heading {margin-bottom:0}
-header.settings-section #connection {margin:0 0 0 24px}
+header.settings-section #connection {margin:0 0 0 28px}
 
 .heading .settings-gear {
-    display:grid;place-items:center;flex:0 0 16px;width:16px;
-    color:var(--green);font-size:19px;line-height:1;font-weight:400;
+    display:block;flex:0 0 20px;width:20px;height:20px;
+    color:var(--green);
 }
 
 /* Match Now Playing with a quieter themed card for every dashboard section. */
