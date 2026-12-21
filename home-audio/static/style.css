@@ -398,11 +398,24 @@ section:has(#sources) { display: none; }
 .radio-search-button {display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:9px;color:var(--green);border-color:#587d6b;background:var(--panel);overflow-wrap:anywhere;}
 .radio-search-icon {position:relative;width:14px;height:14px;border:2px solid currentColor;border-radius:50%;margin-right:4px;flex-shrink:0;}
 .radio-search-icon::after {content:"";position:absolute;width:7px;height:2px;background:currentColor;top:10px;left:9px;transform:rotate(45deg);transform-origin:left center;border-radius:1px;}
-#radioSearchForm .primary {width:100%;}
-#radioSearchResults {display:grid;gap:8px;}
-.radio-search-result {display:flex;align-items:center;gap:12px;text-align:left;overflow-wrap:anywhere;min-width:0;}
-.radio-search-result img {width:44px;height:44px;object-fit:contain;flex-shrink:0;border-radius:6px;background:#fff;}
+#radioSearchDialog {
+    width:min(calc(100% - 32px),480px);
+    max-width:calc(100% - 32px);
+    max-height:min(80vh,680px);
+    max-height:min(80dvh,680px);
+    padding:16px;
+}
+#radioSearchDialog .heading {gap:8px;margin-bottom:8px;}
+#radioSearchTitle {font-size:18px;overflow-wrap:anywhere;min-width:0;}
+#radioSearchDialog label {margin:8px 0;gap:4px;}
+/* Keep input at 16px to prevent iOS focus zoom without disabling user zoom. */
+#radioSearchInput {font-size:16px;min-height:44px;padding:8px 10px;}
+#radioSearchForm .primary {width:100%;padding:8px 12px;min-height:44px;}
+#radioSearchResults {display:grid;gap:6px;margin-top:8px;}
+.radio-search-result {display:flex;align-items:center;gap:10px;text-align:left;overflow-wrap:anywhere;min-width:0;min-height:44px;padding:7px 10px;font-size:14px;}
+.radio-search-result img {width:36px;height:36px;object-fit:contain;flex-shrink:0;border-radius:6px;background:#fff;}
 .radio-search-result span {min-width:0;}
-#radioSearchStatus {overflow-wrap:anywhere;}
+#radioSearchStatus {overflow-wrap:anywhere;margin:8px 0;}
+#radioSearchStatus:empty {margin:0;}
 #radioSearchMore {width:100%;margin-top:8px;}
 #radioSearchMore[hidden] {display:none;}
