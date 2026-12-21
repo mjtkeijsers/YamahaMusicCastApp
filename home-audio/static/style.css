@@ -459,3 +459,8 @@ section:has(#sources) { display: none; }
 header.settings-section {display:block;margin-bottom:12px}
 header.settings-section > .heading {margin-bottom:0}
 header.settings-section #connection {margin:0 0 0 24px}
+
+.heading .settings-gear {
+    display:grid;place-items:center;flex:0 0 16px;width:16px;
+    color:var(--green);font-size:19px;line-height:1;font-weight:400;
+}
