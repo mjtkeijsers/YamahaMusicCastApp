@@ -423,22 +423,39 @@ section:has(#sources) { display: none; }
 /* Collapsible dashboard sections; keep headings and Now Playing visible. */
 .collapsible > .heading {gap:8px;align-items:center;margin-bottom:8px}
 .collapsible > .heading > h2 {flex:1;min-width:0;margin:0}
-.section-toggle {
+.section-toggle, .settings-toggle {
     display:flex;align-items:center;gap:8px;width:100%;min-height:44px;
     text-align:left;padding:0;border:0;background:none;border-radius:6px;
     font:inherit;letter-spacing:inherit;
 }
-.section-toggle:active {transform:none}
-.heading .section-toggle .section-title {
+.section-toggle:active, .settings-toggle:active {transform:none}
+.heading .section-toggle .section-title,
+.heading .settings-toggle .section-title {
     color:inherit;font:inherit;overflow-wrap:anywhere;min-width:0
 }
 .section-toggle .count {flex-shrink:0;margin-left:0}
-.section-chevron {
+.section-chevron, .radio-recent summary::before {
     display:block;flex-shrink:0;width:8px;height:8px;
     border-right:2px solid var(--green);border-bottom:2px solid var(--green);
     transform:rotate(-45deg);margin:0 6px 0 2px;
 }
-.section-toggle[aria-expanded="true"] .section-chevron {transform:rotate(45deg);margin-top:-4px}
+.section-toggle[aria-expanded="true"] .section-chevron,
+.radio-recent[open] summary::before {transform:rotate(45deg);margin-top:-4px}
 .section-content[hidden], [data-collapse-action][hidden] {display:none!important}
 .collapsible > .heading > .text-btn {flex-shrink:0;max-width:42%;overflow-wrap:anywhere}
-.group-panel:has(.section-toggle[aria-expanded="false"]) > .heading {margin-bottom:0}
+.collapsible:not(#radioPanel):has(> .section-content[hidden]) {margin-bottom:12px}
+.collapsible:has(> .section-content[hidden]) > .heading {margin-bottom:0}
+.radio-recent summary {
+    display:flex;align-items:center;gap:8px;list-style:none;min-height:44px;
+    margin-bottom:0;
+}
+.radio-recent summary::-webkit-details-marker {display:none}
+.radio-recent summary::before {content:""}
+.radio-recent[open] summary {margin-bottom:8px}
+.radio-recent summary:focus-visible {outline:2px solid var(--green);outline-offset:3px}
+
+
+/* Settings is an always-visible entry, not a collapsed dashboard section. */
+header.settings-section {display:block;margin-bottom:12px}
+header.settings-section > .heading {margin-bottom:0}
+header.settings-section #connection {margin:0 0 0 24px}

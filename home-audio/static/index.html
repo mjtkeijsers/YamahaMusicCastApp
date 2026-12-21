@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#131719"><link rel="apple-touch-icon" href="/classic-silver.png?v=2"><link rel="stylesheet" href="/style.css"><title>Home Audio</title></head>
 <body><main>
-<header><div class="brand"><div class="mark">▥</div><div><h1>Home Audio</h1><p id="connection" data-i18n="Verbinding maken…">Verbinding maken…</p></div></div><button id="settingsOpen" class="icon" aria-label="Instellingen" data-i18n-aria-label="Instellingen">⚙</button></header>
+<header class="settings-section collapsible"><div class="heading"><h2><button id="settingsOpen" class="settings-toggle" type="button" aria-haspopup="dialog" aria-controls="settings"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Instellingen">Instellingen</span></button></h2></div><p id="connection" data-i18n="Verbinding maken…">Verbinding maken…</p></header>
 <div id="demo" class="demo" hidden data-i18n="Demomodus · geen echte apparaten verbonden">Demomodus · geen echte apparaten verbonden</div>
 <section class="hero"><div class="hero-top"><div class="record">
     <div id="artFallback">♫</div>
@@ -27,7 +27,7 @@
     <small id="masterRooms"></small>
 </div>
 <div class="hero-bottom"><span id="active">0</span><span id="linkInfo" data-i18n="Niet gekoppeld">Niet gekoppeld</span></div></section>
-<section class="presets collapsible"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="presetsContent"><span class="section-title" data-i18n="Presets">Presets</span><span class="section-chevron" aria-hidden="true"></span></button></h2></div><div id="presetsContent" class="section-content"><div class="preset-grid"><button class="preset vinyl" id="vinyl">
+<section class="presets collapsible"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="presetsContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Presets">Presets</span></button></h2></div><div id="presetsContent" class="section-content"><div class="preset-grid"><button class="preset vinyl" id="vinyl">
 <span class="preset-icon turntable-icon">
 <svg viewBox="0 0 42 32" width="32" height="25"
      fill="none" stroke="currentColor"
@@ -49,7 +49,7 @@
 
 <section id="radioPanel" class="collapsible" hidden>
     <div class="heading">
-        <h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="radioFavouritesContent"><span class="section-title" data-i18n="Radio favourites">Radio favourites</span><span class="section-chevron" aria-hidden="true"></span></button></h2>
+        <h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="radioFavouritesContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Radio favourites">Radio favourites</span></button></h2>
         <button id="saveStation" class="text-btn" data-collapse-action>
             <span data-i18n="+ Save current">+ Save current</span>
         </button>
@@ -72,8 +72,8 @@
         <span data-i18n="Vernieuw stations">Vernieuw stations</span>
     </button>
 </section>
-<section class="collapsible"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="playersContent"><span class="section-title" data-i18n="Media Spelers">Media Spelers</span> <span id="count" class="count">0</span><span class="section-chevron" aria-hidden="true"></span></button></h2><button class="text-btn" id="refresh" data-collapse-action data-i18n="Vernieuwen">Vernieuwen</button></div><div id="playersContent" class="section-content"><div id="rooms"></div></div></section>
-<section class="group-panel collapsible"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="false" aria-controls="groupContent"><span class="section-title" data-i18n="Groep samenstellen">Groep samenstellen</span><span class="section-chevron" aria-hidden="true"></span></button></h2><span>MusicCast</span></div><div id="groupContent" class="section-content" hidden><label><span data-i18n="Groepsleider">Groepsleider</span><select id="leader"></select></label><div id="members"></div><div class="group-actions"><button class="primary" id="group" data-i18n="Groeperen">Groeperen</button><button id="unlink" data-i18n="Ontkoppelen">Ontkoppelen</button></div><div class="volume-group"><span data-i18n="Groepsvolume">Groepsvolume</span><button id="lower" aria-label="Groepsvolume lager" data-i18n-aria-label="Groepsvolume lager">−</button><button id="raise" aria-label="Groepsvolume hoger" data-i18n-aria-label="Groepsvolume hoger">+</button></div></div></section>
+<section class="collapsible"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="playersContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Media Spelers">Media Spelers</span> <span id="count" class="count">0</span></button></h2><button class="text-btn" id="refresh" data-collapse-action data-i18n="Vernieuwen">Vernieuwen</button></div><div id="playersContent" class="section-content"><div id="rooms"></div></div></section>
+<section class="collapsible"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="false" aria-controls="groupContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Groep samenstellen">Groep samenstellen</span></button></h2></div><div id="groupContent" class="section-content group-panel" hidden><label><span data-i18n="Groepsleider">Groepsleider</span><select id="leader"></select></label><div id="members"></div><div class="group-actions"><button class="primary" id="group" data-i18n="Groeperen">Groeperen</button><button id="unlink" data-i18n="Ontkoppelen">Ontkoppelen</button></div><div class="volume-group"><span data-i18n="Groepsvolume">Groepsvolume</span><button id="lower" aria-label="Groepsvolume lager" data-i18n-aria-label="Groepsvolume lager">−</button><button id="raise" aria-label="Groepsvolume hoger" data-i18n-aria-label="Groepsvolume hoger">+</button></div></div></section>
 <footer data-i18n="Home Audio · lokaal via je thuisnetwerk">Home Audio · lokaal via je thuisnetwerk</footer>
 </main>
 <dialog id="radioSearchDialog" aria-labelledby="radioSearchTitle">

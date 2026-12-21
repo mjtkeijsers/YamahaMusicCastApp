@@ -68,3 +68,16 @@ test('blocked or malformed local storage never prevents toggling',()=>{
     const invalid=setup(new Map([['home-audio-section-groupContent','invalid']]));
     assert.equal(invalid.sections[3].content.hidden,true);
 });
+
+test('all dashboard headings share a leading chevron and group card is content only',()=>{
+    const html=fs.readFileSync(require.resolve('./static/index.html'),'utf8');
+    const buttons=[...html.matchAll(/<button class="section-toggle"[^>]*>(.*?)<\/button>/g)];
+    assert.equal(buttons.length,4);
+    for(const [,body] of buttons)
+        assert.match(body,/^<span class="section-chevron" aria-hidden="true"><\/span><span class="section-title"/);
+    assert.match(html,/<div id="groupContent" class="section-content group-panel" hidden>/);
+    assert.doesNotMatch(html,/<section class="group-panel/);
+    assert.match(html,/<button id="settingsOpen" class="settings-toggle" type="button" aria-haspopup="dialog" aria-controls="settings">/);
+    const css=fs.readFileSync(require.resolve('./static/style.css'),'utf8');
+    assert.match(css,/\.section-chevron, \.radio-recent summary::before\s*\{/);
+});
