@@ -419,3 +419,26 @@ section:has(#sources) { display: none; }
 #radioSearchStatus:empty {margin:0;}
 #radioSearchMore {width:100%;margin-top:8px;}
 #radioSearchMore[hidden] {display:none;}
+
+/* Collapsible dashboard sections; keep headings and Now Playing visible. */
+.collapsible > .heading {gap:8px;align-items:center;margin-bottom:8px}
+.collapsible > .heading > h2 {flex:1;min-width:0;margin:0}
+.section-toggle {
+    display:flex;align-items:center;gap:8px;width:100%;min-height:44px;
+    text-align:left;padding:0;border:0;background:none;border-radius:6px;
+    font:inherit;letter-spacing:inherit;
+}
+.section-toggle:active {transform:none}
+.heading .section-toggle .section-title {
+    color:inherit;font:inherit;overflow-wrap:anywhere;min-width:0
+}
+.section-toggle .count {flex-shrink:0;margin-left:0}
+.section-chevron {
+    display:block;flex-shrink:0;width:8px;height:8px;
+    border-right:2px solid var(--green);border-bottom:2px solid var(--green);
+    transform:rotate(-45deg);margin:0 6px 0 2px;
+}
+.section-toggle[aria-expanded="true"] .section-chevron {transform:rotate(45deg);margin-top:-4px}
+.section-content[hidden], [data-collapse-action][hidden] {display:none!important}
+.collapsible > .heading > .text-btn {flex-shrink:0;max-width:42%;overflow-wrap:anywhere}
+.group-panel:has(.section-toggle[aria-expanded="false"]) > .heading {margin-bottom:0}

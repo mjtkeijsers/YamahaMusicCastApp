@@ -1,6 +1,6 @@
 # Home Audio — Installation and usage guide
 
-**Application version: v3.0.1** · [Project overview and screenshots](../README.md)
+**Application version: v3.0.2** · [Project overview and screenshots](../README.md)
 
 Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
@@ -91,6 +91,10 @@ own language without changing shared device settings. User-defined names, preset
 music metadata, station names, protocol identifiers, and custom input labels are not
 translated. Native operating-system dialogs and unrecognized technical device errors
 retain their original language.
+
+## Dashboard layout
+
+Tap a section heading or its chevron to expand or collapse Presets, Radio favourites, Media Players and Create group. Recently played radio stations have their own independent disclosure. Create group starts collapsed; the other sections start expanded. Now Playing and master volume always remain visible. Each browser remembers its own layout locally, even after reloading or switching languages. Collapsing a section hides its controls without changing playback, device settings, or polling behaviour.
 
 ## Everyday controls
 
@@ -250,7 +254,7 @@ and validated station selection. There is no physical hardware or Spotify accoun
 The owner has tested the live installation on receivers, soundbars and iPhone,
 including internet radio catalogue search and the compact mobile search dialog.
 JavaScript is syntax-checked and covered by dedicated Node.js regression tests
-for room ordering, translations and radio search. JavaScript is not included in
+for room ordering, translations, dashboard disclosure and radio search. JavaScript is not included in
 Python coverage.
 
 ## Updating the installed copy
@@ -287,3 +291,4 @@ values or user-supplied names. For a new message template, add a regression test
 realistic parameters. New static UI text, direct controller errors, missing translations
 and placeholder mismatches are checked by `make test`. Review dynamic GUI text and
 all five translations as part of every UI change. Test long labels at iPhone width.
+
