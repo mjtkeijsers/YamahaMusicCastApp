@@ -353,13 +353,7 @@ function radioCards() {
 
             container.append(b);
         }
-        if(kind==='preset') {
-            const search=btn('','radio-station radio-search-tile',openRadioSearch);
-            const icon=el('span','radio-search-icon','⌕');
-            icon.setAttribute('aria-hidden','true');
-            search.append(icon,el('span',null,t('Zoek radiostations')));
-            container.append(search);
-        }
+
     }
 
     highlightRadio();
@@ -535,6 +529,7 @@ async function playRadioSearch(station) {
     }
 }
 
+$('radioSearchOpen').onclick=openRadioSearch;
 $('radioSearchForm').onsubmit=e=>{e.preventDefault();loadRadioSearch();};
 $('radioSearchMore').onclick=()=>loadRadioSearch(true);
 $('radioSearchDialog').addEventListener('close',()=>{searchGeneration++;searchBusy=false;});

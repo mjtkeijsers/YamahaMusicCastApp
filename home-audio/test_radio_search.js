@@ -33,16 +33,19 @@ function setup() {
     return {context,$,requests};
 }
 
-test('show nine saved and nine recent stations, followed by one localized search tile',()=>{
+test('show nine saved and nine recent stations with a separate dedicated search row',()=>{
     const app=setup();
     vm.runInContext("radioData={presets:Array.from({length:12},(_,i)=>({input:'net_radio',text:'Station '+i})),recent:Array.from({length:15},(_,i)=>({input:'net_radio',text:'Recent '+i}))};radioCards()",app.context);
     const favourites=app.$('radioPresets').children;
-    assert.equal(favourites.length,10);
-    assert.equal(favourites[9].children[1].textContent,'Zoek radiostations');
+    assert.equal(favourites.length,9);
+    const html=fs.readFileSync(require.resolve('./static/index.html'),'utf8');
+    assert.match(html, /id="radioPresets"[^>]*><\/div>\s*<button id="radioSearchOpen"[\s\S]*?data-i18n="Zoek radiostations"[\s\S]*?<\/button>\s*<details class="radio-recent"/);
     assert.equal(app.$('radioRecent').children.length,9);
     assert.equal(vm.runInContext('radioData.presets.length',app.context),12);
     vm.runInContext('radioData=null;radioCards()',app.context);
-    assert.equal(app.$('radioPresets').children.length,1);
+    assert.equal(app.$('radioPresets').children.length,0);
+    app.$('radioSearchOpen').onclick();
+    assert.equal(app.$('radioSearchDialog').open,true);
 });
 
 test('search dialog uses currently playing soundbar and plays selected result only on click',async()=>{

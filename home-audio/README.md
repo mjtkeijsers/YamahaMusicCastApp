@@ -80,7 +80,7 @@ Reserve the server and device IP addresses in your router, especially on a mesh 
 
 ## Searching Internet radio
 
-When the active receiver or soundbar is playing Net Radio, tap **Search radio stations** in the favourites grid. Enter a station name or keyword, such as `christmas` or `lounge`. Results come from the device’s Net Radio catalogue, not the saved or recently played stations. Station thumbnails are displayed when supplied by the device. Use **More results** to browse the next page, and select a station to start playback without altering the current group. The query is case-insensitive; results depend on the Yamaha firmware and catalogue service. If the device does not advertise a search entry, the app reports that search is unsupported. Saved favourites and recent history remain available. No presets are removed by the nine-item display limit.
+When the active receiver or soundbar is playing Net Radio, tap **Search radio stations** in its own row below the favourites grid. Enter a station name or keyword, such as `christmas` or `lounge`. Results come from the device’s Net Radio catalogue, not the saved or recently played stations. Station thumbnails are displayed when supplied by the device. Use **More results** to browse the next page, and select a station to start playback without altering the current group. The query is case-insensitive; results depend on the Yamaha firmware and catalogue service. If the device does not advertise a search entry, the app reports that search is unsupported. Saved favourites and recent history remain available. No presets are removed by the nine-item display limit.
 
 ## Interface language
 
