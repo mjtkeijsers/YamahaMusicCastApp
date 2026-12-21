@@ -1191,6 +1191,40 @@ $('vinyl').onclick=()=>{action({action:'vinyl'})};
 $('alloff').onclick=()=>{action({action:'alloff'})};
 function changeGroup(delta){let m=device(leader)||target(),ips=groupIPs(m);if(!ips.length)ips=[leader,...members].filter(Boolean);if(ips.length)action({action:'groupvol',ips,delta})}
 $('lower').onclick=()=>changeGroup(-.05);$('raise').onclick=()=>changeGroup(.05);
+// Dashboard disclosure preferences belong to the browser, not the server.
+function initDashboardSections() {
+    function restore(id, fallback) {
+        try {
+            const value=localStorage.getItem('home-audio-section-'+id);
+            return value==='open' ? true : value==='closed' ? false : fallback;
+        } catch { return fallback; }
+    }
+    function remember(id, open) {
+        try { localStorage.setItem('home-audio-section-'+id,open?'open':'closed'); }
+        catch { /* The controls still work if storage is unavailable. */ }
+    }
+    for (const button of document.querySelectorAll('.section-toggle')) {
+        const id=button.getAttribute('aria-controls');
+        const content=document.getElementById(id);
+        const actions=button.closest('.heading').querySelectorAll('[data-collapse-action]');
+        function setExpanded(open) {
+            button.setAttribute('aria-expanded',String(open));
+            content.hidden=!open;
+            for (const action of actions) action.hidden=!open;
+        }
+        setExpanded(restore(id,button.getAttribute('aria-expanded')==='true'));
+        button.addEventListener('click',()=>{
+            const open=button.getAttribute('aria-expanded')!=='true';
+            setExpanded(open);
+            remember(id,open);
+        });
+    }
+    const recent=document.getElementById('recentStations');
+    recent.open=restore(recent.id,recent.open);
+    recent.addEventListener('toggle',()=>remember(recent.id,recent.open));
+}
+
+initDashboardSections();
 applyLanguage();refresh(true);setInterval(()=>refresh(),4500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
 
 // Position radio panel above source selection
@@ -1211,7 +1245,6 @@ applyLanguage();refresh(true);setInterval(()=>refresh(),4500);document.addEventL
 
     if (header && footer) {
         footer.before(header);
-        header.style.marginTop = '24px';
     }
 }
 

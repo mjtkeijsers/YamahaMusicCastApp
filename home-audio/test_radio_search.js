@@ -39,7 +39,7 @@ test('show nine saved and nine recent stations with a separate dedicated search 
     const favourites=app.$('radioPresets').children;
     assert.equal(favourites.length,9);
     const html=fs.readFileSync(require.resolve('./static/index.html'),'utf8');
-    assert.match(html, /id="radioPresets"[^>]*><\/div>\s*<button id="radioSearchOpen"[\s\S]*?data-i18n="Zoek radiostations"[\s\S]*?<\/button>\s*<details class="radio-recent"/);
+    assert.match(html, /id="radioPresets"[^>]*><\/div>\s*<button id="radioSearchOpen"[\s\S]*?data-i18n="Zoek radiostations"[\s\S]*?<\/button>\s*<\/div>\s*<\/div>\s*<details class="radio-recent dashboard-card"/);
     assert.equal(app.$('radioRecent').children.length,9);
     assert.equal(vm.runInContext('radioData.presets.length',app.context),12);
     vm.runInContext('radioData=null;radioCards()',app.context);
