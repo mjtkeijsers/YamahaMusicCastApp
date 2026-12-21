@@ -20,7 +20,7 @@ test: dev
 	$(UV) run --locked coverage erase
 	$(UV) run --locked coverage run -m unittest discover -s home-audio -v
 	$(UV) run --locked coverage report
-	node --test home-audio/test_room_order.js home-audio/test_i18n.js home-audio/test_radio_search.js home-audio/test_dashboard_sections.js
+	node --test home-audio/test_room_order.js home-audio/test_i18n.js home-audio/test_radio_search.js home-audio/test_dashboard_sections.js home-audio/test_colour_theme.js
 
 install:
 	bash home-audio/install-ubuntu.sh "$(HOST)" "$(PORT)"

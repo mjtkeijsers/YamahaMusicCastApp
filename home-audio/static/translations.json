@@ -1,5 +1,40 @@
 {
   "ui": {
+    "Kleurthema": {
+      "nl": "Kleurthema",
+      "en": "Colour theme",
+      "de": "Farbthema",
+      "fr": "Thème de couleur",
+      "zh-Hant": "色彩主題"
+    },
+    "Klassiek groen": {
+      "nl": "Klassiek groen",
+      "en": "Classic Green",
+      "de": "Klassisches Grün",
+      "fr": "Vert classique",
+      "zh-Hant": "經典綠"
+    },
+    "IJsblauw": {
+      "nl": "IJsblauw",
+      "en": "Ice Blue",
+      "de": "Eisblau",
+      "fr": "Bleu glacier",
+      "zh-Hant": "冰藍"
+    },
+    "Zachtrood": {
+      "nl": "Zachtrood",
+      "en": "Soft Red",
+      "de": "Sanftes Rot",
+      "fr": "Rouge doux",
+      "zh-Hant": "柔和紅"
+    },
+    "Klassiek zilver": {
+      "nl": "Klassiek zilver",
+      "en": "Classic Silver",
+      "de": "Klassisches Silber",
+      "fr": "Argent classique",
+      "zh-Hant": "經典銀"
+    },
     "Verbinding maken…": {
       "nl": "Verbinding maken…",
       "en": "Connecting…",

@@ -4,7 +4,7 @@
 
 Home Audio was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
 
-**Current application version: v3.0.2 — Classic Silver Edition**
+**Current application version: v3.0.3 — Classic Silver Edition**
 
 ## Screenshots — v3.0.1
 
@@ -26,7 +26,8 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 
 - Discover and control MusicCast receivers and soundbars on the local network.
 - Now Playing with album artwork, artist and album metadata, compact scrolling track titles and playback controls where supported.
-- Collapsible dashboard sections with browser-local layout preferences; Now Playing always remains visible.
+- Four colour themes (Classic Green, Ice Blue, Soft Red and Classic Silver), selected only in Settings and saved per browser.
+- Collapsible dashboard sections with compact themed cards when closed and a full-width layout when open; preferences are browser-local and Now Playing always remains visible.
 - Responsive individual volume and mute controls, plus a master volume that follows the current group or vinyl pair.
 - Individual source selection, sound-field control and quick Link / Unlink.
 - Room cards ordered by playback activity: group leader, linked receivers, linked soundbars, other active rooms, standby and offline rooms.
