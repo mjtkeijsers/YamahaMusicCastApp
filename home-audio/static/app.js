@@ -1147,6 +1147,35 @@ $('vinylArtFile').onchange = e => {
 };
 $('removeVinylArt').onclick = () => changeVinylArt(null);
 
+// Appearance is a browser-local preference, independent of language and playback.
+function initColourTheme() {
+    const key = 'home-audio-theme';
+    const themes = ['green', 'blue', 'red', 'silver'];
+    const selector = $('themeSelect');
+    let theme = 'green';
+    try {
+        const saved = localStorage.getItem(key);
+        if (themes.includes(saved)) theme = saved;
+    } catch { /* Default theme when storage is unavailable. */ }
+    function apply(value) {
+        document.documentElement.dataset.theme = value;
+        selector.value = value;
+        const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', background);
+    }
+    apply(theme);
+    selector.addEventListener('change', () => {
+        if (!themes.includes(selector.value)) {
+            selector.value = theme;
+            return;
+        }
+        theme = selector.value;
+        apply(theme);
+        try { localStorage.setItem(key, theme); }
+        catch { /* Appearance still works for the current page. */ }
+    });
+}
+
 function refreshSettingsLanguage() {
     $('languageSelect').value=language;
     for(const id of ['mainRole','satRole']) {
@@ -1225,6 +1254,7 @@ function initDashboardSections() {
 }
 
 initDashboardSections();
+initColourTheme();
 applyLanguage();refresh(true);setInterval(()=>refresh(),4500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
 
 // Position radio panel above source selection
@@ -1272,7 +1302,7 @@ applyLanguage();refresh(true);setInterval(()=>refresh(),4500);document.addEventL
                     <path fill="currentColor" d="${path}"/>
                 </svg>`;
 
-            button.style.color = '#cce8de';
+            button.style.color = 'var(--transport-icon)';
             button.setAttribute('aria-label',
                 prev ? t('Vorig nummer') : t('Volgend nummer'));
         });

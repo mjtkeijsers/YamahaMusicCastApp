@@ -1,6 +1,6 @@
 # Home Audio — Installation and usage guide
 
-**Application version: v3.0.2** · [Project overview and screenshots](../README.md)
+**Application version: v3.0.3** · [Project overview and screenshots](../README.md)
 
 Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
@@ -82,6 +82,10 @@ Reserve the server and device IP addresses in your router, especially on a mesh 
 
 When the active receiver or soundbar is playing Net Radio, tap **Search radio stations** in its own row below the favourites grid. The compact search dialog dismisses the keyboard on submission and leaves margins on small screens. Enter a station name or keyword, such as `christmas` or `lounge`. Results come from the device’s Net Radio catalogue, not the saved or recently played stations. Station thumbnails are displayed when supplied by the device. Use **More results** to browse the next page, and select a station to start playback without altering the current group. The query is case-insensitive; results depend on the Yamaha firmware and catalogue service. If the device does not advertise a search entry, the app reports that search is unsupported. Saved favourites and recent history remain available in separate grids of up to nine stations each. To store the currently playing station, use **+ Save current** above the favourites grid. No presets are removed by the nine-item display limit.
 
+## Colour theme
+
+In Settings, directly below Language, choose **Colour theme**: Classic Green (default), Ice Blue, Soft Red or Classic Silver. The entire dark interface changes immediately, including backgrounds, buttons, volume accents and dashboard cards. The choice is saved locally in the browser or installed web app, independently of language and layout. No need to press Save Settings; playback and shared server settings are unaffected.
+
 ## Interface language
 
 Open Settings (gear icon). The first option is **Language** (Taal in Dutch): Nederlands, English, Deutsch,
@@ -94,7 +98,7 @@ retain their original language.
 
 ## Dashboard layout
 
-Tap a section heading or its chevron to expand or collapse Presets, Radio favourites, Media Players and Create group. Recently played radio stations have their own independent disclosure. Each dashboard section uses a compact green card that expands around its controls. Create group starts collapsed; the other sections start expanded. Now Playing and master volume always remain visible. Tap the always-visible Settings row (gear icon) to open the settings dialog directly. Each browser remembers its own layout locally, even after reloading or switching languages. Collapsing a section hides its controls without changing playback, device settings, or polling behaviour.
+Tap a section heading or its chevron to expand or collapse Presets, Radio favourites, Media Players and Create group. Recently played radio stations have their own independent disclosure. Each dashboard section uses a compact themed card that expands around its controls. Create group starts collapsed; the other sections start expanded. Now Playing and master volume always remain visible. Tap the always-visible Settings row (gear icon) to open the settings dialog directly. Each browser remembers its own layout locally, even after reloading or switching languages. Collapsing a section hides its controls without changing playback, device settings, or polling behaviour.
 
 ## Everyday controls
 
