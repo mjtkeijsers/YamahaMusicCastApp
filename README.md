@@ -6,15 +6,19 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 
 **Current application version: v3.0.1 — Classic Silver Edition**
 
-## Screenshots — v2.1.1
+## Screenshots — v3.0.1
 
 <p align="center">
-  <a href="docs/iphone-now-playing.png"><img src="docs/iphone-now-playing.png" alt="Now Playing, master volume and one-tap listening presets" width="245"></a>
-  <a href="docs/iphone-radio-rooms.png"><img src="docs/iphone-radio-rooms.png" alt="Recently played internet radio stations and active group leader" width="245"></a>
-  <a href="docs/iphone-speaker-controls.png"><img src="docs/iphone-speaker-controls.png" alt="Linked receiver and soundbar controls, including labelled speaker A/B outputs" width="245"></a>
+  <a href="docs/iphone-now-playing.png"><img src="docs/iphone-now-playing.png" alt="Spotify Now Playing with album artwork, master volume and one-tap presets" width="245"></a>
+  <a href="docs/iphone-speaker-controls.png"><img src="docs/iphone-speaker-controls.png" alt="Linked media players, receiver speaker A/B controls and individual volume" width="245"></a>
 </p>
 
-*Live iPhone screenshots from the owner's installation: Now Playing and presets (left), recently played radio stations and the group leader (centre), and individual room controls with speaker A/B switching and standby ordering (right). Room names and presets are examples of a user-configured setup. Click any screenshot to view it full size.*
+<p align="center">
+  <a href="docs/iphone-radio-favourites.png"><img src="docs/iphone-radio-favourites.png" alt="Internet radio favourites, dedicated station search and recently played stations" width="245"></a>
+  <a href="docs/iphone-radio-playing.png"><img src="docs/iphone-radio-playing.png" alt="Internet radio Now Playing with station artwork and linked-group master volume" width="245"></a>
+</p>
+
+*Live iPhone screenshots of v3.0.1 in English, taken from the owner's installation. Top row: Spotify playback and individual media player controls. Bottom row: radio favourites and station search, and internet radio playback. Device names, speaker labels and listening presets are examples of a user-configured setup. Click any screenshot to view it full size.*
 
 ## Features
 
@@ -50,11 +54,11 @@ Settings are saved locally; no source-code changes are needed to configure a dif
 
 | Room | Yamaha model |
 | --- | --- |
-| LP hoek | R-N602 |
-| Eethoek | R-N402D |
-| Kantoor Audio | R-N602 |
-| De Grieze | YAS-306 |
-| De Zwarte | YAS-306 |
+| Woonkamer Receiver RN602 | R-N602 |
+| Woonkamer Receiver RN402 | R-N402D |
+| Kantoor Receiver RN602 | R-N602 |
+| Woonkamer Soundbar | YAS-306 |
+| Slaapkamer Soundbar TV | YAS-306 |
 
 In this example, the controller runs on a 24/7 Ubuntu server connected to a Deco M9 Plus mesh network. Neither this server configuration nor the Deco system is required; the controller and MusicCast devices need to be reachable on the same trusted local network.
 

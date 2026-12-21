@@ -31,7 +31,7 @@ If necessary, install Python using `sudo apt install python3`. The server does n
 python3 server.py --demo --host 127.0.0.1
 ```
 
-Open http://127.0.0.1:8765 on the same computer. Demo mode simulates Yamaha devices and does not send commands to your real receivers or persist their configuration. Use Settings → Presets beheren to create up to three listening presets in demo mode. Stop with Ctrl+C.
+Open http://127.0.0.1:8765 on the same computer. Demo mode simulates Yamaha devices and does not send commands to your real receivers or persist their configuration. Use Settings → Manage presets to create up to three listening presets in demo mode. Stop with Ctrl+C.
 
 ### Start the live service
 
@@ -67,12 +67,12 @@ The server must remain available. This is a local web app, not an offline or nat
 ## Device configuration
 
 1. Power on the Yamahas and enable Network Standby where supported.
-2. Scroll down to Home Audio & Settings (gear icon). Select **Zoek apparaten** to discover devices using SSDP multicast (UDP 1900).
+2. Scroll down to Home Audio & Settings (gear icon). Select **Discover devices** to discover devices using SSDP multicast (UDP 1900).
 3. If discovery misses a device, enter its local IPv4 address manually.
 4. Give each device a unique, recognisable room name.
 5. Assign Main (turntable input) and Satellite (RCA cable to the second receiver), and save the settings.
 
-Room names are local aliases by default. Edit them in Settings; select **Gewijzigde namen ook op Yamaha opslaan** to write only the edited names to the devices as well (maximum 64 UTF-8 bytes, non-empty). The app checks device identity and reads each name back before saving it locally. If a batch fails after some successful writes, already confirmed names are retained; the error identifies the failed device. Use **Haal namen op van Yamaha** to explicitly replace local aliases with the actual Yamaha names. Import is read-only on the hardware and only applies locally if all names can be read. An unreachable device is not automatically powered on.
+Room names are local aliases by default. Edit them in Settings; select **Save changed names on Yamaha devices too** to write only the edited names to the devices as well (maximum 64 UTF-8 bytes, non-empty). The app checks device identity and reads each name back before saving it locally. If a batch fails after some successful writes, already confirmed names are retained; the error identifies the failed device. Use **Import Yamaha names** to explicitly replace local aliases with the actual Yamaha names. Import is read-only on the hardware and only applies locally if all names can be read. An unreachable device is not automatically powered on.
 
 The Yamaha API changes the main-zone and network names together; MusicCast and Spotify may need to refresh. The checkbox defaults to off each time Settings opens.
 
@@ -80,11 +80,11 @@ Reserve the server and device IP addresses in your router, especially on a mesh 
 
 ## Searching Internet radio
 
-When the active receiver or soundbar is playing Net Radio, tap **Search radio stations** in its own row below the favourites grid. The compact search dialog dismisses the keyboard on submission and leaves margins on small screens. Enter a station name or keyword, such as `christmas` or `lounge`. Results come from the device’s Net Radio catalogue, not the saved or recently played stations. Station thumbnails are displayed when supplied by the device. Use **More results** to browse the next page, and select a station to start playback without altering the current group. The query is case-insensitive; results depend on the Yamaha firmware and catalogue service. If the device does not advertise a search entry, the app reports that search is unsupported. Saved favourites and recent history remain available. No presets are removed by the nine-item display limit.
+When the active receiver or soundbar is playing Net Radio, tap **Search radio stations** in its own row below the favourites grid. The compact search dialog dismisses the keyboard on submission and leaves margins on small screens. Enter a station name or keyword, such as `christmas` or `lounge`. Results come from the device’s Net Radio catalogue, not the saved or recently played stations. Station thumbnails are displayed when supplied by the device. Use **More results** to browse the next page, and select a station to start playback without altering the current group. The query is case-insensitive; results depend on the Yamaha firmware and catalogue service. If the device does not advertise a search entry, the app reports that search is unsupported. Saved favourites and recent history remain available in separate grids of up to nine stations each. To store the currently playing station, use **+ Save current** above the favourites grid. No presets are removed by the nine-item display limit.
 
 ## Interface language
 
-Open Settings (gear icon). The first option is **Taal / Language**: Nederlands, English, Deutsch,
+Open Settings (gear icon). The first option is **Language** (Taal in Dutch): Nederlands, English, Deutsch,
 Français or 繁體中文 (Traditional Chinese). The change is immediate, no Save Settings button is needed, and the preference is stored in local
 browser storage. Dutch remains the default; each browser or installed web app can use its
 own language without changing shared device settings. User-defined names, preset names,
@@ -99,43 +99,43 @@ retain their original language.
 | Now Playing | Prefers the powered-on Main receiver, otherwise the only active room when there is one. Shows track, artist, album and artwork when metadata is available. |
 | Playback | Previous, play/pause and next when the source reports support for the command. Spotify Connect can still be used to select music. |
 | Master volume | Adjusts the current linked group, the active RCA vinyl pair or the selected playback device. Relative per-room volume offsets are preserved where possible, within device limits. |
-| Ruimtes (Rooms) | Per-device power, volume, mute and source list. Sliders send coalesced updates while being moved. Room cards dynamically prioritize the current group leader, linked receivers and soundbars, other active rooms, then standby and offline devices. Saved device order is unchanged. |
+| Media Players | Per-device power, volume, mute and source list. Sliders send coalesced updates while being moved. Room cards dynamically prioritize the current group leader, linked receivers and soundbars, other active rooms, then standby and offline devices. Saved device order is unchanged. |
 | Sound Field | Choose firmware-reported modes when supported (for example Stereo on the YAS-306). |
-| Speakers A/B | Independently switch supported stereo receiver outputs. Active status is read from the receiver; unavailable or standby controls are disabled. |
+| Speakers A/B | Independently switch supported stereo receiver outputs. Highlighted buttons indicate the active speaker outputs; status is read from the receiver. Unavailable or standby controls are disabled. |
 | Quick Link / Unlink | Add or remove individual rooms from the current MusicCast group. A warning is retained for PHONO over MusicCast. |
 | Radio favourites | When the playback target is on Net Radio, select one of up to nine recent or saved stations per grid, or use **Search radio stations** to find new stations. Save the playing station in an available Yamaha preset slot. The display limit does not delete presets. |
-| Groep samenstellen | Manually choose a group leader and members. Confirmations remain for manual regrouping and unlinking. |
+| Create group | Manually choose a group leader and members. Confirmations remain for manual regrouping and unlinking. |
 
 Long titles scroll only when necessary; short titles stay still. The interface respects the operating system's Reduce Motion preference. The central source selector is intentionally hidden because every room has its own source dropdown.
 
 ## Speaker A/B outputs
 
-Receivers that return boolean `speaker_a` and/or `speaker_b` status in `system/getFuncStatus` display independent controls in their room card. The R-N602 and R-N402D in the example installation report both outputs; YAS-306 soundbars do not. In **Instellingen → Luidsprekernamen (A/B)**, give each output a meaningful local name (for example Binnen or Terras) and save Settings. Labels are stored by Yamaha device ID rather than IP or room name. Clearing a label restores its default. Both outputs play the same receiver source at the receiver's shared volume; switching does not change sources, volume, groups or presets. No output is switched automatically when saving labels or activating a preset. Controls are disabled while the receiver is in standby or the output status is unavailable. The app verifies the device identity and reads back the result after a switching command. A/B support is detected from the actual Yamaha API, not a hardcoded model list.
+Receivers that return boolean `speaker_a` and/or `speaker_b` status in `system/getFuncStatus` display independent controls in their room card. The R-N602 and R-N402D in the example installation report both outputs; YAS-306 soundbars do not. In **Settings → Speaker names (A/B)**, give each output a meaningful local name (for example Inside or Terrace) and save Settings. Labels are stored by Yamaha device ID rather than IP or room name. Clearing a label restores its default. Both outputs play the same receiver source at the receiver's shared volume; switching does not change sources, volume, groups or presets. No output is switched automatically when saving labels or activating a preset. Controls are disabled while the receiver is in standby or the output status is unavailable. The app verifies the device identity and reads back the result after a switching command. A/B support is detected from the actual Yamaha API, not a hardcoded model list.
 
 ## One-tap presets
 
 | Preset | Behaviour |
 | --- | --- |
 | Vinyl | Detaches all known MusicCast groups, powers on the configured Main and Satellite if necessary, selects PHONO on Main and CD (`line_cd` where advertised, otherwise `cd`) on Satellite, and puts all other known rooms into standby. The RCA cable carries the sound; no digital Link is created between the pair. |
-| Hele huis (Whole house) | Uses Main as leader and links all other configured rooms. |
+| Whole house | Uses Main as leader and links all other configured rooms. |
 | Resync | Rebuilds the current MusicCast group to recover from synchronisation problems. It does not measure or change Yamaha's audio buffering or timing. |
-| Alles uit (All off) | Places all known devices in standby. |
+| All off | Places all known devices in standby. |
 
 Example user-configured presets (not built-in defaults):
 
 | Preset | Behaviour |
 | --- | --- |
-| Morning Mood | Detaches existing groups and activates only De Zwarte with Spotify; other rooms are placed in standby. |
-| Daily Spots | LP hoek as leader, linked to Eethoek and De Grieze, with Spotify selected; all other configured rooms go into standby. |
+| Morning Mood | Detaches existing groups and activates only Slaapkamer Soundbar TV with Spotify; other rooms are placed in standby. |
+| Daily Spots | Woonkamer Receiver RN602 as leader, linked to Woonkamer Receiver RN402 and Woonkamer Soundbar, with Spotify selected; all other configured rooms go into standby. |
 | Daily Net | Same three-room group, with Net Radio selected; all other configured rooms go into standby. |
 
-The three listening preset slots are editable under **Instellingen → Presets beheren**. Set a name, icon, room list, MusicCast Link (first room is leader) or separate sources, optional starting volume (percentage of the advertised device volume range, subject to the receiver's current maximum), and whether unused rooms should go into standby. Leave volume blank to retain existing levels. Saving or deleting a preset does not send audio control commands. Activation is immediate; an exclusive preset detaches unrelated groups and places all other registered rooms in standby. An independent preset leaves unrelated groups alone, but detaches groups involving the selected rooms. A matching linked group is retained. A failure to put an unused room into standby is reported; the controller attempts the other unused rooms as well. MusicCast streaming sessions still depend on the receiver/service. The master control follows the active playback device or linked group, not every separate source in a preset.
+The three listening preset slots are editable under **Settings → Manage presets**. Set a name, icon, room list, MusicCast Link (first room is leader) or separate sources, optional starting volume (percentage of the advertised device volume range, subject to the receiver's current maximum), and whether unused rooms should go into standby. Leave volume blank to retain existing levels. Saving or deleting a preset does not send audio control commands. Activation is immediate; an exclusive preset detaches unrelated groups and places all other registered rooms in standby. An independent preset leaves unrelated groups alone, but detaches groups involving the selected rooms. A matching linked group is retained. A failure to put an unused room into standby is reported; the controller attempts the other unused rooms as well. MusicCast streaming sessions still depend on the receiver/service. The master control follows the active playback device or linked group, not every separate source in a preset.
 
 New installations start with three empty slots; the application does not infer presets from room names. Existing saved presets are preserved, including labels, sources, volumes and device IDs. On upgrade from v2.0–v2.1.2 only the internal slot IDs are normalized to neutral IDs; the configuration is saved on the next normal save. If upgrading directly from a version before v2.0 without a saved `presets` list, upgrade via v2.1.2 first or configure the presets manually. Back up `config.json` before upgrading, especially if you might return to an older version. Device IDs rather than names or IP addresses are persisted in local `config.json`; rediscover devices after an IP change. Forgetting a device does not silently rebind its presets. Deleted presets are not recreated.
 
-Vinyl is a separate, exclusive optional shortcut with the existing Main/Satellite RCA configuration. It does not change A/B speaker selection or volume. If any unused room fails to enter standby, the app reports the error and attempts to stop the other unused rooms as well. Hide or show it under **Instellingen → Geavanceerd → Toon Vinyl-preset**, then save Settings. Hiding it does not change the receivers or delete their assignments. It defaults to visible when Main and Satellite are configured. All other fixed controls retain their existing behaviour.
+Vinyl is a separate, exclusive optional shortcut with the existing Main/Satellite RCA configuration. It does not change A/B speaker selection or volume. If any unused room fails to enter standby, the app reports the error and attempts to stop the other unused rooms as well. Hide or show it under **Settings → Advanced → Show Vinyl preset**, then save Settings. Hiding it does not change the receivers or delete their assignments. It defaults to visible when Main and Satellite are configured. All other fixed controls retain their existing behaviour.
 
-For a personal vinyl image, open **Instellingen → Geavanceerd → Vinyl-afbeelding**, choose a photo, and the app immediately saves it locally. A preview and remove button are available in the same section. The browser converts supported images to JPEG (up to 512 pixels on the longest side); no additional Python dependencies or external image services are needed. The image is stored in the local configuration and appears when the configured Main is on and using PHONO. Spotify and internet radio artwork remain unchanged. As with other local settings, keep your configuration file private.
+For a personal vinyl image, open **Settings → Advanced → Vinyl artwork**, choose a photo, and the app immediately saves it locally. A preview and remove button are available in the same section. The browser converts supported images to JPEG (up to 512 pixels on the longest side); no additional Python dependencies or external image services are needed. The image is stored in the local configuration and appears when the configured Main is on and using PHONO. Spotify and internet radio artwork remain unchanged. As with other local settings, keep your configuration file private.
 
 ## API and implementation
 
@@ -146,8 +146,9 @@ Control requests use the `/YamahaExtendedControl/v1/` prefix. The app discovers 
 - `main/getStatus`, `main/setPower`, `main/setInput`, `main/setVolume`, `main/setMute`, `main/getSoundProgramList`, `main/setSoundProgram`
 - `dist/getDistributionInfo`, `dist/setClientInfo`, `dist/setServerInfo`, `dist/startDistribution`
 - `netusb/getPlayInfo`, `netusb/setPlayback`, `netusb/getRecentInfo`, `netusb/getPresetInfo`, `netusb/recallRecentItem`, `netusb/recallPreset`, `netusb/storePreset`
+- `netusb/getListInfo`, `netusb/setListControl`, `netusb/setSearchString` (internet radio catalogue search)
 
-Use Settings → API-diagnose per apparaat to see detected inputs, firmware, volume limits and available sound fields. The app checks reported capabilities and displays errors from the API rather than assuming success.
+Use Settings → API diagnostics per device to see detected inputs, firmware, volume limits and available sound fields. The app checks reported capabilities and displays errors from the API rather than assuming success.
 
 Reference documentation used during development:
 
@@ -194,7 +195,7 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 
 ## Spotify Connect group names
 
-Linked listening presets use their configured name, and Hele huis uses its own label. Manual grouping and quick Link/Unlink use the leader name and actual number of additional rooms. Resync retains a recognized preset name for the same group; otherwise it recalculates the room count. Yamaha firmware must support `dist/setGroupName`. Naming errors are logged without interrupting playback or undoing grouping.
+Linked listening presets use their configured name, and Whole house uses its own label. Manual grouping and quick Link/Unlink use the leader name and actual number of additional rooms. Resync retains a recognized preset name for the same group; otherwise it recalculates the room count. Yamaha firmware must support `dist/setGroupName`. Naming errors are logged without interrupting playback or undoing grouping.
 
 ## Development and quality checks
 
@@ -206,7 +207,7 @@ manage a compatible interpreter. From the repository root:
 make dev                      # sync .venv from uv.lock (Ruff, Pyright, coverage.py)
 make hooks                    # activate local Git pre-commit checks
 make lint                     # Ruff lint/format, Pyright, JavaScript syntax
-make test                     # unittest with a minimum 80% coverage gate
+make test                     # Python and JavaScript tests; 80% Python coverage gate
 make clean                    # remove generated Python and coverage caches
 make install HOST=192.168.1.63 PORT=8765  # install/restart the Ubuntu user service
 ```
@@ -243,11 +244,14 @@ enabled, with the combined statement/branch score failing below 80%. Tests
 exercise actual control decisions and API commands, including volume limits,
 source activation, config persistence, device identity migration, group rollback,
 incremental unlinking, personal presets, radio slot selection, network failures
-and request validation. There is no physical hardware or Spotify account in CI.
+and request validation. Radio search tests cover catalogue navigation, pagination
+and validated station selection. There is no physical hardware or Spotify account in CI.
 
-The owner tested the original live installation and performed a partial hardware
-acceptance test of the refactored backend before deployment; browser
-JavaScript is syntax-checked but not included in Python coverage.
+The owner has tested the live installation on receivers, soundbars and iPhone,
+including internet radio catalogue search and the compact mobile search dialog.
+JavaScript is syntax-checked and covered by dedicated Node.js regression tests
+for room ordering, translations and radio search. JavaScript is not included in
+Python coverage.
 
 ## Updating the installed copy
 
