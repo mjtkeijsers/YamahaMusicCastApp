@@ -443,7 +443,6 @@ section:has(#sources) { display: none; }
 .radio-recent[open] summary::before {transform:rotate(45deg);margin-top:-4px}
 .section-content[hidden], [data-collapse-action][hidden] {display:none!important}
 .collapsible > .heading > .text-btn {flex-shrink:0;max-width:42%;overflow-wrap:anywhere}
-.collapsible:not(#radioPanel):has(> .section-content[hidden]) {margin-bottom:12px}
 .collapsible:has(> .section-content[hidden]) > .heading {margin-bottom:0}
 .radio-recent summary {
     display:flex;align-items:center;gap:8px;list-style:none;min-height:44px;
@@ -464,3 +463,21 @@ header.settings-section #connection {margin:0 0 0 24px}
     display:grid;place-items:center;flex:0 0 16px;width:16px;
     color:var(--green);font-size:19px;line-height:1;font-weight:400;
 }
+
+/* Match Now Playing with a quieter green card for every dashboard section. */
+.dashboard-card {
+    border:1px solid #36554b;border-radius:17px;
+    background:linear-gradient(125deg,#263d36,#222b2c 85%);
+    padding:8px 12px;margin:0 0 12px;
+}
+.dashboard-card > .heading {margin-bottom:10px}
+.dashboard-card:has(> .section-content[hidden]) > .heading,
+header.dashboard-card > .heading {margin-bottom:0}
+.dashboard-card > .section-content.group-panel {
+    border:0;background:none;padding:0;border-radius:0;
+}
+.dashboard-card .room:last-child {margin-bottom:0}
+#radioPanel {margin-bottom:12px}
+.radio-recent.dashboard-card {margin-top:0}
+header.settings-section.dashboard-card {margin:0 0 12px}
+header.settings-section.dashboard-card #connection {margin-bottom:4px}

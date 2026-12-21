@@ -80,4 +80,6 @@ test('all dashboard headings share a leading chevron and group card is content o
     assert.match(html,/<button id="settingsOpen" class="settings-toggle" type="button" aria-haspopup="dialog" aria-controls="settings"><span class="settings-gear" aria-hidden="true">⚙︎<\/span>/);
     const css=fs.readFileSync(require.resolve('./static/style.css'),'utf8');
     assert.match(css,/\.section-chevron, \.radio-recent summary::before\s*\{/);
+    assert.equal((html.match(/class="[^"]*\bdashboard-card\b[^"]*"/g)||[]).length,6);
+    assert.match(css,/\.dashboard-card\s*\{[^}]*linear-gradient/);
 });

@@ -1245,7 +1245,6 @@ applyLanguage();refresh(true);setInterval(()=>refresh(),4500);document.addEventL
 
     if (header && footer) {
         footer.before(header);
-        header.style.marginTop = '24px';
     }
 }
 
