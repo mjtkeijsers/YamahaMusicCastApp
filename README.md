@@ -10,15 +10,15 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 
 <p align="center">
   <a href="docs/iphone-now-playing.png"><img src="docs/iphone-now-playing.png" alt="Spotify Now Playing with album artwork, master volume and one-tap presets" width="245"></a>
-  <a href="docs/iphone-speaker-controls.png"><img src="docs/iphone-radio-playing.png" alt="Linked media players, receiver speaker A/B controls and individual volume" width="245"></a>
+  <a href="docs/iphone-radio-playing.png"><img src="docs/iphone-radio-playing.png" alt="Internet radio Now Playing with station artwork and linked-group master volume" width="245"></a>
 </p>
 
 <p align="center">
-  <a href="docs/iphone-radio-favourites.png"><img src="docs/iphone-speaker-controls.png" alt="Internet radio favourites, dedicated station search and recently played stations" width="245"></a>
-  <a href="docs/iphone-radio-playing.png"><img src="docs/iphone-radio-favourites.png" alt="Internet radio Now Playing with station artwork and linked-group master volume" width="245"></a>
+  <a href="docs/iphone-speaker-controls.png"><img src="docs/iphone-speaker-controls.png" alt="Linked media players, receiver speaker A/B controls and individual volume" width="245"></a>
+  <a href="docs/iphone-radio-favourites.png"><img src="docs/iphone-radio-favourites.png" alt="Internet radio favourites, dedicated station search and recently played stations" width="245"></a>
 </p>
 
-*Live iPhone screenshots of v3.0.1 in English, taken from the owner's installation. Top row: Spotify playback and individual media player controls. Bottom row: radio favourites and station search, and internet radio playback. Device names, speaker labels and listening presets are examples of a user-configured setup. Click any screenshot to view it full size.*
+*Live iPhone screenshots of v3.0.1 in English, taken from the owner's installation. Top row: Spotify and internet radio playback. Bottom row: individual media player controls, radio favourites and station search. Device names, speaker labels and listening presets are examples of a user-configured setup. Click any screenshot to view it full size.*
 
 ## Features
 
@@ -36,6 +36,30 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Internet radio favourites and recent stations (up to nine in each grid), plus searchable Yamaha Net Radio catalogue on compatible receivers and soundbars.
 - iPhone Home Screen icon inspired by classic silver Hi-Fi equipment.
 - Local, dependency-free Python backend with HTML, CSS and JavaScript; no application framework or cloud backend.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    subgraph LAN[Trusted home network]
+        UI["Home Audio web app<br/>Phone, tablet or computer<br/>Immediate feedback and coalesced volume commands"]
+        SERVER["Local Python server<br/>Cached device capabilities and configuration<br/>Parallel device status polling"]
+        RX["Yamaha receivers<br/>e.g. R-N602, R-N402D"]
+        SB["Yamaha soundbars<br/>e.g. YAS-306"]
+        UI <-->|Local HTTP| SERVER
+        SERVER <-->|Yamaha Extended Control API| RX
+        SERVER <-->|Yamaha Extended Control API| SB
+    end
+```
+
+The server serves the web interface and handles device control and status information. Music is played and distributed by the Yamaha equipment; the server does not relay or process the audio stream. No cloud backend is required to control the devices.
+
+### Designed for responsive control
+
+- Volume sliders update immediately in the browser. The latest requested value per device is queued in 200 ms intervals, avoiding unnecessary intermediate commands.
+- Automatic device refresh is skipped while dragging volume sliders or while volume commands are pending. Normal polling pauses when the app is hidden.
+- Device capabilities are cached in server memory; current volume limits are read from the receiver before issuing a volume command. The server does not maintain a persistent Yamaha connection pool.
+- Device snapshots are retrieved in parallel using up to eight worker threads. The server remains available when the browser is closed, without continuously polling the devices.
 
 ## Configure it for your own home
 
