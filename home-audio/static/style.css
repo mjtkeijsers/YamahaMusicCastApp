@@ -393,3 +393,13 @@ section:has(#sources) { display: none; }
 .preset b,.preset small,.room-title {overflow-wrap:anywhere;min-width:0}
 
 #vinylArtFile[hidden] {display:none}
+
+/* Net Radio catalogue search */
+.radio-search-tile {color:var(--green); border-color:#587d6b;}
+.radio-station .radio-search-icon {font-size:30px;line-height:1;width:43px;text-align:center;flex-shrink:0;}
+#radioSearchForm .primary {width:100%;}
+#radioSearchResults {display:grid;gap:8px;}
+.radio-search-result {text-align:left;overflow-wrap:anywhere;min-width:0;}
+#radioSearchStatus {overflow-wrap:anywhere;}
+#radioSearchMore {width:100%;margin-top:8px;}
+#radioSearchMore[hidden] {display:none;}

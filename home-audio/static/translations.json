@@ -1063,6 +1063,69 @@
       "de": "1 aktive Zone",
       "fr": "1 zone active",
       "zh-Hant": "1 個使用中的區域"
+    },
+    "Zoek radiostations": {
+      "nl": "Zoek radiostations",
+      "en": "Search radio stations",
+      "de": "Radiosender suchen",
+      "fr": "Rechercher des stations",
+      "zh-Hant": "搜尋電台"
+    },
+    "Station of zoekwoord": {
+      "nl": "Station of zoekwoord",
+      "en": "Station or keyword",
+      "de": "Sender oder Suchbegriff",
+      "fr": "Station ou mot-clé",
+      "zh-Hant": "電台或關鍵字"
+    },
+    "Bijv. christmas of lounge": {
+      "nl": "Bijv. christmas of lounge",
+      "en": "E.g. christmas or lounge",
+      "de": "Z. B. christmas oder lounge",
+      "fr": "Ex. christmas ou lounge",
+      "zh-Hant": "例如 christmas 或 lounge"
+    },
+    "Zoeken": {
+      "nl": "Zoeken",
+      "en": "Search",
+      "de": "Suchen",
+      "fr": "Rechercher",
+      "zh-Hant": "搜尋"
+    },
+    "Meer resultaten": {
+      "nl": "Meer resultaten",
+      "en": "More results",
+      "de": "Weitere Ergebnisse",
+      "fr": "Plus de résultats",
+      "zh-Hant": "更多結果"
+    },
+    "Radiostations zoeken…": {
+      "nl": "Radiostations zoeken…",
+      "en": "Searching radio stations…",
+      "de": "Radiosender werden gesucht…",
+      "fr": "Recherche de stations…",
+      "zh-Hant": "正在搜尋電台…"
+    },
+    "Geen radiostations gevonden.": {
+      "nl": "Geen radiostations gevonden.",
+      "en": "No radio stations found.",
+      "de": "Keine Radiosender gefunden.",
+      "fr": "Aucune station trouvée.",
+      "zh-Hant": "找不到電台。"
+    },
+    "Geen resultaten op deze pagina.": {
+      "nl": "Geen resultaten op deze pagina.",
+      "en": "No results on this page.",
+      "de": "Keine Ergebnisse auf dieser Seite.",
+      "fr": "Aucun résultat sur cette page.",
+      "zh-Hant": "此頁沒有結果。"
+    },
+    "Station starten…": {
+      "nl": "Station starten…",
+      "en": "Starting station…",
+      "de": "Sender wird gestartet…",
+      "fr": "Démarrage de la station…",
+      "zh-Hant": "正在播放電台…"
     }
   },
   "server": {
@@ -1842,6 +1905,34 @@
       "de": "{n} Yamaha-Geräte gefunden.",
       "fr": "{n} appareils Yamaha trouvés.",
       "zh-Hant": "找到 {n} 個 Yamaha 裝置。"
+    },
+    "Ongeldige Yamaha-radiolijst.": {
+      "nl": "Ongeldige Yamaha-radiolijst.",
+      "en": "Invalid Yamaha radio list.",
+      "de": "Ungültige Yamaha-Radioliste.",
+      "fr": "Liste radio Yamaha non valide.",
+      "zh-Hant": "Yamaha 電台清單無效。"
+    },
+    "Radiolijst gewijzigd. Zoek opnieuw.": {
+      "nl": "Radiolijst gewijzigd. Zoek opnieuw.",
+      "en": "Radio list changed. Search again.",
+      "de": "Radioliste geändert. Bitte erneut suchen.",
+      "fr": "Liste radio modifiée. Relancez la recherche.",
+      "zh-Hant": "電台清單已變更。請重新搜尋。"
+    },
+    "Dit apparaat biedt geen ondersteunde radiozoekfunctie.": {
+      "nl": "Dit apparaat biedt geen ondersteunde radiozoekfunctie.",
+      "en": "This device does not offer a supported radio search function.",
+      "de": "Dieses Gerät bietet keine unterstützte Radiosuche.",
+      "fr": "Cet appareil ne propose pas de fonction de recherche radio prise en charge.",
+      "zh-Hant": "此裝置未提供支援的電台搜尋功能。"
+    },
+    "Yamaha heeft geen zoekresultatenlijst geopend.": {
+      "nl": "Yamaha heeft geen zoekresultatenlijst geopend.",
+      "en": "Yamaha did not open a search results list.",
+      "de": "Yamaha hat keine Suchergebnisliste geöffnet.",
+      "fr": "Yamaha n’a pas ouvert de liste de résultats.",
+      "zh-Hant": "Yamaha 未開啟搜尋結果清單。"
     }
   }
 }
