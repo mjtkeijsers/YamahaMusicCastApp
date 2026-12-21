@@ -14,8 +14,8 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 </p>
 
 <p align="center">
-  <a href="docs/iphone-radio-favourites.png"><img src="docs/iphone-radio-favourites.png" alt="Internet radio favourites, dedicated station search and recently played stations" width="245"></a>
-  <a href="docs/iphone-radio-playing.png"><img src="docs/iphone-speaker-controls.png" alt="Internet radio Now Playing with station artwork and linked-group master volume" width="245"></a>
+  <a href="docs/iphone-radio-favourites.png"><img src="docs/iphone-speaker-controls.png" alt="Internet radio favourites, dedicated station search and recently played stations" width="245"></a>
+  <a href="docs/iphone-radio-playing.png"><img src="docs/iphone-radio-favourites.png" alt="Internet radio Now Playing with station artwork and linked-group master volume" width="245"></a>
 </p>
 
 *Live iPhone screenshots of v3.0.1 in English, taken from the owner's installation. Top row: Spotify playback and individual media player controls. Bottom row: radio favourites and station search, and internet radio playback. Device names, speaker labels and listening presets are examples of a user-configured setup. Click any screenshot to view it full size.*
