@@ -23,6 +23,8 @@ class Catalogue:
         self.source = "net_radio"
         self.supported = True
         self.change_results = False
+        self.categories = ["By Location", "By Language", "By Genre"]
+        self.active_rows: list[tuple[str, int]] = []
         self.calls: list[str] = []
 
     def __call__(
@@ -43,11 +45,13 @@ class Catalogue:
             elif self.layer == 1:
                 rows = [("Popular", 2), ("Search", 10 if self.supported else 2)]
             else:
-                rows = [
-                    (x, 4) for x in self.results if self.searches[-1] in x.casefold()
+                stations = [
+                    (x, 84) for x in self.results if self.searches[-1] in x.casefold()
                 ]
                 if self.change_results:
-                    rows.reverse()
+                    stations.reverse()
+                rows = [(x, 2) for x in self.categories] + stations
+                self.active_rows = rows
             offset = p["index"]
             return {
                 "input": "net_radio",
@@ -56,11 +60,21 @@ class Catalogue:
                 "index": offset,
                 "menu_name": f"menu-{self.layer}",
                 "list_info": [
-                    {"text": name, "attribute": attr}
+                    {
+                        "text": name,
+                        "attribute": attr,
+                        "thumbnail": "http://static.airable.io:80/09/76/877062.png"
+                        if attr & 4
+                        else "",
+                    }
                     for name, attr in rows[offset : offset + 8]
                 ],
             }
         if path == "netusb/setListControl":
+            if p["type"] == "play":
+                assert p["zone"] == "main"
+            else:
+                assert "zone" not in p
             if p["type"] == "return":
                 self.layer -= 1
             elif p["type"] == "select":
@@ -68,7 +82,9 @@ class Catalogue:
                     raise AssertionError(p)
                 self.layer = 1
             elif p["type"] == "play":
-                self.played.append(self.results[p["index"]])
+                name, attr = self.active_rows[p["index"]]
+                assert attr & 4
+                self.played.append(name)
             return {}
         if path == "netusb/setSearchString":
             assert body and body["index"] == 1 and self.layer == 1
@@ -90,10 +106,16 @@ class RadioSearchTests(unittest.TestCase):
 
     def test_paged_catalogue_search_normalizes_case_without_playing(self) -> None:
         first = self.search()
-        self.assertEqual(len(first["results"]), 8)
+        self.assertEqual(len(first["results"]), 5)
+        self.assertEqual(first["results"][0]["index"], 3)
+        self.assertEqual(
+            first["results"][0]["thumbnail"],
+            "http://static.airable.io:80/09/76/877062.png",
+        )
+        self.assertEqual(first["results"][0]["text"], "Christmas FM 0")
         self.assertEqual(first["next"], 8)
         second = self.search(offset=8)
-        self.assertEqual([x["index"] for x in second["results"]], [8, 9, 10, 11])
+        self.assertEqual([x["index"] for x in second["results"]], list(range(8, 15)))
         self.assertIsNone(second["next"])
         self.assertEqual(self.fake.searches, ["christmas", "christmas"])
         self.assertEqual(self.fake.played, [])
@@ -102,11 +124,11 @@ class RadioSearchTests(unittest.TestCase):
     def test_select_replays_search_and_checks_station_identity(self) -> None:
         self.search()
         self.fake.layer = 0
-        self.search(operation="play", offset=9, name="Christmas FM 9")
+        self.search(operation="play", offset=12, name="Christmas FM 9")
         self.assertEqual(self.fake.played, ["Christmas FM 9"])
         self.fake.change_results = True
         with self.assertRaisesRegex(Error, "Radiolijst gewijzigd"):
-            self.search(operation="play", offset=9, name="Christmas FM 9")
+            self.search(operation="play", offset=12, name="Christmas FM 9")
         self.assertEqual(len(self.fake.played), 1)
 
     def test_no_search_capability_does_not_play_or_change_source(self) -> None:
@@ -137,7 +159,7 @@ class RadioSearchTests(unittest.TestCase):
     def test_same_search_flow_accepts_soundbar_without_model_check(self) -> None:
         self.ip = list(self.c.cfg["devices"])[-1]
         self.assertEqual(self.search()["results"][0]["text"], "Christmas FM 0")
-        self.search(operation="play", name="Christmas FM 0")
+        self.search(operation="play", offset=3, name="Christmas FM 0")
         self.assertEqual(self.fake.played, ["Christmas FM 0"])
 
     def test_demo_can_search_play_and_save_a_new_station(self) -> None:

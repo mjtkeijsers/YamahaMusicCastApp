@@ -20,13 +20,13 @@ function setup() {
     const requests=[];
     const context=vm.createContext({
         $,el:node,btn:(label,cls,fn)=>Object.assign(node('button',cls,label),{onclick:fn}),
-        t:key=>key, document:{querySelectorAll:()=>[]},
+        URL,t:key=>key, document:{querySelectorAll:()=>[]},
         target:()=>({ip:'192.168.99.4',online:true,status:{power:'on',input:'net_radio'}}),
         nowPlaying:null,token:'token',setTimeout:()=>{},refreshNowPlaying:()=>{},
         apiFetch:async(url,options)=>{
             const data=JSON.parse(options.body);requests.push({url,...data});
             return {ok:true,json:async()=>data.operation==='play'?{message:'ok'}:
-                {results:[{text:'Christmas FM',index:0}],next:8}};
+                {results:[{text:'Christmas FM',index:3,thumbnail:'http://static.airable.io:80/09/76/877062.png'}],next:8}};
         },
     });
     vm.runInContext(code,context);
@@ -52,10 +52,21 @@ test('search dialog uses currently playing soundbar and plays selected result on
     await vm.runInContext('loadRadioSearch()',app.context);
     assert.equal(app.requests[0].ip,'192.168.99.4');
     assert.equal(app.requests[0].query,'CHRISTMAS');
-    assert.equal(app.$('radioSearchResults').children[0].textContent,'Christmas FM');
+    const button=app.$('radioSearchResults').children[0];
+    assert.equal(button.children[0].src,'http://static.airable.io/09/76/877062.png');
+    assert.equal(button.children[1].textContent,'Christmas FM');
     assert.equal(app.requests.length,1);
     await app.$('radioSearchResults').children[0].onclick();
     assert.equal(app.requests[1].operation,'play');
     assert.equal(app.requests[1].name,'Christmas FM');
+    assert.equal(app.requests[1].offset,3);
     assert.equal(app.$('radioSearchDialog').open,false);
+});
+
+test('station logos use only the permitted artwork host',()=>{
+    const app=setup();
+    vm.runInContext("appendRadioLogo($('logo'),'https://example.com/image.png');appendRadioLogo($('logo'),'javascript:alert(1)');appendRadioLogo($('logo'),'https://static.airable.io@evil.example/logo.png')",app.context);
+    assert.equal(app.$('logo').children.length,0);
+    vm.runInContext("appendRadioLogo($('logo'),'https://static.airable.io/image.png')",app.context);
+    assert.equal(app.$('logo').children.length,1);
 });

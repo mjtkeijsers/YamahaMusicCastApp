@@ -288,6 +288,24 @@ function stationKey(name) {
         .trim().toLowerCase();
 }
 
+function appendRadioLogo(button,logo) {
+    if(!logo) return;
+    try {
+        const url=new URL(logo);
+        if(url.hostname==='static.airable.io' &&
+           ['http:','https:'].includes(url.protocol) &&
+           !url.username && !url.password) {
+            const img=el('img');
+            img.alt='';
+            img.referrerPolicy='no-referrer';
+            img.loading='lazy';
+            img.onerror=()=>{img.hidden=true};
+            img.src=url.href;
+            button.append(img);
+        }
+    } catch(e) {}
+}
+
 function radioCards() {
     for(const [kind,items,id] of [
         ['preset',radioData?.presets,'radioPresets'],
@@ -328,20 +346,7 @@ function radioCards() {
 
             const logo=station.albumart_url||match?.albumart_url;
 
-            if(logo) {
-                try {
-                    const url=new URL(logo);
-                    if(url.hostname==='static.airable.io' &&
-                       ['http:','https:'].includes(url.protocol)) {
-                        const img=el('img');
-                        img.alt='';
-                        img.referrerPolicy='no-referrer';
-                        img.onerror=()=>{img.hidden=true};
-                        img.src=url.href;
-                        b.append(img);
-                    }
-                } catch(e) {}
-            }
+            appendRadioLogo(b,logo);
 
             b.append(el('span',null,
                 station.text.split(' (')[0]));
@@ -492,7 +497,9 @@ async function loadRadioSearch(more=false) {
         });
         if(generation!==searchGeneration || !$('radioSearchDialog').open) return;
         for(const station of response.results) {
-            const b=btn(station.text,'radio-search-result',()=>playRadioSearch(station));
+            const b=btn('','radio-search-result',()=>playRadioSearch(station));
+            appendRadioLogo(b,station.thumbnail);
+            b.append(el('span',null,station.text));
             $('radioSearchResults').append(b);
         }
         searchNext=response.next;

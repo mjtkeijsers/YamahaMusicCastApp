@@ -59,7 +59,10 @@ def list_page(controller: DeviceController, ip: str, index: int = 0) -> RadioPag
 def control(
     controller: DeviceController, ip: str, operation: str, index: int | None = None
 ) -> None:
-    params: JsonObject = {"list_id": "main", "type": operation, "zone": "main"}
+    # Yamaha rejects zone on menu navigation (response code 4).
+    params: JsonObject = {"list_id": "main", "type": operation}
+    if operation == "play":
+        params["zone"] = "main"
     if index is not None:
         params["index"] = index
     controller.api(ip, "netusb/setListControl", params)
@@ -164,7 +167,11 @@ def radio_search(controller: DeviceController, body: JsonObject) -> JsonObject:
         return {"message": "Station geselecteerd."}
     return {
         "results": [
-            {"index": offset + i, "text": item["text"]}
+            {
+                "index": offset + i,
+                "text": item["text"],
+                "thumbnail": item.get("thumbnail", ""),
+            }
             for i, item in enumerate(page.items)
             if item["attribute"] & PLAY and query in item["text"].casefold()
         ],
