@@ -53,6 +53,9 @@ class Catalogue:
                 rows = [(x, 2) for x in self.categories] + stations
                 self.active_rows = rows
             offset = p["index"]
+            # The physical R-N602 rejects non-page-aligned getListInfo requests.
+            if offset % 8:
+                raise Error("Yamaha-code 4")
             return {
                 "input": "net_radio",
                 "menu_layer": self.layer,
@@ -131,6 +134,13 @@ class RadioSearchTests(unittest.TestCase):
             self.search(operation="play", offset=12, name="Christmas FM 9")
         self.assertEqual(len(self.fake.played), 1)
 
+    def test_play_last_station_on_partial_page_uses_absolute_index(self) -> None:
+        self.search(operation="play", offset=14, name="Christmas FM 11")
+        self.assertEqual(self.fake.played, ["Christmas FM 11"])
+        with self.assertRaisesRegex(Error, "Radiolijst gewijzigd"):
+            self.search(operation="play", offset=15, name="Christmas FM 12")
+        self.assertEqual(len(self.fake.played), 1)
+
     def test_no_search_capability_does_not_play_or_change_source(self) -> None:
         self.fake.supported = False
         with self.assertRaisesRegex(Error, "radiozoekfunctie"):
@@ -146,6 +156,7 @@ class RadioSearchTests(unittest.TestCase):
             {"query": ""},
             {"query": ["christmas"]},
             {"offset": -1},
+            {"offset": 3},
             {"offset": True},
             {"operation": "delete"},
         ):
@@ -153,7 +164,7 @@ class RadioSearchTests(unittest.TestCase):
                 self.search(**inputs)
         self.assertEqual(self.fake.calls.count("netusb/setSearchString"), 0)
         with self.assertRaisesRegex(Error, "Radiolijst gewijzigd"):
-            self.search(offset=100)
+            self.search(offset=104)
         self.assertEqual(self.fake.played, [])
 
     def test_same_search_flow_accepts_soundbar_without_model_check(self) -> None:

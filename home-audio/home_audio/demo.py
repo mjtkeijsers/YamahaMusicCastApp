@@ -156,6 +156,8 @@ class Demo:
                 else [{"text": name, "attribute": 4} for name in d["radio_results"]]
             )
             index = p.get("index", 0)
+            if index % 8:
+                raise Error("Ongeldige aanvraag.")
             out = {
                 "input": "net_radio",
                 "menu_layer": layer,

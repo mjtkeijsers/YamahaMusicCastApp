@@ -145,6 +145,7 @@ def radio_search(controller: DeviceController, body: JsonObject) -> JsonObject:
         or type(offset) is not int
         or not 0 <= offset < 65000
         or operation not in ("search", "play")
+        or (operation == "search" and offset % PAGE_SIZE != 0)
     ):
         raise Error("Ongeldige aanvraag.")
     query = query.strip().casefold()
@@ -153,11 +154,15 @@ def radio_search(controller: DeviceController, body: JsonObject) -> JsonObject:
     first = start_search(controller, ip, query)
     if offset and offset >= first.total:
         raise Error("Radiolijst gewijzigd. Zoek opnieuw.")
-    page = list_page(controller, ip, offset) if offset else first
+    # getListInfo only accepts page-aligned indexes (0, 8, 16, ...).
+    # setListControl/play still expects the original absolute station index.
+    page_index = offset - offset % PAGE_SIZE
+    page = list_page(controller, ip, page_index) if page_index else first
     if (page.layer, page.name, page.total) != (first.layer, first.name, first.total):
         raise Error("Radiolijst gewijzigd. Zoek opnieuw.")
     if operation == "play":
-        selected = page.items[0] if page.items else {}
+        position = offset - page.index
+        selected = page.items[position] if position < len(page.items) else {}
         if (
             selected.get("text") != body.get("name")
             or not selected.get("attribute", 0) & PLAY
