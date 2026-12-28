@@ -163,16 +163,51 @@ def _write(
 
 
 def _confirm_status(
-    controller: GroupController, ip: str, **expected: str | float
+    controller: GroupController, ip: str, **expected: str | float | bool
 ) -> JsonObject:
     for attempt in range(5):
         _identity(controller, ip)
         status = controller.api(ip, "main/getStatus")
-        if all(status.get(key) == value for key, value in expected.items()):
+        if all(
+            status.get(key) is value
+            if isinstance(value, bool)
+            else status.get(key) == value
+            for key, value in expected.items()
+        ):
             return status
         if attempt < 4:
             time.sleep(0.3)
     raise Error("Opdracht niet bevestigd: " + controller.cfg["devices"][ip]["name"])
+
+
+def change_mute(
+    controller: GroupController, ip: str, value: object, observed_identity: object
+) -> str:
+    """Verify the individual player; linked followers can mute independently."""
+    controller.known(ip)
+    if not isinstance(value, bool):
+        raise Error("Ongeldige mute-waarde.")
+    if (
+        not isinstance(observed_identity, str)
+        or not observed_identity
+        or (controller.cfg["devices"][ip].get("device_id") != observed_identity)
+    ):
+        raise Error("Apparaat-ID gewijzigd; zoek apparaten opnieuw.")
+    _identity(controller, ip)
+    controller.meta[ip] = controller.probe(ip)
+    d = controller.ready(ip)
+    if d.get("device_id") != observed_identity:
+        raise Error("Apparaat-ID gewijzigd; zoek apparaten opnieuw.")
+    if (
+        d["status"].get("power") != "on"
+        or "mute" not in d["functions"]
+        or not isinstance(d["status"].get("mute"), bool)
+    ):
+        raise Error("Dempen niet beschikbaar.")
+    if d["status"]["mute"] is not value:
+        _write(controller, ip, "main/setMute", {"enable": str(value).lower()})
+        _confirm_status(controller, ip, power="on", mute=value)
+    return "Opdracht verzonden."
 
 
 def _confirm_groups(

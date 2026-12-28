@@ -692,3 +692,27 @@ header.settings-section.dashboard-card #connection {margin-bottom:4px}
 
 .live-test {background:#164b91;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:650;overflow-wrap:anywhere;}
 .live-test[hidden] {display:none;}
+
+
+/* Player layout: keep the two independent controls together, with no row
+   reserved for a follower's nonexistent source selector. */
+.room-power-controls {display:flex;align-items:center;gap:6px;flex-shrink:0}
+.room-mute {display:grid;place-items:center;flex-shrink:0;min-width:44px;width:44px;height:44px;padding:0}
+.room-mute svg {width:23px;height:23px;display:block}
+.room-mute.muted {background:var(--green-d);border-color:var(--active-border);color:var(--active-text)}
+.room-source select {width:100%;min-height:44px;font-size:16px;text-overflow:ellipsis}
+@media(max-width:400px) {
+    .room-top {gap:6px}
+    .room-top .device-icon {width:34px;height:34px;font-size:19px}
+}
+@media(max-width:360px) {
+    .room-top .device-icon {display:none}
+}
+#operationProgress {
+    position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;
+    transform:translateX(-50%);width:min(92vw,600px);padding:14px 18px;
+    background:var(--panel2);border:1px solid var(--accent-border);color:var(--text);
+    border-radius:13px;font-size:14px;box-shadow:0 6px 25px #0007;
+    z-index:6;overflow-wrap:anywhere;pointer-events:none;
+}
+#operationProgress[hidden] {display:none}

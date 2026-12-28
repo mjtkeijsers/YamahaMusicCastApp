@@ -5,7 +5,7 @@ from typing import cast
 from .demo import Demo
 from .groups import GroupController
 from .media import playback, radio_action
-from .player_power import change_power, context
+from .player_power import change_mute, change_power, context
 from .preset_config import delete_preset, save_preset
 from .presets import activate_preset, vinyl
 from .room_names import import_names, save_settings
@@ -99,6 +99,8 @@ class Controller(GroupController):
                 )
             return result
         if action == "device":
+            if b["kind"] == "mute":
+                return change_mute(self, b["ip"], b["value"], b.get("device_id"))
             if b["kind"] == "source":
                 return select_leader_input(
                     self,

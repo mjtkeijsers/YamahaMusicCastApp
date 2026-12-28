@@ -269,7 +269,9 @@ class BusinessTests(unittest.TestCase):
             path = Path(tmp) / "config.json"
             live = Controller(False, path)
             live.api = self.fake
+            live.add(self.b)
             live.add(self.a)
+            live.add(self.y)
             live.dispatch(
                 {
                     "action": "settings",
@@ -288,6 +290,7 @@ class BusinessTests(unittest.TestCase):
             self.assertEqual(recovered.cfg["main"], new)
             self.assertEqual(recovered.cfg["devices"][new]["name"], "My record player")
             self.assertNotIn(self.a, recovered.cfg["devices"])
+            self.assertEqual(list(recovered.cfg["devices"]), [self.b, new, self.y])
             self.assertFalse(path.with_suffix(".tmp").exists())
 
     def test_discovery_skips_invalid_devices(self) -> None:

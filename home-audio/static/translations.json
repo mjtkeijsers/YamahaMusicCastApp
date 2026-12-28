@@ -1252,6 +1252,20 @@
       "de": "AKTUELLE WIEDERGABE",
       "fr": "LECTURE EN COURS",
       "zh-Hant": "正在播放"
+    },
+    "Dempen {name}": {
+      "nl": "Dempen {name}",
+      "en": "Mute {name}",
+      "de": "{name} stummschalten",
+      "fr": "Couper le son de {name}",
+      "zh-Hant": "將 {name} 靜音"
+    },
+    "Mediaspeler {name} inschakelen…": {
+      "nl": "Mediaspeler {name} inschakelen…",
+      "en": "Switching on media player {name}…",
+      "de": "Mediaplayer {name} wird eingeschaltet…",
+      "fr": "Mise en marche du lecteur {name}…",
+      "zh-Hant": "正在開啟媒體播放器 {name}…"
     }
   },
   "server": {
@@ -2220,6 +2234,13 @@
       "de": "Spotify ist noch nicht zur Wiedergabe bereit.",
       "fr": "Spotify n’est pas encore prêt pour la lecture.",
       "zh-Hant": "Spotify 尚未準備好播放。"
+    },
+    "Dempen niet beschikbaar.": {
+      "nl": "Dempen niet beschikbaar.",
+      "en": "Mute is not available.",
+      "de": "Stummschaltung nicht verfügbar.",
+      "fr": "La mise en sourdine n’est pas disponible.",
+      "zh-Hant": "無法使用靜音功能。"
     }
   }
 }

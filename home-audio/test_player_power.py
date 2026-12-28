@@ -46,6 +46,44 @@ class PlayerPowerTests(unittest.TestCase):
             if "/set" in path or "/start" in path
         ]
 
+    def test_mute_linked_follower_is_independent_and_confirmed(self) -> None:
+        self.power(self.a, "on")
+        self.power(self.b, "on")
+        self.fake.calls.clear()
+        command = {
+            "action": "device",
+            "kind": "mute",
+            "ip": self.b,
+            "value": True,
+            "device_id": self.b,
+        }
+        self.c.dispatch(command)
+        self.assertTrue(self.status(self.b)["mute"])
+        self.assertFalse(self.status(self.a)["mute"])
+        self.assertEqual(self.writes(), [(self.b, "main/setMute")])
+        self.fake.calls.clear()
+        self.c.dispatch(command)
+        self.assertEqual(self.writes(), [])
+
+    def test_mute_rejects_standby_wrong_identity_and_unconfirmed_write(self) -> None:
+        command = {
+            "action": "device",
+            "kind": "mute",
+            "ip": self.a,
+            "value": True,
+            "device_id": self.a,
+        }
+        with self.assertRaisesRegex(Error, "Dempen niet beschikbaar"):
+            self.c.dispatch(command)
+        self.status(self.a)["power"] = "on"
+        with self.assertRaisesRegex(Error, "Apparaat-ID"):
+            self.c.dispatch({**command, "device_id": self.b})
+        self.assertEqual(self.writes(), [])
+        self.fake.overrides[self.a, "main/setMute"] = {"response_code": 0}
+        with self.assertRaisesRegex(Error, "Opdracht niet bevestigd"):
+            self.c.dispatch(command)
+        self.assertEqual(self.writes(), [(self.a, "main/setMute")])
+
     def test_quarter_range_and_multiple_follower_lifecycle(self) -> None:
         self.status(self.a)["max_volume"] = 80
         self.power(self.a, "on")

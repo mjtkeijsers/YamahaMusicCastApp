@@ -119,10 +119,10 @@ Tap a section heading or its chevron to expand or collapse Presets, Radio favour
 | Now Playing | Prefers the powered-on Main receiver, otherwise the only active room when there is one. Shows track, artist, album and artwork when metadata is available. |
 | Playback | Previous, play/pause and next when the source reports support for the command. Spotify Connect can still be used to select music. |
 | Master volume | Adjusts the current linked group, the active RCA vinyl pair or the selected playback device. Relative per-room volume offsets are preserved where possible, within device limits. |
-| Media Players | Automatic power/group lifecycle, individual volume, mute and the verified active leader’s source list. Sliders send coalesced updates while being moved. Room cards dynamically prioritize the current group leader, linked receivers and soundbars, other active rooms, then standby and offline devices. Saved device order is unchanged. |
+| Media Players | Automatic power/group lifecycle, individual volume, mute and the verified active leader’s source list. Sliders send coalesced updates while being moved. Room cards keep the saved device order across power, grouping, and connectivity changes; rediscovery at a new IP preserves the same position. Capability-aware mute sits beside power and verifies the target identity and actual mute status. |
 | Sound Field | Choose firmware-reported modes when supported (for example Stereo on the YAS-306). |
 | Speakers A/B | Independently switch supported stereo receiver outputs. Highlighted buttons indicate the active speaker outputs; status is read from the receiver. Unavailable or standby controls are disabled. |
-| Quick Link / Unlink | Add or remove individual rooms from the current MusicCast group. A warning is retained for PHONO over MusicCast. |
+
 | Radio favourites | When the playback target is on Net Radio, select one of up to nine saved or eight recent stations, or use **Search radio stations** to find new stations. Save the playing station in an available Yamaha preset slot. The display limit does not delete presets. |
 | Create group | Manually choose a group leader and members. Confirmations remain for manual regrouping and unlinking. |
 
@@ -134,6 +134,7 @@ Long titles scroll only when necessary; short titles stay still. The interface r
 - From all standby, power on one room: its verified usable volume range starts at 25%, rounded to its advertised step and current maximum.
 - With exactly one active MusicCast source, power on another room to link it to that leader at the leader’s current usable-range percentage. Power off a follower to unlink it before standby without adjusting volume; power off a leader to detach and stop only its own group.
 - Power acts on a fresh identity, power and distribution snapshot. A stale dashboard, missing device, incompatible link capability, external AirPlay source or competing active sources can prevent automatic linking before any write. When the house begins with multiple standalone sources (as in the demo), use a listening preset or turn off the other rooms first.
+- The individual player power button shows a localized progress notice with the player name while powering on. Volume updates do not show progress notices or move the player cards. The former manual Link/Unlink buttons are no longer in the player cards.
 - Dormant standalone client IDs are cleared only for the player explicitly being woken. Power and distribution writes are not retried automatically; if confirmation fails, inspect the actual state before trying again. Legacy manual grouping remains available pending dashboard parity.
 
 

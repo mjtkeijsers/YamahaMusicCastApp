@@ -124,7 +124,12 @@ class DeviceController:
         if old_id:
             for prev, record in list(self.cfg["devices"].items()):
                 if prev != ip and record.get("device_id") == old_id:
-                    self.cfg["devices"][ip] = self.cfg["devices"].pop(prev)
+                    # A rediscovered identity keeps its saved card position.
+                    self.cfg["devices"] = {
+                        (ip if key == prev else key): value
+                        for key, value in self.cfg["devices"].items()
+                        if key != ip
+                    }
                     self.meta.pop(prev, None)
                     for key in ("main", "satellite"):
                         if self.cfg[key] == prev:
