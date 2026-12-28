@@ -7,7 +7,7 @@ const vm=require('node:vm');
 
 function setup() {
     const source=fs.readFileSync(require.resolve('./static/app.js'),'utf8');
-    const code=source.slice(source.indexOf('let radioData=null;'),source.indexOf("$('saveStation').onclick"));
+    const code=source.slice(source.indexOf('function mediaLeader('),source.indexOf('function renderTransport('))+source.slice(source.indexOf('let radioData=null;'),source.indexOf("$('saveStation').onclick"));
     const nodes=new Map(), listeners={}, timers=new Map();let timerId=0;
     const mutations=[];
     function node(tag='',className='',textContent='') {
@@ -22,8 +22,8 @@ function setup() {
     const requests=[];
     const context=vm.createContext({
         $,el:node,btn:(label,cls,fn)=>Object.assign(node('button',cls,label),{onclick:fn}),
-        URL,t:key=>key, document:{querySelectorAll:()=>[],addEventListener:(name,fn)=>listeners[name]=fn},
-        target:()=>({ip:'192.168.99.4',online:true,status:{power:'on',input:'net_radio'}}),
+        URL,TextEncoder,t:key=>key, document:{querySelectorAll:()=>[],addEventListener:(name,fn)=>listeners[name]=fn},
+        state:{power_context:'snapshot',source_menus:{ip:'192.168.99.4'}},target:()=>({ip:'192.168.99.4',online:true,dist:{role:'none'},status:{power:'on',input:'net_radio'}}),
         nowPlaying:null,token:'token',busy:false,volumeDragging:false,
         setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id),refreshNowPlaying:()=>{},
         action:async(data)=>{mutations.push(data);return true},
@@ -65,7 +65,7 @@ test('search dialog uses currently playing soundbar and plays selected result on
     assert.equal(app.requests[0].ip,'192.168.99.4');
     assert.equal(app.requests[0].query,'CHRISTMAS');
     const button=app.$('radioSearchResults').children[0];
-    assert.equal(button.children[0].src,'http://static.airable.io/09/76/877062.png');
+    assert.equal(button.children[0].src,'/api/radio-artwork?url='+encodeURIComponent('https://static.airable.io/09/76/877062.png'));
     assert.equal(button.children[1].textContent,'Christmas FM');
     assert.equal(app.requests.length,1);
     await app.$('radioSearchResults').children[0].onclick();
@@ -80,6 +80,9 @@ test('station logos use only the permitted artwork host',()=>{
     vm.runInContext("appendRadioLogo($('logo'),'https://example.com/image.png');appendRadioLogo($('logo'),'javascript:alert(1)');appendRadioLogo($('logo'),'https://static.airable.io@evil.example/logo.png')",app.context);
     assert.equal(app.$('logo').children.length,0);
     vm.runInContext("appendRadioLogo($('logo'),'https://static.airable.io/image.png')",app.context);
+    assert.equal(app.$('logo').children.length,1);
+    assert.equal(app.$('logo').children[0].src,'/api/radio-artwork?url='+encodeURIComponent('https://static.airable.io/image.png'));
+    vm.runInContext("appendRadioLogo($('logo'),'https://static.airable.io:444/test.png');appendRadioLogo($('logo'),'https://static.airable.io/image.png#fragment')",app.context);
     assert.equal(app.$('logo').children.length,1);
 });
 
@@ -136,4 +139,13 @@ test('radio follows Now Playing and precedes listening presets; reduced-motion e
     assert.ok(html.indexOf('class="hero"')<html.indexOf('id="radioPanel"'));
     assert.ok(html.indexOf('id="radioPanel"')<html.indexOf('id="presetsContent"'));
     assert.match(css,/@media\(prefers-reduced-motion:reduce\)\s*\{\s*\.radio-grid\.editing[^}]*animation:none/);
+});
+
+test('radio commands stop when another active scope makes the leader ambiguous', async()=>{
+    const app=setup();
+    vm.runInContext("radioIP='192.168.99.4';radioData={presets:[{input:'net_radio',text:'Station'}],recent:[]};radioCards();openRadioSearch();state.source_menus=null",app.context);
+    await app.$('radioPresets').children[0].children[0].onclick();
+    await assert.rejects(vm.runInContext("radioSearchRequest({operation:'play'})",app.context),/Spelerstatus gewijzigd/);
+    assert.equal(app.requests.length,0);
+    assert.equal(app.mutations.length,0);
 });

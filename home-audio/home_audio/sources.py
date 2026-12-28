@@ -61,6 +61,18 @@ def source_menus(
         return None
 
 
+def media_context(controller: GroupController, ip: str, observed: object = None) -> str:
+    """Media commands may only target the one freshly verified active leader."""
+    controller.known(ip)
+    house = _house(controller)
+    current = context(list(house.devices.values()))
+    if current is None or (observed is not None and observed != current):
+        raise Error("Spelerstatus gewijzigd; probeer opnieuw.")
+    if house.active_leader() != ip:
+        raise Error("Alleen de actieve groepsleider kan een bron kiezen.")
+    return current
+
+
 def _same_listening(controller: GroupController, expected: House) -> House:
     current = _confirm_groups(
         controller,

@@ -6,7 +6,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from .controller import Controller
 from .i18n import browser_catalogue, localize_response
-from .radio_search import radio_search
+from .radio_artwork import RadioArtworkCache
+from .radio_search import verified_radio_search
 from .transport import local_ip
 from .types import ROOT, Error, JsonObject
 from .vinyl_art import MAX_ART_REQUEST, art_revision, read_art, set_art
@@ -16,6 +17,7 @@ def make_handler(
     controller: Controller, *, live_test: bool = False
 ) -> type[BaseHTTPRequestHandler]:
     token = secrets.token_urlsafe(32)
+    radio_art = RadioArtworkCache()
 
     class Handler(BaseHTTPRequestHandler):
         def send(
@@ -74,6 +76,13 @@ def make_handler(
                     return self.send({"recent": recent, "presets": presets})
                 except Exception as e:
                     return self.send({"error": str(e)}, 400)
+            if path == "/api/radio-artwork":
+                try:
+                    query = parse_qs(urlsplit(self.path).query)
+                    image, mime = radio_art.get(query.get("url", [""])[0])
+                    return self.send(image, ctype=mime)
+                except Error as exc:
+                    return self.send({"error": str(exc)}, 404)
             if path == "/api/vinyl-art":
                 with controller.lock:
                     art = read_art(controller.cfg)
@@ -159,7 +168,7 @@ def make_handler(
                     elif self.path == "/api/radio-search":
                         if not isinstance(b, dict):
                             raise Error("Ongeldige aanvraag.")
-                        result = radio_search(controller, b)
+                        result = verified_radio_search(controller, b)
                     else:
                         result = {"message": controller.dispatch(b)}
                 self.send(result)

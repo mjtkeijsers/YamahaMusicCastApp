@@ -1,5 +1,12 @@
 {
   "ui": {
+    "Spelerstatus gewijzigd; probeer opnieuw.": {
+      "nl": "Spelerstatus gewijzigd; probeer opnieuw.",
+      "en": "Player state changed; try again.",
+      "de": "Playerstatus geändert; versuchen Sie es erneut.",
+      "fr": "L’état du lecteur a changé ; réessayez.",
+      "zh-Hant": "播放器狀態已變更；請再試一次。"
+    },
     "Vormgeving": {
       "nl": "Vormgeving",
       "en": "Appearance",
@@ -1395,6 +1402,13 @@
     }
   },
   "server": {
+    "Radio-afbeelding niet beschikbaar.": {
+      "nl": "Radio-afbeelding niet beschikbaar.",
+      "en": "Radio artwork unavailable.",
+      "de": "Radio-Bild nicht verfügbar.",
+      "fr": "Image radio indisponible.",
+      "zh-Hant": "無法取得電台圖片。"
+    },
     "Instellingen gewijzigd; open Instellingen opnieuw.": {
       "nl": "Instellingen gewijzigd; open Instellingen opnieuw.",
       "en": "Settings have changed; reopen Settings.",

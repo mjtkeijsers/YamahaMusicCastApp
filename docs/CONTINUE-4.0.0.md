@@ -135,3 +135,14 @@ Owner requested feedback immediately on both receiver on/off actions, not the ge
 ## Continuation checkpoint 7
 
 Owner accepted 6E and confirmed the existing radio interface was the original basis for iOS; preserve layout and interactions. Settings now has Appearance/Rooms/Vinyl/Presets sections, direct six slots, empty-player guidance, visible feedback, stale form protection and retained draft fields when changing the device directory or visiting the existing preset editor. Name synchronization reads and validates every configured identity/name before writes, never writes matching names, confirms each actual change and preserves confirmed partial results. The web keeps immediate browser preferences, presets and artwork rather than copying the iOS all-settings draft transaction. Quality checks: 148 Python, 46 JavaScript, 90% combined coverage. Owner requested completion before thorough hardware testing; continue final technical artwork security/playback eligibility audit, without redesigning radio, then provide one combined test plan. No merge, release or production changes.
+
+## Continuation checkpoint 8 — owner acceptance
+
+Completed the remaining technical radio artwork and one-source media command
+audit; retained the owner's accepted radio layout. All planned implementation
+checkpoints are now available for combined owner testing. Quality gates passed:
+156 Python, 47 JavaScript, 90% combined Python coverage. Follow
+[4.0.0-test-plan.md](4.0.0-test-plan.md) on the detached port 8766 worktree;
+hardware, Safari and skipped checks remain pending. Keep 4.0.0.dev1 and draft
+PR #17 until explicit approval. Do not touch production on port 8765 or the
+read-only iOS reference.

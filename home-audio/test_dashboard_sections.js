@@ -139,7 +139,7 @@ test('power commands carry the observed server context, volume commands do not',
 test('dashboard power is explicit and distinct from room power; standby transport is inert',()=>{
     const source=fs.readFileSync(require.resolve('./static/app.js'),'utf8');
     const helpers=source.slice(source.indexOf('function allStandby('),source.indexOf('function options('));
-    const transport=source.slice(source.indexOf('function renderTransport('),source.indexOf('async function sendPlayback('));
+    const transport=source.slice(source.indexOf('function mediaLeader('),source.indexOf('async function sendPlayback('));
     const received=[], elements={};
     const context=vm.createContext({
         state:{devices:[{ip:'a',online:true,status:{power:'standby',input:'spotify'}}],dashboard_context:'resume-id'},

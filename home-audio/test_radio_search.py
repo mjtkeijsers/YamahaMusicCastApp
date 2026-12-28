@@ -8,7 +8,7 @@ from typing import Any
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from home_audio.radio_search import radio_search
+from home_audio.radio_search import radio_search, verified_radio_search
 from home_audio.types import Error, JsonObject
 from server import Controller, make_handler
 
@@ -173,13 +173,41 @@ class RadioSearchTests(unittest.TestCase):
         self.search(operation="play", offset=3, name="Christmas FM 0")
         self.assertEqual(self.fake.played, ["Christmas FM 0"])
 
+    def test_competing_sources_reject_verified_search(self) -> None:
+        c = Controller(demo=True)
+        c.state()
+        ip = next(iter(c.cfg["devices"]))
+        with self.assertRaisesRegex(Error, "Meerdere actieve bronnen"):
+            verified_radio_search(c, {"ip": ip, "query": "lounge"})
+
+    def test_play_rechecks_scope_after_selecting_result(self) -> None:
+        def reject() -> str:
+            raise Error("Spelerstatus gewijzigd; probeer opnieuw.")
+
+        with self.assertRaisesRegex(Error, "Spelerstatus gewijzigd"):
+            radio_search(
+                self.c,
+                {
+                    "ip": self.ip,
+                    "query": "christmas",
+                    "operation": "play",
+                    "offset": 3,
+                    "name": "Christmas FM 0",
+                },
+                reject,
+            )
+        self.assertEqual(self.fake.played, [])
+
     def test_demo_can_search_play_and_save_a_new_station(self) -> None:
         c = Controller(demo=True)
         ip = next(iter(c.cfg["devices"]))
-        results = radio_search(c, {"ip": ip, "query": "christmas"})["results"]
+        for room in c.cfg["devices"]:
+            c.api(room, "main/setPower", {"power": "on" if room == ip else "standby"})
+        c.state()
+        results = verified_radio_search(c, {"ip": ip, "query": "christmas"})["results"]
         self.assertEqual(len(results), 3)
         station = results[-1]
-        radio_search(
+        verified_radio_search(
             c,
             {
                 "ip": ip,
@@ -212,6 +240,9 @@ class RadioSearchTests(unittest.TestCase):
 
     def test_http_search_returns_real_demo_results(self) -> None:
         c = Controller(demo=True)
+        ip = next(iter(c.cfg["devices"]))
+        for room in c.cfg["devices"]:
+            c.api(room, "main/setPower", {"power": "on" if room == ip else "standby"})
         server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(c))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()

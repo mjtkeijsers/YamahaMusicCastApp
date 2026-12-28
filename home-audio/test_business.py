@@ -1073,7 +1073,35 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(clients(top[self.a]), [self.b])
         self.assertEqual(top[self.y]["role"], "none")
 
+    def single_source(self, ip: str) -> None:
+        for key, device in self.fake.demo.devices.items():
+            device["status"]["power"] = "on" if key == ip else "standby"
+
+    def test_media_rejects_competing_sources_and_stale_context(self) -> None:
+        action = {
+            "action": "radio_select",
+            "ip": self.a,
+            "kind": "preset",
+            "name": "Demo Lounge",
+        }
+        self.fake.calls.clear()
+        with self.assertRaisesRegex(Error, "Meerdere actieve bronnen"):
+            self.c.dispatch(action)
+        with self.assertRaisesRegex(Error, "Meerdere actieve bronnen"):
+            self.c.dispatch({"action": "playback", "ip": self.a, "command": "pause"})
+        self.single_source(self.a)
+        observed = self.c.state()["power_context"]
+        self.fake.demo.devices[self.b]["status"]["power"] = "on"
+        with self.assertRaisesRegex(Error, "Spelerstatus gewijzigd"):
+            self.c.dispatch({**action, "power_context": observed})
+        self.assertEqual(self.fake.mutations("netusb/recallPreset"), [])
+        self.assertEqual(self.fake.mutations("netusb/setPlayback"), [])
+        self.single_source(self.a)
+        self.c.dispatch({**action, "power_context": observed})
+        self.assertEqual(len(self.fake.mutations("netusb/recallPreset")), 1)
+
     def test_playback_checks_capability_before_sending(self) -> None:
+        self.single_source(self.a)
         self.c.setting(self.a, "source", "spotify")
         self.fake.overrides[self.a, "netusb/getPlayInfo"] = {
             "input": "spotify",
@@ -1094,6 +1122,7 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(len(self.fake.mutations("netusb/setPlayback")), 1)
 
     def test_radio_edit_moves_real_slots_and_removes_without_playing(self) -> None:
+        self.single_source(self.a)
         entries = self.fake.demo.devices[self.a]["radio_presets"]
         entries[1] = {"input": "unknown", "text": ""}
         entries[3] = {"input": "spotify", "text": "Other source"}
@@ -1137,6 +1166,7 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(self.fake.mutations("netusb/recallPreset"), [])
 
     def test_radio_edit_rejects_nonradio_crossing_and_unconfirmed_write(self) -> None:
+        self.single_source(self.a)
         entries = self.fake.demo.devices[self.a]["radio_presets"]
         entries[1] = {"input": "spotify", "text": "Other source"}
         snapshot = [[r["input"], r["text"]] for r in entries]
@@ -1161,6 +1191,7 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(len(self.fake.mutations("netusb/movePreset")), 1)
 
     def test_radio_uses_original_slot_index_and_prevents_stale_selection(self) -> None:
+        self.single_source(self.a)
         self.fake.overrides[self.a, "netusb/getRecentInfo"] = {
             "recent_info": [
                 {"input": "unknown", "text": ""},
@@ -1203,6 +1234,7 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(len(self.fake.mutations("netusb/recallRecentItem")), 1)
 
     def test_radio_save_duplicate_full_and_first_empty_slot(self) -> None:
+        self.single_source(self.a)
         self.fake.overrides[self.a, "netusb/getPlayInfo"] = {
             "input": "net_radio",
             "playback": "play",

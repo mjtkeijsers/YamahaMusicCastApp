@@ -301,9 +301,13 @@ let npLoading = false;
 
 let playbackSending = false;
 
+function mediaLeader(d){
+    return Boolean(state.power_context&&d?.online&&d.status?.power==='on'&&
+        ['none','server'].includes(d.dist?.role)&&state.source_menus?.ip===d.ip);
+}
 function renderTransport(m) {
     const p = nowPlaying;
-    const valid = m && p &&
+    const valid = mediaLeader(m) && p &&
         p.ip === m.ip &&
         p.input === m.status?.input &&
         m.status?.power === 'on' &&
@@ -329,7 +333,7 @@ function renderTransport(m) {
 
 async function sendPlayback(command) {
     const m = target();
-    if (!m || busy || playbackSending) return;
+    if (!mediaLeader(m) || busy || playbackSending) return;
 
     playbackSending = true;
     renderTransport(m);
@@ -338,7 +342,7 @@ async function sendPlayback(command) {
         await action({
             action:'playback',
             ip:m.ip,
-            command
+            command,power_context:state.power_context
         });
 
         await refreshNowPlaying();
@@ -445,13 +449,13 @@ function endRadioGesture(e,cancel=false) {
 
 async function editFavourite(kind,from,to) {
     if(!radioEditing || radioEditBusy || busy || !radioData ||
-        target()?.ip!==radioIP)return;
+        !mediaLeader(target())||target()?.ip!==radioIP)return;
     const ip=radioIP;
     const snapshot=radioData.presets.map(x=>[x.input,x.text??'']);
     radioEditBusy=true;
     $('radioPresets').classList.toggle('saving',true);
     try {
-        await action({action:kind,ip,from,to,snapshot});
+        await action({action:kind,ip,from,to,snapshot,power_context:state.power_context});
     } finally {
         radioEditBusy=false;
         $('radioPresets').classList.toggle('saving',false);
@@ -506,23 +510,29 @@ function stationKey(name) {
         .trim().toLowerCase();
 }
 
-function appendRadioLogo(button,logo) {
-    if(!logo) return;
+function radioArtworkURL(logo){
+    if(typeof logo!=='string'||new TextEncoder().encode(logo).length>4096)return '';
     try {
-        const url=new URL(logo);
-        if(url.hostname==='static.airable.io' &&
-           ['http:','https:'].includes(url.protocol) &&
-           !url.username && !url.password) {
-            const img=el('img');
-            img.alt='';
-            img.referrerPolicy='no-referrer';
-            img.loading='lazy';
-            img.draggable=false;
-            img.onerror=()=>{img.hidden=true};
-            img.src=url.href;
-            button.append(img);
-        }
-    } catch(e) {}
+        const value=logo.trim();
+        if(/[\x00-\x20\x7f\\#]/.test(value))return '';
+        const url=new URL(value);
+        if(url.hostname!=='static.airable.io'||url.username||url.password||
+            !['http:','https:'].includes(url.protocol)||url.port||!url.pathname.startsWith('/'))return '';
+        url.protocol='https:';
+        return '/api/radio-artwork?url='+encodeURIComponent(url.href);
+    }catch(e){return ''}
+}
+function appendRadioLogo(button,logo) {
+    const src=radioArtworkURL(logo);
+    if(!src)return;
+    const img=el('img');
+    img.alt='';
+    img.referrerPolicy='no-referrer';
+    img.loading='lazy';
+    img.draggable=false;
+    img.onerror=()=>{img.hidden=true};
+    img.src=src;
+    button.append(img);
 }
 
 function radioCards() {
@@ -546,12 +556,12 @@ function radioCards() {
 
         for(const station of stations) {
             const b=btn('','radio-station',async()=>{
-                if(radioEditing || radioEditBusy || radioGesture)return;
+                if(radioEditing || radioEditBusy || radioGesture||!mediaLeader(target())||target()?.ip!==radioIP)return;
                 if(await action({
                     action:'radio_select',
                     ip:radioIP,
                     kind:kind,
-                    name:station.text
+                    name:station.text,power_context:state.power_context
                 })) {
                     setTimeout(refreshNowPlaying,300);
                     setTimeout(()=>refreshRadioList(true),1200);
@@ -614,8 +624,7 @@ function highlightRadio() {
 async function refreshRadioList(force=false) {
     const m=target();
 
-    if(!m?.online ||
-       m.status?.power!=='on' ||
+    if(!mediaLeader(m) ||
        m.status?.input!=='net_radio' ||
        radioLoading || busy || radioEditBusy || radioGesture || (radioEditing && !force) || volumeDragging ||
        document.hidden) return;
@@ -634,7 +643,7 @@ async function refreshRadioList(force=false) {
 
         if(!r.ok) throw Error(data.error);
 
-        if(target()?.ip===m.ip &&
+        if(mediaLeader(target())&&target()?.ip===m.ip &&
            target()?.status?.input==='net_radio' && !radioGesture && !radioEditBusy &&
            (!radioEditing || force)) {
             radioIP=m.ip;
@@ -652,9 +661,7 @@ async function refreshRadioList(force=false) {
 
 function renderRadioPanel(m) {
     const visible=Boolean(
-        m?.online &&
-        m.status?.power==='on' &&
-        m.status?.input==='net_radio'
+        mediaLeader(m) && m.status?.input==='net_radio'
     );
 
     $('radioPanel').hidden=!visible;
@@ -691,12 +698,12 @@ function renderRadioPanel(m) {
 }
 
 // Browse the active Yamaha device, not the local favourites or recent history.
-let searchIP='', searchQuery='', searchNext=null, searchGeneration=0, searchBusy=false;
+let searchIP='', searchContext=null, searchQuery='', searchNext=null, searchGeneration=0, searchBusy=false;
 
 function openRadioSearch() {
     const m=target();
-    if(!m?.online || m.status?.input!=='net_radio' || m.status?.power!=='on') return;
-    searchIP=m.ip;
+    if(!mediaLeader(m) || m.status?.input!=='net_radio') return;
+    searchIP=m.ip;searchContext=state.power_context;
     searchQuery='';
     searchNext=null;
     searchGeneration++;
@@ -711,10 +718,11 @@ function openRadioSearch() {
 }
 
 async function radioSearchRequest(data) {
+    if(!mediaLeader(target())||target()?.ip!==searchIP)throw Error(t('Spelerstatus gewijzigd; probeer opnieuw.'));
     const response=await apiFetch('/api/radio-search',{
         method:'POST',
         headers:{'Content-Type':'application/json','X-Home-Token':token},
-        body:JSON.stringify({ip:searchIP,...data})
+        body:JSON.stringify({ip:searchIP,power_context:searchContext,...data})
     });
     const result=await response.json();
     if(!response.ok) throw Error(result.error||t('Opdracht mislukt'));
@@ -790,9 +798,9 @@ $('radioSearchDialog').addEventListener('close',()=>{searchGeneration++;searchBu
 
 $('saveStation').onclick=async()=>{
     const m=target();
-    if(!m || busy) return;
+    if(!mediaLeader(m) || busy) return;
 
-    if(await action({action:'radio_save',ip:m.ip})) {
+    if(await action({action:'radio_save',ip:m.ip,power_context:state.power_context})) {
         setTimeout(()=>refreshRadioList(true),800);
         setTimeout(()=>refreshRadioList(true),2200);
     }

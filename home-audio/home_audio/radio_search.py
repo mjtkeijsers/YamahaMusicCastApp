@@ -1,9 +1,12 @@
 """Browse the Yamaha Net Radio catalogue without changing its playback group."""
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from .devices import DeviceController
+from .groups import GroupController
+from .sources import media_context
 from .types import Error, JsonObject
 
 PAGE_SIZE = 8
@@ -131,7 +134,19 @@ def start_search(controller: DeviceController, ip: str, query: str) -> RadioPage
     raise Error("Yamaha heeft geen zoekresultatenlijst geopend.")
 
 
-def radio_search(controller: DeviceController, body: JsonObject) -> JsonObject:
+def verified_radio_search(controller: GroupController, body: JsonObject) -> JsonObject:
+    ip = controller.known(body.get("ip", ""))
+    observed = media_context(controller, ip, body.get("power_context"))
+    return radio_search(
+        controller, body, lambda: media_context(controller, ip, observed)
+    )
+
+
+def radio_search(
+    controller: DeviceController,
+    body: JsonObject,
+    before_play: Callable[[], str] | None = None,
+) -> JsonObject:
     ip = controller.known(body.get("ip", ""))
     status = controller.api(ip, "main/getStatus")
     if status.get("power") != "on" or status.get("input") != "net_radio":
@@ -168,6 +183,8 @@ def radio_search(controller: DeviceController, body: JsonObject) -> JsonObject:
             or not selected.get("attribute", 0) & PLAY
         ):
             raise Error("Radiolijst gewijzigd. Zoek opnieuw.")
+        if before_play is not None:
+            before_play()
         control(controller, ip, "play", offset)
         return {"message": "Station geselecteerd."}
     return {
