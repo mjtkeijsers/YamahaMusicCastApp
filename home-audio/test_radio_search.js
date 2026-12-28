@@ -8,9 +8,11 @@ const vm=require('node:vm');
 function setup() {
     const source=fs.readFileSync(require.resolve('./static/app.js'),'utf8');
     const code=source.slice(source.indexOf('let radioData=null;'),source.indexOf("$('saveStation').onclick"));
-    const nodes=new Map();
+    const nodes=new Map(), listeners={}, timers=new Map();let timerId=0;
+    const mutations=[];
     function node(tag='',className='',textContent='') {
-        return {tag,className,textContent,dataset:{},children:[],hidden:false,
+        return {tag,className,textContent,dataset:{},children:[],hidden:false,style:{},
+            querySelectorAll:()=>[],getBoundingClientRect:()=>({left:0,right:100,top:0,bottom:100}),
             setAttribute(){},append(...children){this.children.push(...children)},
             replaceChildren(){this.children=[]},classList:{toggle(){}},
             showModal(){this.open=true},close(){this.open=false;this.listener?.()},
@@ -20,9 +22,11 @@ function setup() {
     const requests=[];
     const context=vm.createContext({
         $,el:node,btn:(label,cls,fn)=>Object.assign(node('button',cls,label),{onclick:fn}),
-        URL,t:key=>key, document:{querySelectorAll:()=>[]},
+        URL,t:key=>key, document:{querySelectorAll:()=>[],addEventListener:(name,fn)=>listeners[name]=fn},
         target:()=>({ip:'192.168.99.4',online:true,status:{power:'on',input:'net_radio'}}),
-        nowPlaying:null,token:'token',setTimeout:()=>{},refreshNowPlaying:()=>{},
+        nowPlaying:null,token:'token',busy:false,volumeDragging:false,
+        setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id),refreshNowPlaying:()=>{},
+        action:async(data)=>{mutations.push(data);return true},
         apiFetch:async(url,options)=>{
             const data=JSON.parse(options.body);requests.push({url,...data});
             return {ok:true,json:async()=>data.operation==='play'?{message:'ok'}:
@@ -30,17 +34,18 @@ function setup() {
         },
     });
     vm.runInContext(code,context);
-    return {context,$,requests};
+    vm.runInContext('refreshRadioList=async()=>{radioData={presets:[],recent:[]}}',context);
+    return {context,$,requests,listeners,timers,mutations};
 }
 
-test('show nine saved and nine recent stations with a separate dedicated search row',()=>{
+test('show nine saved and eight recent stations with a separate dedicated search row',()=>{
     const app=setup();
     vm.runInContext("radioData={presets:Array.from({length:12},(_,i)=>({input:'net_radio',text:'Station '+i})),recent:Array.from({length:15},(_,i)=>({input:'net_radio',text:'Recent '+i}))};radioCards()",app.context);
     const favourites=app.$('radioPresets').children;
     assert.equal(favourites.length,9);
     const html=fs.readFileSync(require.resolve('./static/index.html'),'utf8');
     assert.match(html, /id="radioPresets"[^>]*><\/div>\s*<button id="radioSearchOpen"[\s\S]*?data-i18n="Zoek radiostations"[\s\S]*?<\/button>\s*<\/div>\s*<\/div>\s*<details class="radio-recent dashboard-card"/);
-    assert.equal(app.$('radioRecent').children.length,9);
+    assert.equal(app.$('radioRecent').children.length,8);
     assert.equal(vm.runInContext('radioData.presets.length',app.context),12);
     vm.runInContext('radioData=null;radioCards()',app.context);
     assert.equal(app.$('radioPresets').children.length,0);
@@ -85,4 +90,50 @@ test('radio search keeps a compact dialog with mobile margins and a non-zooming 
     assert.match(css,/#radioSearchInput\s*\{[^}]*font-size:16px/);
     assert.match(css,/.radio-search-result\s*\{[^}]*min-height:44px/);
     assert.match(html,/id="radioSearchInput"[^>]*enterkeyhint="search"/);
+});
+
+
+test('long press enters edit without play, drag previews one move and drop submits only once',async()=>{
+    const app=setup();
+    vm.runInContext("radioIP='192.168.99.4';radioData={presets:[{input:'net_radio',text:'A'},{input:'unknown',text:''},{input:'net_radio',text:'B'}],recent:[]};radioCards()",app.context);
+    const tiles=app.$('radioPresets').children;
+    app.$('radioPresets').querySelectorAll=()=>tiles;
+    tiles.forEach((tile,i)=>{tile.getBoundingClientRect=()=>({left:100*i,right:100*(i+1)-1,top:0,bottom:100})});
+    const event=(x)=>({button:0,pointerId:1,clientX:x,clientY:50,cancelable:true,preventDefault(){}});
+    tiles[0].children[0].onpointerdown(event(40));
+    [...app.timers.values()][0]();
+    assert.equal(vm.runInContext('radioEditing',app.context),true);
+    app.listeners.pointermove(event(150));
+    assert.equal(app.mutations.length,0);
+    assert.equal(tiles[0].style.order,'1');
+    app.listeners.pointerup(event(150));
+    assert.equal(app.mutations.length,1);
+    assert.equal(app.mutations[0].action,'radio_move');
+    assert.equal(app.mutations[0].from,1);
+    assert.equal(app.mutations[0].to,3);
+    await tiles[0].children[0].onclick();
+    assert.equal(app.mutations.length,1);
+});
+
+test('preview respects original slots and cancellation does not mutate receiver',()=>{
+    const app=setup();
+    assert.deepEqual(Array.from(vm.runInContext('previewFavouriteMove([1,3,7],7,1)',app.context)),[7,1,3]);
+    vm.runInContext("radioData={presets:[{input:'net_radio',text:'Station'}],recent:[]};radioCards();setRadioEditing(true)",app.context);
+    const tile=app.$('radioPresets').children[0];
+    app.$('radioPresets').querySelectorAll=()=>[tile];
+    tile.children[0].onpointerdown({button:0,pointerId:1,clientX:10,clientY:10});
+    app.listeners.pointercancel({pointerId:1});
+    assert.equal(app.mutations.length,0);
+    let consumed=false;
+    app.listeners.click({target:{closest:()=>null},preventDefault(){consumed=true},stopImmediatePropagation(){}});
+    assert.equal(consumed,true);
+    assert.equal(vm.runInContext('radioEditing',app.context),false);
+});
+
+test('radio follows Now Playing and precedes listening presets; reduced-motion edit mode is supported',()=>{
+    const html=fs.readFileSync(require.resolve('./static/index.html'),'utf8');
+    const css=fs.readFileSync(require.resolve('./static/style.css'),'utf8');
+    assert.ok(html.indexOf('class="hero"')<html.indexOf('id="radioPanel"'));
+    assert.ok(html.indexOf('id="radioPanel"')<html.indexOf('id="presetsContent"'));
+    assert.match(css,/@media\(prefers-reduced-motion:reduce\)\s*\{\s*\.radio-grid\.editing[^}]*animation:none/);
 });

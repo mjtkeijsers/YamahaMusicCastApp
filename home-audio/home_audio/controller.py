@@ -56,7 +56,7 @@ class Controller(GroupController):
         if action == "activate_preset":
             return activate_preset(self, b["id"])
 
-        if action in ("radio_select", "radio_save"):
+        if action in ("radio_select", "radio_save", "radio_move", "radio_remove"):
             return radio_action(self, action, b)
 
         if action == "speaker":

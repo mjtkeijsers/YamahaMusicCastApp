@@ -342,6 +342,31 @@
     padding: 11px;
     min-width: 0;
 }
+.radio-favourite {position:relative;min-width:0;}
+.radio-favourite > .radio-station {width:100%;height:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+.radio-remove,.radio-edit-controls {display:none;}
+.radio-grid.editing .radio-favourite > .radio-station {
+    touch-action:none;
+    animation:radio-wobble .26s ease-in-out infinite alternate;
+    padding-top:16px;
+}
+.radio-grid.editing .radio-favourite:nth-child(even) > .radio-station {
+    animation-direction:alternate-reverse;
+}
+.radio-grid.editing .radio-remove {
+    display:grid;place-items:center;position:absolute;z-index:1;
+    top:-6px;left:-6px;width:36px;height:36px;min-height:36px;padding:0;
+    border-radius:50%;background:#68717a;color:white;font-size:23px;
+}
+.radio-grid.editing .radio-edit-controls {display:flex;gap:4px;margin-top:3px;}
+.radio-grid.editing .radio-move {flex:1;min-width:0;padding:3px;min-height:44px;}
+.radio-grid.editing .radio-favourite > .radio-station {height:auto;min-height:65px;}
+.radio-grid.editing .radio-favourite.dragging > .radio-station {animation:none;opacity:.65;}
+.radio-grid.saving {pointer-events:none;opacity:.65;}
+@keyframes radio-wobble {from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+@media(prefers-reduced-motion:reduce) {
+    .radio-grid.editing .radio-favourite > .radio-station {animation:none;}
+}
 .radio-station.active {
     background: var(--selected-bg);
     border-color: var(--selected-border);
@@ -660,3 +685,9 @@ header.settings-section.dashboard-card {
 .dashboard-card:has(> .section-content[hidden]) > .heading,
 header.settings-section.dashboard-card > .heading {margin-bottom:0}
 header.settings-section.dashboard-card #connection {margin-bottom:4px}
+
+#editFavourites[hidden] {display:none;}
+
+#radioPanel .heading {flex-wrap:wrap;}
+#radioPanel .heading h2 {flex:1 1 150px;min-width:0;}
+#radioPanel .heading .text-btn {white-space:normal;overflow-wrap:anywhere;}

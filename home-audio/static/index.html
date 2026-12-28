@@ -27,30 +27,11 @@
     <small id="masterRooms"></small>
 </div>
 <div class="hero-bottom"><span id="active">0</span><span id="linkInfo" data-i18n="Niet gekoppeld">Niet gekoppeld</span></div></section>
-<section class="presets collapsible dashboard-card"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="presetsContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Presets">Presets</span></button></h2></div><div id="presetsContent" class="section-content"><div class="mood-grid" id="customPresets"></div><div class="preset-grid"><button class="preset vinyl" id="vinyl">
-<span class="preset-icon turntable-icon">
-<svg viewBox="0 0 42 32" width="32" height="25"
-     fill="none" stroke="currentColor"
-     stroke-width="1.8" aria-hidden="true">
-    <rect x="1.5" y="2" width="39" height="28" rx="4"/>
-    <circle cx="16" cy="16" r="10"/>
-    <circle cx="16" cy="16" r="7" stroke-width=".7"/>
-    <circle cx="16" cy="16" r="2" fill="currentColor"/>
-    <circle cx="34" cy="8" r="2" fill="currentColor"/>
-    <path d="M34 10 V20 L26 25"
-          stroke-linecap="round"
-          stroke-linejoin="round"/>
-</svg>
-</span>
-<b data-i18n="Vinyl">Vinyl</b><small id="vinylSubtitle" data-i18n="PHONO + CD via RCA">PHONO + CD via RCA</small></button><button class="preset" id="whole"><span class="preset-icon">⌂</span><b data-i18n="Hele huis">Hele huis</b><small>MusicCast Link</small></button><button class="preset" id="repair"><span class="preset-icon">↻</span><b data-i18n="Resync">Resync</b><small data-i18n="Herstel synchronisatie">Herstel synchronisatie</small></button><button class="preset" id="alloff"><span class="preset-icon">⏻</span><b data-i18n="Alles uit">Alles uit</b><small data-i18n="Standby">Standby</small></button></div>
-</div>
-</section>
-<section><div class="heading"><h2 data-i18n="Bron kiezen">Bron kiezen</h2><span id="sourceTarget"></span></div><div class="sources" id="sources"></div></section>
-
 <section id="radioPanel" hidden>
     <div class="collapsible dashboard-card">
     <div class="heading">
         <h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="radioFavouritesContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Radio favourites">Radio favourites</span></button></h2>
+        <button id="editFavourites" class="text-btn" type="button" aria-pressed="false" data-collapse-action data-i18n="Bewerk favorieten" hidden>Bewerk favorieten</button>
         <button id="saveStation" class="text-btn" data-collapse-action>
             <span data-i18n="+ Save current">+ Save current</span>
         </button>
@@ -74,6 +55,26 @@
         <span data-i18n="Vernieuw stations">Vernieuw stations</span>
     </button>
 </section>
+<section class="presets collapsible dashboard-card"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="presetsContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Presets">Presets</span></button></h2></div><div id="presetsContent" class="section-content"><div class="mood-grid" id="customPresets"></div><div class="preset-grid"><button class="preset vinyl" id="vinyl">
+<span class="preset-icon turntable-icon">
+<svg viewBox="0 0 42 32" width="32" height="25"
+     fill="none" stroke="currentColor"
+     stroke-width="1.8" aria-hidden="true">
+    <rect x="1.5" y="2" width="39" height="28" rx="4"/>
+    <circle cx="16" cy="16" r="10"/>
+    <circle cx="16" cy="16" r="7" stroke-width=".7"/>
+    <circle cx="16" cy="16" r="2" fill="currentColor"/>
+    <circle cx="34" cy="8" r="2" fill="currentColor"/>
+    <path d="M34 10 V20 L26 25"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+</svg>
+</span>
+<b data-i18n="Vinyl">Vinyl</b><small id="vinylSubtitle" data-i18n="PHONO + CD via RCA">PHONO + CD via RCA</small></button><button class="preset" id="whole"><span class="preset-icon">⌂</span><b data-i18n="Hele huis">Hele huis</b><small>MusicCast Link</small></button><button class="preset" id="repair"><span class="preset-icon">↻</span><b data-i18n="Resync">Resync</b><small data-i18n="Herstel synchronisatie">Herstel synchronisatie</small></button><button class="preset" id="alloff"><span class="preset-icon">⏻</span><b data-i18n="Alles uit">Alles uit</b><small data-i18n="Standby">Standby</small></button></div>
+</div>
+</section>
+<section><div class="heading"><h2 data-i18n="Bron kiezen">Bron kiezen</h2><span id="sourceTarget"></span></div><div class="sources" id="sources"></div></section>
+
 <section class="collapsible dashboard-card"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="playersContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Media Spelers">Media Spelers</span> <span id="count" class="count">0</span></button></h2><button class="text-btn" id="refresh" data-collapse-action data-i18n="Vernieuwen">Vernieuwen</button></div><div id="playersContent" class="section-content"><div id="rooms"></div></div></section>
 <section class="collapsible dashboard-card"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="false" aria-controls="groupContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Groep samenstellen">Groep samenstellen</span></button></h2></div><div id="groupContent" class="section-content group-panel" hidden><label><span data-i18n="Groepsleider">Groepsleider</span><select id="leader"></select></label><div id="members"></div><div class="group-actions"><button class="primary" id="group" data-i18n="Groeperen">Groeperen</button><button id="unlink" data-i18n="Ontkoppelen">Ontkoppelen</button></div><div class="volume-group"><span data-i18n="Groepsvolume">Groepsvolume</span><button id="lower" aria-label="Groepsvolume lager" data-i18n-aria-label="Groepsvolume lager">−</button><button id="raise" aria-label="Groepsvolume hoger" data-i18n-aria-label="Groepsvolume hoger">+</button></div></div></section>
 <footer data-i18n="Home Audio · lokaal via je thuisnetwerk">Home Audio · lokaal via je thuisnetwerk</footer>

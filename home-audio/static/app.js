@@ -283,6 +283,141 @@ let radioIP='';
 let radioLoading=false;
 let radioLastRequest=0;
 
+let radioEditing=false, radioEditBusy=false, radioGesture=null;
+
+function setRadioEditing(value) {
+    radioEditing=Boolean(value);
+    $('radioPresets').classList.toggle('editing',radioEditing);
+    $('editFavourites').textContent=radioEditing?t('Gereed'):t('Bewerk favorieten');
+    $('editFavourites').setAttribute('aria-pressed',String(radioEditing));
+}
+
+function visibleFavourites() {
+    return (radioData?.presets||[]).map((station,i)=>({...station,slot:i+1}))
+        .filter(x=>x.input==='net_radio' && x.text).slice(0,9);
+}
+
+function previewFavouriteMove(slots,from,to) {
+    const order=[...slots], start=order.indexOf(from), end=order.indexOf(to);
+    if(start<0 || end<0 || start===end)return order;
+    order.splice(end,0,order.splice(start,1)[0]);
+    return order;
+}
+
+function clearRadioGesture() {
+    const g=radioGesture;
+    if(!g)return;
+    clearTimeout(g.timer);
+    for(const tile of g.tiles) {
+        tile.style.order='';
+        tile.classList.toggle('dragging',false);
+    }
+    radioGesture=null;
+}
+
+function beginRadioGesture(e,slot) {
+    if(e.button!==0 || radioGesture || radioEditBusy || busy || radioLoading)return;
+    const tiles=[...$('radioPresets').querySelectorAll('.radio-favourite')];
+    const g={pointer:e.pointerId,from:slot,to:slot,x:e.clientX,y:e.clientY,
+        tiles,rects:tiles.map(tile=>tile.getBoundingClientRect()),started:radioEditing};
+    radioGesture=g;
+    if(!g.started)g.timer=setTimeout(()=>{
+        if(radioGesture===g) {
+            g.started=true;
+            setRadioEditing(true);
+            g.rects=g.tiles.map(tile=>tile.getBoundingClientRect());
+        }
+    },500);
+}
+
+function moveRadioGesture(e) {
+    const g=radioGesture;
+    if(!g || g.pointer!==e.pointerId)return;
+    if(!g.started) {
+        if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>10)clearRadioGesture();
+        return;
+    }
+    if(!g.moved && Math.hypot(e.clientX-g.x,e.clientY-g.y)<=10)return;
+    g.moved=true;
+    if(e.cancelable)e.preventDefault();
+    const i=g.rects.findIndex(r=>e.clientX>=r.left && e.clientX<=r.right &&
+        e.clientY>=r.top && e.clientY<=r.bottom);
+    g.to=i<0?null:Number(g.tiles[i].dataset.slot);
+    const slots=g.tiles.map(tile=>Number(tile.dataset.slot));
+    const order=previewFavouriteMove(slots,g.from,g.to);
+    for(const tile of g.tiles) {
+        tile.style.order=String(order.indexOf(Number(tile.dataset.slot)));
+        tile.classList.toggle('dragging',Number(tile.dataset.slot)===g.from);
+    }
+}
+
+function endRadioGesture(e,cancel=false) {
+    const g=radioGesture;
+    if(!g || g.pointer!==e.pointerId)return;
+    if(g.started && !cancel)moveRadioGesture(e);
+    const move=g.started && g.moved && !cancel && g.to!==null && g.from!==g.to;
+    clearRadioGesture();
+    if(move)void editFavourite('radio_move',g.from,g.to);
+}
+
+async function editFavourite(kind,from,to) {
+    if(!radioEditing || radioEditBusy || busy || !radioData ||
+        target()?.ip!==radioIP)return;
+    const ip=radioIP;
+    const snapshot=radioData.presets.map(x=>[x.input,x.text??'']);
+    radioEditBusy=true;
+    $('radioPresets').classList.toggle('saving',true);
+    try {
+        await action({action:kind,ip,from,to,snapshot});
+    } finally {
+        radioEditBusy=false;
+        $('radioPresets').classList.toggle('saving',false);
+        if(radioIP===ip) {
+            // Never assume a write succeeded, even after an error response.
+            // Remove stale slots until the receiver list can be read again.
+            radioData=null;
+            radioCards();
+            await refreshRadioList(true);
+            if(!radioData)setRadioEditing(false);
+        }
+    }
+}
+
+function radioEditControl(e) {
+    return Boolean(e.target.closest?.('.radio-favourite, #editFavourites'));
+}
+
+// Consume an outside tap instead of activating another dashboard control.
+document.addEventListener('pointerdown',e=>{
+    if(radioEditing && !radioEditControl(e)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+    }
+},true);
+document.addEventListener('click',e=>{
+    if(radioEditing && !radioEditControl(e)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        clearRadioGesture();
+        setRadioEditing(false);
+    }
+},true);
+document.addEventListener('pointermove',moveRadioGesture,{passive:false});
+document.addEventListener('pointerup',e=>endRadioGesture(e));
+document.addEventListener('pointercancel',e=>endRadioGesture(e,true));
+document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && radioEditing) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        clearRadioGesture();
+        setRadioEditing(false);
+        $('editFavourites').focus();
+    }
+},true);
+$('editFavourites').onclick=()=>{
+    if(!radioEditBusy && visibleFavourites().length)setRadioEditing(!radioEditing);
+};
+
 function stationKey(name) {
     return String(name||'').split(' (')[0]
         .trim().toLowerCase();
@@ -299,6 +434,7 @@ function appendRadioLogo(button,logo) {
             img.alt='';
             img.referrerPolicy='no-referrer';
             img.loading='lazy';
+            img.draggable=false;
             img.onerror=()=>{img.hidden=true};
             img.src=url.href;
             button.append(img);
@@ -314,9 +450,9 @@ function radioCards() {
         const container=$(id);
         container.replaceChildren();
 
-        const stations=(items||[]).filter(x=>
+        const stations=kind==='preset'?visibleFavourites():(items||[]).filter(x=>
             x.input==='net_radio' && x.text
-        ).slice(0,9);
+        ).slice(0,8);
 
         if(radioData && !stations.length) {
             container.append(el('div','radio-empty',
@@ -327,6 +463,7 @@ function radioCards() {
 
         for(const station of stations) {
             const b=btn('','radio-station',async()=>{
+                if(radioEditing || radioEditBusy || radioGesture)return;
                 if(await action({
                     action:'radio_select',
                     ip:radioIP,
@@ -339,6 +476,7 @@ function radioCards() {
             });
 
             b.dataset.station=stationKey(station.text);
+            b.setAttribute('aria-label',station.text);
 
             const match=(radioData.recent||[]).find(x=>
                 stationKey(x.text)===stationKey(station.text)
@@ -351,11 +489,32 @@ function radioCards() {
             b.append(el('span',null,
                 station.text.split(' (')[0]));
 
-            container.append(b);
+            if(kind==='preset') {
+                const tile=el('div','radio-favourite');
+                tile.dataset.slot=String(station.slot);
+                b.onpointerdown=e=>beginRadioGesture(e,station.slot);
+                b.ondragstart=e=>e.preventDefault();
+                b.oncontextmenu=e=>{e.preventDefault();if(!radioEditBusy)setRadioEditing(true)};
+                const remove=btn('−','radio-remove',()=>editFavourite('radio_remove',station.slot));
+                remove.setAttribute('aria-label',t('Verwijder favoriet {name}',{name:station.text}));
+                const controls=el('div','radio-edit-controls');
+                const index=stations.indexOf(station);
+                for(const [delta,label,key] of [[-1,'←','Verplaats {name} naar voren'],[1,'→','Verplaats {name} naar achteren']]) {
+                    const peer=stations[index+delta];
+                    const move=btn(label,'radio-move',()=>peer&&editFavourite('radio_move',station.slot,peer.slot));
+                    move.disabled=!peer;
+                    move.setAttribute('aria-label',t(key,{name:station.text}));
+                    controls.append(move);
+                }
+                tile.append(b,remove,controls);
+                container.append(tile);
+            } else container.append(b);
         }
 
     }
-
+    $('editFavourites').hidden=!visibleFavourites().length;
+    // Keep edit mode across successful moves/deletions; no stations means done.
+    if(radioData && !visibleFavourites().length)setRadioEditing(false);
     highlightRadio();
 }
 
@@ -375,7 +534,7 @@ async function refreshRadioList(force=false) {
     if(!m?.online ||
        m.status?.power!=='on' ||
        m.status?.input!=='net_radio' ||
-       radioLoading || busy || volumeDragging ||
+       radioLoading || busy || radioEditBusy || radioGesture || (radioEditing && !force) || volumeDragging ||
        document.hidden) return;
 
     if(!force && Date.now()-radioLastRequest<15000) return;
@@ -393,7 +552,8 @@ async function refreshRadioList(force=false) {
         if(!r.ok) throw Error(data.error);
 
         if(target()?.ip===m.ip &&
-           target()?.status?.input==='net_radio') {
+           target()?.status?.input==='net_radio' && !radioGesture && !radioEditBusy &&
+           (!radioEditing || force)) {
             radioIP=m.ip;
             radioData=data;
             radioCards();
@@ -401,6 +561,7 @@ async function refreshRadioList(force=false) {
 
     } catch(e) {
         $('radioRecent').textContent=e.message;
+        if(!radioData)setRadioEditing(false);
     } finally {
         radioLoading=false;
     }
@@ -414,9 +575,12 @@ function renderRadioPanel(m) {
     );
 
     $('radioPanel').hidden=!visible;
+    if($('radioFavouritesContent').hidden && radioEditing) {clearRadioGesture();setRadioEditing(false);}
     if($('radioSearchDialog').open && (!visible || m.ip!==searchIP)) $('radioSearchDialog').close();
 
     if(!visible) {
+        clearRadioGesture();
+        setRadioEditing(false);
         radioData=null;
         radioIP='';
         radioLastRequest=0;
@@ -424,6 +588,8 @@ function renderRadioPanel(m) {
     }
 
     if(radioIP!==m.ip) {
+        clearRadioGesture();
+        setRadioEditing(false);
         radioIP=m.ip;
         radioData=null;
         radioLastRequest=0;

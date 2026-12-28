@@ -1008,6 +1008,73 @@ class BusinessTests(unittest.TestCase):
             self.c.dispatch({"action": "playback", "ip": self.a, "command": "pause"})
         self.assertEqual(len(self.fake.mutations("netusb/setPlayback")), 1)
 
+    def test_radio_edit_moves_real_slots_and_removes_without_playing(self) -> None:
+        entries = self.fake.demo.devices[self.a]["radio_presets"]
+        entries[1] = {"input": "unknown", "text": ""}
+        entries[3] = {"input": "spotify", "text": "Other source"}
+        snapshot = [[r["input"], r["text"]] for r in entries]
+        self.fake.calls.clear()
+        self.c.dispatch(
+            {
+                "action": "radio_move",
+                "ip": self.a,
+                "from": 1,
+                "to": 3,
+                "snapshot": snapshot,
+            }
+        )
+        self.assertEqual(
+            self.fake.mutations("netusb/movePreset"),
+            [(self.a, {"from": 1, "to": 3}, None)],
+        )
+        self.assertEqual(
+            [r["text"] for r in entries[:4]],
+            ["", "Demo News", "Demo Lounge", "Other source"],
+        )
+        with self.assertRaisesRegex(Error, "Favorieten gewijzigd"):
+            self.c.dispatch(
+                {
+                    "action": "radio_remove",
+                    "ip": self.a,
+                    "from": 3,
+                    "snapshot": snapshot,
+                }
+            )
+        snapshot = [[r["input"], r["text"]] for r in entries]
+        self.c.dispatch(
+            {"action": "radio_remove", "ip": self.a, "from": 2, "snapshot": snapshot}
+        )
+        self.assertEqual(entries[1], {"input": "unknown", "text": ""})
+        self.assertEqual(entries[3]["text"], "Other source")
+        self.assertEqual(
+            self.fake.mutations("netusb/clearPreset"), [(self.a, {"num": 2}, None)]
+        )
+        self.assertEqual(self.fake.mutations("netusb/recallPreset"), [])
+
+    def test_radio_edit_rejects_nonradio_crossing_and_unconfirmed_write(self) -> None:
+        entries = self.fake.demo.devices[self.a]["radio_presets"]
+        entries[1] = {"input": "spotify", "text": "Other source"}
+        snapshot = [[r["input"], r["text"]] for r in entries]
+        request = {
+            "action": "radio_move",
+            "ip": self.a,
+            "from": 1,
+            "to": 3,
+            "snapshot": snapshot,
+        }
+        self.fake.calls.clear()
+        with self.assertRaisesRegex(Error, "andere Yamaha-presets"):
+            self.c.dispatch(request)
+        self.assertEqual(self.fake.mutations("netusb/movePreset"), [])
+        with self.assertRaisesRegex(Error, "Ongeldige favoriet"):
+            self.c.dispatch({**request, "to": 2})
+        entries[1] = {"input": "unknown", "text": ""}
+        request["snapshot"] = [[r["input"], r["text"]] for r in entries]
+        self.fake.overrides[self.a, "netusb/movePreset"] = {"response_code": 0}
+        with self.assertRaisesRegex(Error, "niet bevestigd"):
+            self.c.dispatch(request)
+        self.assertEqual(len(self.fake.mutations("netusb/movePreset")), 1)
+
     def test_radio_uses_original_slot_index_and_prevents_stale_selection(self) -> None:
         self.fake.overrides[self.a, "netusb/getRecentInfo"] = {
             "recent_info": [

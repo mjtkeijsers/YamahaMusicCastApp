@@ -192,7 +192,7 @@ class RadioSearchTests(unittest.TestCase):
         self.assertEqual(c.api(ip, "netusb/getPlayInfo")["artist"], station["text"])
         c.dispatch({"action": "radio_save", "ip": ip})
         self.assertEqual(
-            c.api(ip, "netusb/getPresetInfo")["preset_info"][0]["text"], station["text"]
+            c.api(ip, "netusb/getPresetInfo")["preset_info"][3]["text"], station["text"]
         )
 
     def test_http_search_requires_token_and_local_origin(self) -> None:

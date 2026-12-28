@@ -1175,6 +1175,41 @@
       "de": "Raum {n} entfernen",
       "fr": "Retirer la pièce {n}",
       "zh-Hant": "移除房間 {n}"
+    },
+    "Bewerk favorieten": {
+      "nl": "Bewerk favorieten",
+      "en": "Edit favourites",
+      "de": "Favoriten bearbeiten",
+      "fr": "Modifier les favoris",
+      "zh-Hant": "編輯收藏"
+    },
+    "Gereed": {
+      "nl": "Gereed",
+      "en": "Done",
+      "de": "Fertig",
+      "fr": "Terminé",
+      "zh-Hant": "完成"
+    },
+    "Verwijder favoriet {name}": {
+      "nl": "Verwijder favoriet {name}",
+      "en": "Remove favourite {name}",
+      "de": "Favorit {name} entfernen",
+      "fr": "Retirer le favori {name}",
+      "zh-Hant": "移除收藏 {name}"
+    },
+    "Verplaats {name} naar voren": {
+      "nl": "Verplaats {name} naar voren",
+      "en": "Move {name} earlier",
+      "de": "{name} nach vorne verschieben",
+      "fr": "Déplacer {name} avant",
+      "zh-Hant": "向前移動 {name}"
+    },
+    "Verplaats {name} naar achteren": {
+      "nl": "Verplaats {name} naar achteren",
+      "en": "Move {name} later",
+      "de": "{name} nach hinten verschieben",
+      "fr": "Déplacer {name} après",
+      "zh-Hant": "向後移動 {name}"
     }
   },
   "server": {
@@ -2024,6 +2059,48 @@
       "de": "Ein-/Ausschalten nicht verfügbar: {name}",
       "fr": "Commande d’alimentation indisponible : {name}",
       "zh-Hant": "無法控制電源：{name}"
+    },
+    "Ongeldige favorietenlijst.": {
+      "nl": "Ongeldige favorietenlijst.",
+      "en": "Invalid favourites list.",
+      "de": "Ungültige Favoritenliste.",
+      "fr": "Liste de favoris non valide.",
+      "zh-Hant": "收藏清單無效。"
+    },
+    "Favorieten gewijzigd. Vernieuw de lijst.": {
+      "nl": "Favorieten gewijzigd. Vernieuw de lijst.",
+      "en": "Favourites changed. Refresh the list.",
+      "de": "Favoriten geändert. Liste aktualisieren.",
+      "fr": "Les favoris ont changé. Actualisez la liste.",
+      "zh-Hant": "收藏已變更。請重新整理清單。"
+    },
+    "Ongeldige favoriet.": {
+      "nl": "Ongeldige favoriet.",
+      "en": "Invalid favourite.",
+      "de": "Ungültiger Favorit.",
+      "fr": "Favori non valide.",
+      "zh-Hant": "收藏無效。"
+    },
+    "Verplaatsen kan geen andere Yamaha-presets passeren.": {
+      "nl": "Verplaatsen kan geen andere Yamaha-presets passeren.",
+      "en": "A move cannot cross other Yamaha presets.",
+      "de": "Beim Verschieben dürfen keine anderen Yamaha-Speicherplätze übersprungen werden.",
+      "fr": "Le déplacement ne peut pas traverser d’autres présélections Yamaha.",
+      "zh-Hant": "移動不能跨越其他 Yamaha 預設。"
+    },
+    "Wijziging van favorieten niet bevestigd. Vernieuw de lijst.": {
+      "nl": "Wijziging van favorieten niet bevestigd. Vernieuw de lijst.",
+      "en": "Favourite change not confirmed. Refresh the list.",
+      "de": "Favoritenänderung nicht bestätigt. Liste aktualisieren.",
+      "fr": "Modification des favoris non confirmée. Actualisez la liste.",
+      "zh-Hant": "收藏變更未確認。請重新整理清單。"
+    },
+    "Favorieten bijgewerkt.": {
+      "nl": "Favorieten bijgewerkt.",
+      "en": "Favourites updated.",
+      "de": "Favoriten aktualisiert.",
+      "fr": "Favoris mis à jour.",
+      "zh-Hant": "收藏已更新。"
     }
   }
 }

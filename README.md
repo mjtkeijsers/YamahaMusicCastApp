@@ -36,6 +36,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Up to six configurable one-tap listening presets, each using one source and an exclusive listening group, plus all-house grouping, standby and Resync. Vinyl supports a Main receiver alone or an optional RCA-connected Satellite.
 - Automatic MusicCast group names in Spotify Connect: configured preset names or the leader plus the actual linked-room count.
 - Internet radio favourites and recent stations (up to nine in each grid), plus searchable Yamaha Net Radio catalogue on compatible receivers and soundbars.
+- Radio favourites support long-press editing, wobble, drag reorder, keyboard-accessible move buttons and removal, using confirmed Yamaha preset slot operations.
 - iPhone Home Screen and browser icon inspired by classic silver Hi-Fi equipment, with a blue background in demo mode to distinguish it from live control.
 - Local, dependency-free Python backend with HTML, CSS and JavaScript; no application framework or cloud backend.
 
