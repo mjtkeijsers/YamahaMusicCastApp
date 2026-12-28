@@ -2199,6 +2199,27 @@
       "de": "Hörauswahl fortgesetzt.",
       "fr": "Sélection d’écoute reprise.",
       "zh-Hant": "已恢復聆聽選擇。"
+    },
+    "Alleen de actieve groepsleider kan een bron kiezen.": {
+      "nl": "Alleen de actieve groepsleider kan een bron kiezen.",
+      "en": "Only the active group leader can select a source.",
+      "de": "Nur der aktive Gruppenleiter kann eine Quelle wählen.",
+      "fr": "Seul le responsable actif du groupe peut choisir une source.",
+      "zh-Hant": "只有使用中的群組主機可以選擇音源。"
+    },
+    "Spotify-afspelen niet bevestigd.": {
+      "nl": "Spotify-afspelen niet bevestigd.",
+      "en": "Spotify playback was not confirmed.",
+      "de": "Spotify-Wiedergabe wurde nicht bestätigt.",
+      "fr": "La lecture Spotify n’a pas été confirmée.",
+      "zh-Hant": "未能確認 Spotify 播放。"
+    },
+    "Spotify is nog niet klaar om af te spelen.": {
+      "nl": "Spotify is nog niet klaar om af te spelen.",
+      "en": "Spotify is not ready to play yet.",
+      "de": "Spotify ist noch nicht zur Wiedergabe bereit.",
+      "fr": "Spotify n’est pas encore prêt pour la lecture.",
+      "zh-Hant": "Spotify 尚未準備好播放。"
     }
   }
 }

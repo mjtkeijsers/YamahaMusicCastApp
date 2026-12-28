@@ -37,6 +37,7 @@ class Demo:
                     "sound_program": "stereo",
                 },
                 "dist": {"role": "none", "group_id": ZERO, "client_list": []},
+                "spotify_playback": "stop",
                 "radio_layer": 0,
                 "radio_results": [],
                 "radio_station": "Demo Lounge",
@@ -118,6 +119,8 @@ class Demo:
         elif path == "main/setMute":
             s["mute"] = p["enable"] == "true"
         elif path == "main/setInput":
+            if p["input"] == "spotify" and s["input"] != "spotify":
+                d["spotify_playback"] = "stop"
             s["input"] = p["input"]
         elif path == "main/setSoundProgram":
             s["sound_program"] = p["program"]
@@ -222,10 +225,14 @@ class Demo:
                 "input": s["input"],
                 "artist": d["radio_station"],
                 "track": "Demo internetradio",
-                "playback": "play",
+                "playback": d["spotify_playback"]
+                if s["input"] == "spotify"
+                else "play",
+                "attribute": 29,
             }
         elif path == "netusb/setPlayback":
-            pass
+            if s["input"] == "spotify" and p["playback"] in ("play", "pause"):
+                d["spotify_playback"] = p["playback"]
         else:
             raise Error("Onbekend demo-eindpunt: " + path)
         return json.loads(json.dumps({"response_code": 0, **out}))

@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 let state={devices:[],main:'',satellite:''}, token='', busy=false, loading=false, leader='', members=new Set(), initialized=false;
 const names={net_radio:'Internetradio',spotify:'Spotify',phono:'PHONO',cd:'CD',tv:'TV',bluetooth:'Bluetooth',server:'Muziekserver',mc_link:'MusicCast Link',airplay:'AirPlay',stereo:'Stereo',music:'Music',movie:'Movie',tv_program:'TV',optical1:'Optisch 1',line1:'LINE 1'};
 const rawTitle=(v,d)=>d?.labels?.[v]||names[v]||String(v||'—').replaceAll('_',' ');
-const title=(v,d)=>localizeSource(v,rawTitle(v,d),d?.labels?.[v]);
+const title=(v,d)=>v==='phono'?'PHONO':localizeSource(v,rawTitle(v,d),d?.labels?.[v]);
 const el=(tag,cls,text)=>{let x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x};
 const device=ip=>state.devices.find(d=>d.ip===ip);
 const main=()=>device(state.main);
@@ -24,7 +24,7 @@ const target=()=>{
 };
 const groupRole=d=>d?.dist?.role||'none';
 function toast(msg,error=false){if($('presetEditor')?.open){const notice=$('presetMessage');notice.textContent=msg;notice.hidden=false;notice.classList.toggle('error-line',error)}let t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true},error?13000:5500)}
-async function refresh(force=false){if(volumeDragging||volumePending.size||loading||busy&&!force||document.hidden&&!force)return;loading=true;try{let r=await apiFetch('/api/state',{cache:'no-store'});if(!r.ok)throw Error(t('Server niet bereikbaar'));state=await r.json();token=state.token;if(!initialized){leader=state.main||state.devices[0]?.ip||'';initialized=true}if(!device(leader))leader=state.main||state.devices[0]?.ip||'';if(!document.querySelector('input[type=range]:active')&&!document.querySelector('.room select:focus'))render();}catch(e){$('connection').textContent=t('Server niet bereikbaar');if(force)toast(e.message,true)}finally{loading=false}}
+async function refresh(force=false){if(volumeDragging||volumePending.size||loading||busy&&!force||document.hidden&&!force)return;loading=true;try{let r=await apiFetch('/api/state',{cache:'no-store'});if(!r.ok)throw Error(t('Server niet bereikbaar'));state=await r.json();token=state.token;if(!initialized){leader=state.main||state.devices[0]?.ip||'';initialized=true}if(!device(leader))leader=state.main||state.devices[0]?.ip||'';if(!document.querySelector('input[type=range]:active')&&!document.querySelector('.room select:focus, #nowSourceSelect:focus'))render();}catch(e){$('connection').textContent=t('Server niet bereikbaar');if(force)toast(e.message,true)}finally{loading=false}}
 async function action(data,path='/api/action'){if(busy)return false;busy=true;document.body.setAttribute('aria-busy','true');try{let r=await apiFetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Home-Token':token},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.error||t('Opdracht mislukt'));toast(j.message);if(path==='/api/vinyl-art'){state.vinyl_art=j.revision;renderNowPlaying(target())}await refresh(true);return true}catch(e){toast(e.message,true);await refresh(true);return false}finally{busy=false;document.body.removeAttribute('aria-busy')}}
 
 let volumePending = new Map();
@@ -198,21 +198,26 @@ $('masterSlider').onpointercancel = () => {
 };
 
 
-const hiddenSources = new Set([
-    'napster', 'juke', 'qbuz', 'qobuz',
-    'tidal', 'deezer', 'tuner',
-    'optical1', 'optical2',
-    'coaxial1', 'coaxial2'
-]);
-
-function visibleSource(src, d) {
-    const normalize = v =>
-        String(v).toLowerCase().replace(/[^a-z0-9]/g, '');
-
-    return !hiddenSources.has(normalize(src)) &&
-           !hiddenSources.has(normalize(rawTitle(src,d)));
+function selectableInputs(d) {
+    const inputs=[...new Set((d?.inputs||[]).filter(s=>!['','mc_link','airplay','napster'].includes(s.toLowerCase())))];
+    return ['net_radio','spotify'].filter(s=>inputs.includes(s)).concat(inputs.filter(s=>!['net_radio','spotify'].includes(s)));
 }
 
+function populateSourceSelect(select,d,menu,observed) {
+    const choices=state.source_menus?.ip===d?.ip ? state.source_menus?.[menu]||[] : [];
+    if(!observed||!choices.length) return false;
+    const current=d.status?.input;
+    const values=choices.map(s=>[s,title(s,d)]);
+    if(!choices.includes(current)) values.unshift(['',title(current,d)||t('Bron kiezen')]);
+    options(select,values,choices.includes(current)?current:'');
+    if(select.options[0]?.value==='') select.options[0].disabled=true;
+    select.onchange=()=>{
+        const value=select.value;
+        select.blur();
+        if(choices.includes(value)) action({action:'device',ip:d.ip,kind:'source',value,menu,power_context:observed});
+    };
+    return true;
+}
 
 let nowPlaying = null;
 let npLoading = false;
@@ -1020,7 +1025,7 @@ function renderPresetRooms() {
             const d=presetDevice(room.device_id);
             const source=el('select');
             source.setAttribute('aria-label',t('Bron'));
-            const sources=(d?.inputs||[]).filter(s=>!['','mc_link','airplay','napster'].includes(s.toLowerCase())).map(s=>[s,title(s,d)]);
+            const sources=selectableInputs(d).map(s=>[s,title(s,d)]);
             if(room.source&&!sources.some(([s])=>s===room.source))room.source='';
             options(source,sources,room.source,t('Kies bron'));
             source.onchange=()=>room.source=source.value;
@@ -1122,45 +1127,13 @@ function render(){
  $('mainPower').setAttribute('aria-label',allStandby()?t('Luisterselectie hervatten'):t('Luisteren stoppen'));
  $('count').textContent=ds.length;
 
- let sourceRoomSelect=$('sourceRoomSelect');
+ const sourceSelect=$('nowSourceSelect');
+ const sourceAvailable=populateSourceSelect(sourceSelect,m,'now_playing',state.power_context);
+ sourceSelect.hidden=!sourceAvailable;
+ $('nowSourceFixed').hidden=sourceAvailable||!m||m.status?.power!=='on';
+ $('nowSourceFixed').textContent=m?title(m.status?.input,m):'';
+ $('nowSource').hidden=sourceSelect.hidden&&$('nowSourceFixed').hidden;
 
- if(!sourceRoomSelect){
-    sourceRoomSelect=el('select');
-    sourceRoomSelect.id='sourceRoomSelect';
-    sourceRoomSelect.setAttribute('aria-label',t('Ruimte voor bronselectie'));
-    sourceRoomSelect.onchange=()=>render();
-    $('sourceTarget').replaceChildren(sourceRoomSelect);
- }
-
- let sourceChoices=[
-    ['', t('Auto')+' · '+(m?.name||'')],
-    ...ds.map(d=>[d.ip,d.name+(!d.online?' ('+t('Offline')+')':'')])
- ];
-
- let sourceSignature=JSON.stringify(sourceChoices);
-
- if(sourceRoomSelect.dataset.signature!==sourceSignature){
-    let previous=sourceRoomSelect.value;
-    options(sourceRoomSelect,sourceChoices,previous);
-    if(!device(previous))sourceRoomSelect.value='';
-    sourceRoomSelect.dataset.signature=sourceSignature;
- }
-
- let sourceRoom=device(sourceRoomSelect.value)||m;
-
- $('sources').replaceChildren();
-
- for(let src of (sourceRoom?.inputs||[])
-    .filter(s=>s!=='mc_link' && visibleSource(s,sourceRoom))){
-    let b=btn(title(src,sourceRoom),
-        'source'+(sourceRoom.status?.input===src?' selected':''),
-        ()=>cmd(sourceRoom.ip,'source',src));
-    b.disabled=!sourceRoom.online;
-    $('sources').append(b);
- }
-
- if(!sourceRoom)$('sources').append(
-    el('div','empty',t('Voeg eerst een Yamaha toe.')));
  $('rooms').replaceChildren();
  for(let d of orderRoomCards(ds,m)){
   let s=d.status||{},r=d.volume_range||{},active=d.online&&s.power==='on',card=el('article','room'),row=el('div','room-top'),icon=el('div','device-icon',d.model?.includes('YAS')?'▰':'▥'),info=el('div','room-title'),name=el('b',null,d.name);
@@ -1185,7 +1158,7 @@ sl.onchange=()=>{
 };vr.append(el('span',null,'♪'),sl,v);card.append(vr)
   }
   if(d.online){
-   let controls=el('div','room-controls'),src=el('select');src.setAttribute('aria-label',t('Bron {name}',{name:d.name}));options(src,(d.inputs||[]).filter(x=>visibleSource(x,d)).map(x=>[x,title(x,d)]),s.input,t('Bron kiezen'));src.onchange=()=>{if(src.value&&src.value!=='mc_link')cmd(d.ip,'source',src.value)};for(let opt of src.options)if(opt.value==='mc_link')opt.disabled=true;controls.append(src);let mute=btn(s.mute?t('Geluid aan'):t('Mute'),'',()=>cmd(d.ip,'mute',!s.mute));mute.disabled=!active;controls.append(mute);card.append(controls);
+   let controls=el('div','room-controls'),src=el('select');src.setAttribute('aria-label',t('Bron {name}',{name:d.name}));if(populateSourceSelect(src,d,'player',state.power_context))controls.append(src);let mute=btn(s.mute?t('Geluid aan'):t('Mute'),'',()=>cmd(d.ip,'mute',!s.mute));mute.disabled=!active;controls.append(mute);card.append(controls);
    if(d.modes?.length){let lab=el('div','room-controls'),label=el('label',null,t('Sound Field')),mode=el('select');mode.setAttribute('aria-label',t('Sound Field {name}',{name:d.name}));options(mode,d.modes.map(x=>[x,title(x)]),s.sound_program,t('Kies modus'));mode.disabled=!active;mode.onchange=()=>{if(mode.value)cmd(d.ip,'mode',mode.value)};lab.append(label,mode);card.append(lab)}
   }else if(d.error)card.append(el('div','error-line',d.error));
   const speakers=renderSpeakers(d,active);if(speakers)card.append(speakers);
@@ -1367,7 +1340,6 @@ $('languageSelect').onchange=()=>{
     refreshSettingsLanguage();
     $('toast').hidden=true;
     $('vinylArtMessage').textContent='';
-    if($('sourceRoomSelect')) $('sourceRoomSelect').setAttribute('aria-label',t('Ruimte voor bronselectie'));
     render();
     radioCards();
     refresh(true);
@@ -1430,17 +1402,6 @@ function initDashboardSections() {
 initDashboardSections();
 initColourTheme();
 applyLanguage();refresh(true);setInterval(()=>refresh(),4500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
-
-// Position radio panel above source selection
-{
-    const radio = document.getElementById('radioPanel');
-    const sources = document.getElementById('sources');
-    const section = sources?.closest('section');
-
-    if (radio && section) {
-        section.before(radio);
-    }
-}
 
 // Move Home Audio header and settings to bottom
 {

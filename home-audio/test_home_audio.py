@@ -18,6 +18,7 @@ class Tests(unittest.TestCase):
         self.c = Controller(True)
         self.demo = cast(Demo, self.c.api)
         self.a, self.b, self.r, self.y, self.z = list(self.demo.devices)
+        self.c.state()
 
     def test_features(self) -> None:
         st = self.c.state()
@@ -143,9 +144,17 @@ class Tests(unittest.TestCase):
             self.assertIn(b'src="/room-order.js"', page)
             with urllib.request.urlopen(base + "/room-order.js") as asset:
                 self.assertIn(b"function orderRoomCards", asset.read())
+            for ip in (self.b, self.r, self.y, self.z):
+                self.c.setting(ip, "power", "standby")
             state = json.load(urllib.request.urlopen(base + "/api/state"))
             data = json.dumps(
-                {"action": "device", "ip": self.a, "kind": "source", "value": "cd"}
+                {
+                    "action": "device",
+                    "ip": self.a,
+                    "kind": "source",
+                    "value": "cd",
+                    "power_context": state["power_context"],
+                }
             ).encode()
             req = urllib.request.Request(
                 base + "/api/action",

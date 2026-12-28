@@ -9,6 +9,7 @@ from .player_power import change_power, context
 from .preset_config import delete_preset, save_preset
 from .presets import activate_preset, vinyl
 from .room_names import import_names, save_settings
+from .sources import select_leader_input, source_menus
 from .speakers import switch_speaker
 from .standby import (
     dashboard_available,
@@ -28,6 +29,7 @@ class Controller(GroupController):
         state["power_context"] = context(state["devices"])
         state["dashboard_context"] = dashboard_context(self, state["power_context"])
         state["dashboard_power_available"] = dashboard_available(self, state["devices"])
+        state["source_menus"] = source_menus(self, state["devices"])
         return state
 
     def vinyl(self) -> str:
@@ -97,6 +99,14 @@ class Controller(GroupController):
                 )
             return result
         if action == "device":
+            if b["kind"] == "source":
+                return select_leader_input(
+                    self,
+                    b["ip"],
+                    b["value"],
+                    b.get("power_context"),
+                    b.get("menu", "player"),
+                )
             if b["kind"] == "power":
                 return change_power(
                     self,

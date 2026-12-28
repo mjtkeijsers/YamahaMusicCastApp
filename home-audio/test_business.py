@@ -392,7 +392,7 @@ class BusinessTests(unittest.TestCase):
 
     def test_vinyl_validates_sources_before_stopping_other_rooms(self) -> None:
         self.c.dispatch({"action": "activate_preset", "id": "preset_2"})
-        self.c.meta[self.a]["inputs"].remove("phono")
+        self.fake.demo.devices[self.a]["inputs"].remove("phono")
         self.fake.calls.clear()
         with self.assertRaisesRegex(Error, "PHONO ontbreekt"):
             self.c.dispatch({"action": "vinyl"})

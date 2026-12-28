@@ -9,6 +9,7 @@
     <img id="albumArt" alt="Album cover" data-i18n-alt="Album cover" hidden>
     </div><div class="playing"><span class="eyebrow" data-i18n="NU AAN HET SPELEN">NU AAN HET SPELEN</span><h2 id="now" data-i18n="Geen apparaat">Geen apparaat</h2><p id="npArtist"></p><p id="npAlbum"></p><p id="mainName" data-i18n="Kies je hoofdversterker in Instellingen">Kies je hoofdversterker in Instellingen</p></div><button class="icon power" id="mainPower" disabled aria-label="Luisterselectie hervatten" data-i18n-aria-label="Luisterselectie hervatten">⏻</button></div>
 
+<div id="nowSource" class="now-source" hidden><select id="nowSourceSelect" aria-label="Bron kiezen" data-i18n-aria-label="Bron kiezen"></select><span id="nowSourceFixed" hidden></span></div>
 <div id="transport" class="transport" hidden>
     <button id="previousTrack" class="transport-btn"
             aria-label="Vorig nummer" data-i18n-aria-label="Vorig nummer">⏮</button>
@@ -74,7 +75,7 @@
 <b data-i18n="Vinyl">Vinyl</b><small id="vinylSubtitle" data-i18n="PHONO + CD via RCA">PHONO + CD via RCA</small></button><button class="preset" id="whole"><span class="preset-icon">⌂</span><b data-i18n="Hele huis">Hele huis</b><small>MusicCast Link</small></button><button class="preset" id="repair"><span class="preset-icon">↻</span><b data-i18n="Resync">Resync</b><small data-i18n="Herstel synchronisatie">Herstel synchronisatie</small></button><button class="preset" id="alloff"><span class="preset-icon">⏻</span><b data-i18n="Alles uit">Alles uit</b><small data-i18n="Standby">Standby</small></button></div>
 </div>
 </section>
-<section><div class="heading"><h2 data-i18n="Bron kiezen">Bron kiezen</h2><span id="sourceTarget"></span></div><div class="sources" id="sources"></div></section>
+
 
 <section class="collapsible dashboard-card"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="playersContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Media Spelers">Media Spelers</span> <span id="count" class="count">0</span></button></h2><button class="text-btn" id="refresh" data-collapse-action data-i18n="Vernieuwen">Vernieuwen</button></div><div id="playersContent" class="section-content"><div id="rooms"></div></div></section>
 <section class="collapsible dashboard-card"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="false" aria-controls="groupContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Groep samenstellen">Groep samenstellen</span></button></h2></div><div id="groupContent" class="section-content group-panel" hidden><label><span data-i18n="Groepsleider">Groepsleider</span><select id="leader"></select></label><div id="members"></div><div class="group-actions"><button class="primary" id="group" data-i18n="Groeperen">Groeperen</button><button id="unlink" data-i18n="Ontkoppelen">Ontkoppelen</button></div><div class="volume-group"><span data-i18n="Groepsvolume">Groepsvolume</span><button id="lower" aria-label="Groepsvolume lager" data-i18n-aria-label="Groepsvolume lager">−</button><button id="raise" aria-label="Groepsvolume hoger" data-i18n-aria-label="Groepsvolume hoger">+</button></div></div></section>

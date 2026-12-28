@@ -417,19 +417,17 @@
     border-radius: 50%;
 }
 
-/* v1.9 Room source selector */
-#sourceTarget {
-    min-width: 0;
-    max-width: 60%;
-}
-#sourceRoomSelect {
+/* Verified Now Playing source menu */
+.now-source { min-width: 0; margin: 12px 0 0; }
+.now-source select {
     width: 100%;
+    min-width: 0;
     min-height: 44px;
-    padding: 8px 12px;
-    border-radius: 12px;
-    font-size: 14px;
+    font-size: 16px;
+    text-overflow: ellipsis;
 }
-section:has(#sources) { display: none; }
+.now-source span { display: block; overflow-wrap: anywhere; }
+.now-source [hidden], .now-source[hidden] { display: none; }
 
 /* v1.9.2 Compact Now Playing */
 

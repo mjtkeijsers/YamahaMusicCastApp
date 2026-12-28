@@ -29,7 +29,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Four colour themes (Classic Green, Ice Blue, Soft Red and Classic Silver), selected only in Settings and saved per browser.
 - Collapsible dashboard sections with compact themed cards when closed and a full-width layout when open; preferences are browser-local and Now Playing always remains visible.
 - Responsive individual volume and mute controls, plus a master volume that follows the current group or vinyl pair. Explicit player power now automatically joins the verified active MusicCast leader, matching its usable volume percentage, or starts the first player at 25%. A follower is unlinked before standby; a leader stops only its own group.
-- Individual source selection, sound-field control and quick Link / Unlink.
+- Verified active-leader source selection (radio and Spotify first), sound-field control and quick Link / Unlink. Explicit Spotify selection, presets and resume wait for confirmed playback readiness; polling never starts playback.
 - Room cards ordered by playback activity: group leader, linked receivers, linked soundbars, other active rooms, standby and offline rooms.
 - Independent speaker A/B switching on receivers that report those outputs, with customizable local labels (e.g. Inside and Terrace).
 - Local room aliases, optional Yamaha device renaming and on-demand name import; listening presets retain their device identities.

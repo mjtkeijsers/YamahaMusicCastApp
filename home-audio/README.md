@@ -103,7 +103,7 @@ Français or 繁體中文 (Traditional Chinese). The change is immediate, no Sav
 browser storage. Dutch remains the default; each browser or installed web app can use its
 own language without changing shared device settings. User-defined names, preset names,
 music metadata, station names, protocol identifiers, and custom input labels are not
-translated. Native operating-system dialogs and unrecognized technical device errors
+translated (PHONO uses a fixed label). Native operating-system dialogs and unrecognized technical device errors
 retain their original language.
 
 ## Dashboard layout
@@ -119,14 +119,14 @@ Tap a section heading or its chevron to expand or collapse Presets, Radio favour
 | Now Playing | Prefers the powered-on Main receiver, otherwise the only active room when there is one. Shows track, artist, album and artwork when metadata is available. |
 | Playback | Previous, play/pause and next when the source reports support for the command. Spotify Connect can still be used to select music. |
 | Master volume | Adjusts the current linked group, the active RCA vinyl pair or the selected playback device. Relative per-room volume offsets are preserved where possible, within device limits. |
-| Media Players | Automatic power/group lifecycle, individual volume, mute and source list. Sliders send coalesced updates while being moved. Room cards dynamically prioritize the current group leader, linked receivers and soundbars, other active rooms, then standby and offline devices. Saved device order is unchanged. |
+| Media Players | Automatic power/group lifecycle, individual volume, mute and the verified active leader’s source list. Sliders send coalesced updates while being moved. Room cards dynamically prioritize the current group leader, linked receivers and soundbars, other active rooms, then standby and offline devices. Saved device order is unchanged. |
 | Sound Field | Choose firmware-reported modes when supported (for example Stereo on the YAS-306). |
 | Speakers A/B | Independently switch supported stereo receiver outputs. Highlighted buttons indicate the active speaker outputs; status is read from the receiver. Unavailable or standby controls are disabled. |
 | Quick Link / Unlink | Add or remove individual rooms from the current MusicCast group. A warning is retained for PHONO over MusicCast. |
 | Radio favourites | When the playback target is on Net Radio, select one of up to nine saved or eight recent stations, or use **Search radio stations** to find new stations. Save the playing station in an available Yamaha preset slot. The display limit does not delete presets. |
 | Create group | Manually choose a group leader and members. Confirmations remain for manual regrouping and unlinking. |
 
-Long titles scroll only when necessary; short titles stay still. The interface respects the operating system's Reduce Motion preference. The central source selector is intentionally hidden because every room has its own source dropdown.
+Long titles scroll only when necessary; short titles stay still. The interface respects the operating system's Reduce Motion preference. Now Playing and the active leader’s room card have separate source menus; followers and standby rooms have no source selector.
 
 
 ### Automatic player power (development checkpoint)
@@ -134,16 +134,24 @@ Long titles scroll only when necessary; short titles stay still. The interface r
 - From all standby, power on one room: its verified usable volume range starts at 25%, rounded to its advertised step and current maximum.
 - With exactly one active MusicCast source, power on another room to link it to that leader at the leader’s current usable-range percentage. Power off a follower to unlink it before standby without adjusting volume; power off a leader to detach and stop only its own group.
 - Power acts on a fresh identity, power and distribution snapshot. A stale dashboard, missing device, incompatible link capability, external AirPlay source or competing active sources can prevent automatic linking before any write. When the house begins with multiple standalone sources (as in the demo), use a listening preset or turn off the other rooms first.
-- Dormant standalone client IDs are cleared only for the player explicitly being woken. Power and distribution writes are not retried automatically; if confirmation fails, inspect the actual state before trying again. Legacy manual grouping and source controls retain their existing behaviour in this checkpoint.
+- Dormant standalone client IDs are cleared only for the player explicitly being woken. Power and distribution writes are not retried automatically; if confirmation fails, inspect the actual state before trying again. Legacy manual grouping remains available pending dashboard parity.
 
 
 ### Verified Now Playing standby and resume
 
 The Now Playing power button shuts down the one verified active listening group (or configured RCA Vinyl pair), then remembers its selection in the server configuration. It is not the same as an individual room power button. If there are multiple independent active sources, the button is disabled rather than guessing which to stop. A last leader's individual power-off also remembers a verified selection when the entire household enters standby.
 
-The server remembers a matching saved preset (including the selected preset's starting volumes), an unsaved manual group and source without guessed starting volumes, or the original Main/optional Satellite Vinyl identities. Presets that have been edited or deleted, unknown/replaced devices, changed Vinyl assignments and incompatible capabilities prevent resume. The button restores only by explicit request; reloading the browser, starting the server or polling devices never wakes players. Spotify autoplay readiness is a separate pending checkpoint.
+The server remembers a matching saved preset (including the selected preset's starting volumes), an unsaved manual group and source without guessed starting volumes, or the original Main/optional Satellite Vinyl identities. Presets that have been edited or deleted, unknown/replaced devices, changed Vinyl assignments and incompatible capabilities prevent resume. The button restores only by explicit request; reloading the browser, starting the server or polling devices never wakes players.
 
 The optional `standby_selection` field is stored in the worktree's own `config.json` only after a confirmed shutdown. Keep this file private and retain a backup before using the development version. A failed write/readback is reported and never retried automatically: check the real devices and refresh before retrying. Older versions ignore the new field; restore the pre-upgrade backup if rolling back the configuration.
+
+### Verified source selection and Spotify
+
+Source changes are available only for the verified active leader. Now Playing offers radio and Spotify first; in a linked group it additionally offers only the supported network/media inputs (Juke, Qobuz, Tidal, Deezer, server, Bluetooth and USB). A standalone player and the leader’s room card offer all supported selectable inputs; AirPlay, Napster and MusicCast Link are never offered. PHONO is a fixed label in Now Playing, while the leader's room card can select a different supported source. Current external AirPlay is still displayed, and an explicit supported preset may replace it. The radio panels sit directly below Now Playing.
+
+The observed household context and freshly read capabilities must still match when a source selection is submitted. Selecting a different source explicitly, activating a Spotify preset or explicitly resuming a Spotify selection waits for the selected input and Spotify play-info readiness. Already playing Spotify needs no play command. Otherwise the server sends at most one play command after readiness and verifies readback; a timeout or changed topology is reported, not silently retried. Selecting the already active source is a no-op, so paused Spotify is not restarted by selecting the same input, polling, refresh or an external source change. Use play/pause for an intentional playback change. An explicit preset or resume may start paused Spotify.
+
+Vinyl, saved presets and standby resume share the verified exclusive activation path: matching active linked groups are retained, affected distributions are detached and only targeted dormant clients have stale IDs cleared. All unused rooms must be confirmed in standby before new playback. The receiver/service can still decline or fail to confirm playback; check actual state before retrying.
 
 ## Speaker A/B outputs
 
@@ -214,7 +222,9 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 | `home_audio/transport.py` | HTTP requests, local IP validation and SSDP discovery. |
 | `home_audio/devices.py` | Device capabilities, configuration, status and controls. |
 | `home_audio/groups.py` | Group topology, linking, unlinking and rollback. |
-| `home_audio/presets.py` | Vinyl and generic listening preset execution. |
+| `home_audio/presets.py` | Vinyl and generic listening preset preparation. |
+| `home_audio/listening.py` | Verified exclusive listening activation shared by presets, Vinyl and resume. |
+| `home_audio/sources.py` | Leader-only source selection and explicit Spotify readiness. |
 | `home_audio/speakers.py` | Speaker A/B capability detection, switching and local label validation. |
 | `home_audio/preset_config.py` | Preset validation, persistence and neutral slot-ID normalization. |
 | `home_audio/room_names.py` | Stable preset assignments, local and Yamaha names, read-back verification. |

@@ -2,22 +2,16 @@
 
 import hashlib
 import json
-import math
-import uuid
 from copy import deepcopy
-from dataclasses import dataclass
 from typing import cast
 
 from .groups import GroupController
+from .listening import ListeningPlan, activate_listening
 from .player_power import (
     House,
-    _clear_client,
-    _confirm_groups,
     _confirm_status,
     _house,
-    _identity,
     _range,
-    _remove,
     _switch_off,
     _validate,
     _write,
@@ -134,14 +128,7 @@ def remember_player_off(
     _remember(controller, _capture(controller, house, preferred))
 
 
-@dataclass
-class ResumePlan:
-    rooms: list[tuple[str, str, float | None]]
-    linked: bool
-    name: str | None
-
-
-def _plan(controller: GroupController, house: House) -> ResumePlan:
+def _plan(controller: GroupController, house: House) -> ListeningPlan:
     selection = controller.cfg.get("standby_selection")
     if not isinstance(selection, dict):
         raise Error(INVALID)
@@ -211,7 +198,7 @@ def _plan(controller: GroupController, house: House) -> ResumePlan:
                 raise Error(INVALID)
             _range(d, standby=True)
         prepared.append((ip, source_for(source, d), volume))
-    return ResumePlan(prepared, linked, name)
+    return ListeningPlan(prepared, linked, name)
 
 
 def dashboard_context(controller: GroupController, observed: str | None) -> str | None:
@@ -257,89 +244,6 @@ def dashboard_available(controller: GroupController, devices: list[JsonObject]) 
         return False
 
 
-def _resume(controller: GroupController, house: House, plan: ResumePlan) -> None:
-    # All preflight is complete. Detach dormant distributions before waking any room.
-    for leader in sorted(house.groups):
-        house = _remove(controller, house, leader, house.groups[leader])
-    for ip, _, _ in plan.rooms:
-        if ip in house.dormant:
-            _clear_client(controller, ip)
-            ids = {other: house.group_id(other) for other in house.devices}
-            ids[ip] = ZERO
-            house = _confirm_groups(controller, house.groups, ids)
-    ids = {ip: house.group_id(ip) for ip in house.devices}
-    if any(house.powered(ip) for ip in house.devices):
-        raise Error("Spelerstatus gewijzigd; probeer opnieuw.")
-    selected = set()
-    for ip, source, volume in plan.rooms:
-        _write(controller, ip, "main/setPower", {"power": "on"})
-        _confirm_status(controller, ip, power="on")
-        selected.add(ip)
-        fresh = _confirm_groups(controller, {}, ids)
-        if {i for i in fresh.devices if fresh.powered(i)} != selected:
-            raise Error("Spelerstatus gewijzigd; probeer opnieuw.")
-        if volume is not None:
-            d = fresh.devices[ip]
-            lo, hi, step, _ = _range(d)
-            # Saved preset percentages use the advertised range, clamped to the current maximum.
-            requested = lo + (d["volume_range"]["max"] - lo) * volume / 100
-            ticks = min(
-                round((min(hi, requested) - lo) / step), math.floor((hi - lo) / step)
-            )
-            target = round(lo + ticks * step, 10)
-            _write(controller, ip, "main/setVolume", {"volume": target})
-            _confirm_status(controller, ip, power="on", volume=target)
-        if source and fresh.devices[ip]["status"].get("input") != source:
-            _write(controller, ip, "main/setInput", {"input": source})
-            _confirm_status(controller, ip, power="on", input=source)
-    fresh = _confirm_groups(controller, {}, ids)
-    if {ip for ip in fresh.devices if fresh.powered(ip)} != selected or any(
-        source and fresh.devices[ip]["status"].get("input") != source
-        for ip, source, _ in plan.rooms
-    ):
-        raise Error("MusicCast-topologie niet bevestigd.")
-    expected: dict[str, set[str]] = {}
-    if plan.linked:
-        leader = plan.rooms[0][0]
-        peers = [ip for ip, _, _ in plan.rooms[1:]]
-        gid = uuid.uuid4().hex.upper()
-        for ip in peers:
-            _write(
-                controller,
-                ip,
-                "dist/setClientInfo",
-                body={
-                    "group_id": gid,
-                    "zone": ["main"],
-                    "server_ip_address": leader,
-                },
-            )
-        _write(
-            controller,
-            leader,
-            "dist/setServerInfo",
-            body={
-                "group_id": gid,
-                "zone": "main",
-                "type": "add",
-                "client_list": peers,
-            },
-        )
-        _write(controller, leader, "dist/startDistribution", {"num": 0})
-        expected = {leader: set(peers)}
-        ids.update(dict.fromkeys([leader, *peers], gid))
-    final = _confirm_groups(controller, expected, ids)
-    if {ip for ip in final.devices if final.powered(ip)} != selected or any(
-        source and final.devices[ip]["status"].get("input") != source
-        for ip, source, _ in plan.rooms
-    ):
-        raise Error("MusicCast-topologie niet bevestigd.")
-    if plan.linked:
-        leader = plan.rooms[0][0]
-        _identity(controller, leader)
-        controller.name_group(leader, sorted(expected[leader]), plan.name)
-
-
 def dashboard_power(
     controller: GroupController,
     observed: object,
@@ -355,7 +259,7 @@ def dashboard_power(
     if not house.devices:
         raise Error(INVALID)
     if not any(house.powered(ip) for ip in house.devices):
-        _resume(controller, house, _plan(controller, house))
+        activate_listening(controller, house, _plan(controller, house))
         return "Luisterselectie hervat."
     selection = _capture(controller, house, preferred)
     vinyl = _vinyl_scope(controller, house)
