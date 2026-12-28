@@ -37,7 +37,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Automatic MusicCast group names in Spotify Connect: configured preset names or the leader plus the actual linked-room count.
 - Internet radio favourites and recent stations (up to nine in each grid), plus searchable Yamaha Net Radio catalogue on compatible receivers and soundbars.
 - Radio favourites support long-press editing, wobble, drag reorder, keyboard-accessible move buttons and removal, using confirmed Yamaha preset slot operations.
-- iPhone Home Screen and browser icon inspired by classic silver Hi-Fi equipment, with a blue background in demo mode to distinguish it from live control.
+- iPhone Home Screen and browser icon inspired by classic silver Hi-Fi equipment, with a blue background in demo or explicit live-test mode to distinguish the test environment from production.
 - Local, dependency-free Python backend with HTML, CSS and JavaScript; no application framework or cloud backend.
 
 ## Architecture

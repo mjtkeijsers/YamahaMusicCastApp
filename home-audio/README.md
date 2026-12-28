@@ -55,6 +55,16 @@ For manual operation, `python3 server.py --host 192.168.1.63 --port 8765` starts
 
 Use a local firewall rule restricted to the actual trusted subnet if needed. Do not forward the port to the internet.
 
+### Parallel live testing
+
+To test a development worktree with real Yamaha players, copy the production `home-audio/config.json` into that worktree's own `home-audio/config.json` (do not overwrite an existing test configuration), then launch the development server on another LAN port:
+
+```bash
+python3 home-audio/server.py --live-test --host 192.168.1.63 --port 8766
+```
+
+The blue icon and a persistent live-test banner distinguish the development server. Unlike demo mode, this sends real receiver commands. Although local configurations are independent, both servers control the same physical players and stored Yamaha radio presets. Avoid simultaneous commands from production and test; deleting or moving receiver favourites changes them for both servers.
+
 ## iPhone setup
 
 1. Connect the iPhone to the same normal home Wi-Fi (not an isolated guest network).

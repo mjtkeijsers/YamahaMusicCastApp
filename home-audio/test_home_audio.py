@@ -90,14 +90,15 @@ class Tests(unittest.TestCase):
 
     def test_home_screen_and_browser_icon_match_server_mode(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            for demo, icon, version in (
-                (False, "classic-silver.png", 2),
-                (True, "classic-blue.png", 1),
+            for demo, live_test, icon, version in (
+                (False, False, "classic-silver.png", 2),
+                (True, False, "classic-blue.png", 1),
+                (False, True, "classic-blue.png", 1),
             ):
-                with self.subTest(demo=demo):
+                with self.subTest(demo=demo, live_test=live_test):
                     controller = Controller(demo, Path(tmp) / "config.json")
                     srv = ThreadingHTTPServer(
-                        ("127.0.0.1", 0), make_handler(controller)
+                        ("127.0.0.1", 0), make_handler(controller, live_test=live_test)
                     )
                     thread = threading.Thread(target=srv.serve_forever, daemon=True)
                     thread.start()
@@ -109,8 +110,16 @@ class Tests(unittest.TestCase):
                         self.assertIn(f'rel="apple-touch-icon" href="{url}"', page)
                         self.assertIn(f'rel="icon" type="image/png" href="{url}"', page)
                         self.assertNotIn(
-                            "classic-silver.png" if demo else "classic-blue.png", page
+                            "classic-silver.png"
+                            if demo or live_test
+                            else "classic-blue.png",
+                            page,
                         )
+                        self.assertEqual(
+                            'id="liveTest" class="live-test" hidden' in page,
+                            not live_test,
+                        )
+                        self.assertEqual(controller.demo, demo)
                         with urllib.request.urlopen(base + url) as response:
                             self.assertEqual(
                                 response.headers["Content-Type"], "image/png"

@@ -12,7 +12,9 @@ from .types import ROOT, Error, JsonObject
 from .vinyl_art import MAX_ART_REQUEST, art_revision, read_art, set_art
 
 
-def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
+def make_handler(
+    controller: Controller, *, live_test: bool = False
+) -> type[BaseHTTPRequestHandler]:
     token = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
@@ -87,11 +89,16 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
                 )
             if path == "/":
                 page = (ROOT / "static" / "index.html").read_bytes()
-                if controller.demo:
+                if controller.demo or live_test:
                     # Select both icons before any JavaScript runs, including
                     # Safari's Add to Home Screen flow.
                     page = page.replace(
                         b"/classic-silver.png?v=2", b"/classic-blue.png?v=1"
+                    )
+                if live_test and not controller.demo:
+                    page = page.replace(
+                        b'id="liveTest" class="live-test" hidden',
+                        b'id="liveTest" class="live-test"',
                     )
                 return self.send(page, ctype="text/html; charset=utf-8")
             files = {
@@ -164,7 +171,13 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--demo", action="store_true")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--demo", action="store_true")
+    mode.add_argument(
+        "--live-test",
+        action="store_true",
+        help="Blue test icon and warning; commands affect real Yamaha players.",
+    )
     p.add_argument("--host", default="0.0.0.0")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--config", default=str(ROOT / "config.json"))
@@ -172,11 +185,19 @@ def main() -> None:
     c = Controller(args.demo, args.config)
     print(
         f"Home Audio: http://127.0.0.1:{args.port} | "
-        + ("DEMO" if args.demo else "LIVE"),
+        + (
+            "DEMO"
+            if args.demo
+            else "LIVE TEST — REAL PLAYERS"
+            if args.live_test
+            else "LIVE"
+        ),
         flush=True,
     )
     print(
         "Op iPhone: gebruik het LAN IPv4-adres van deze computer. Alleen vertrouwd thuisnetwerk.",
         flush=True,
     )
-    ThreadingHTTPServer((args.host, args.port), make_handler(c)).serve_forever()
+    ThreadingHTTPServer(
+        (args.host, args.port), make_handler(c, live_test=args.live_test)
+    ).serve_forever()

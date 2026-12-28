@@ -691,3 +691,6 @@ header.settings-section.dashboard-card #connection {margin-bottom:4px}
 #radioPanel .heading {flex-wrap:wrap;}
 #radioPanel .heading h2 {flex:1 1 150px;min-width:0;}
 #radioPanel .heading .text-btn {white-space:normal;overflow-wrap:anywhere;}
+
+.live-test {background:#164b91;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:650;overflow-wrap:anywhere;}
+.live-test[hidden] {display:none;}

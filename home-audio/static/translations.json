@@ -1210,6 +1210,13 @@
       "de": "{name} nach hinten verschieben",
       "fr": "Déplacer {name} après",
       "zh-Hant": "向後移動 {name}"
+    },
+    "Live test · opdrachten bedienen echte spelers": {
+      "nl": "Live test · opdrachten bedienen echte spelers",
+      "en": "Live test · commands control real players",
+      "de": "Live-Test · Befehle steuern echte Geräte",
+      "fr": "Test réel · les commandes agissent sur les appareils",
+      "zh-Hant": "實機測試 · 指令會控制真實播放器"
     }
   },
   "server": {
