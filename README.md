@@ -6,19 +6,12 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 
 **Version: v4.0.0** · [Release notes and upgrade guidance](docs/4.0.0-release-notes.md)
 
-## Screenshots — v3.0.1
+## Screenshots — v4.0.1
 
-<p align="center">
-  <a href="docs/iphone-now-playing.png"><img src="docs/iphone-now-playing.png" alt="Spotify Now Playing with album artwork, master volume and one-tap presets" width="245"></a>
-  <a href="docs/iphone-radio-playing.png"><img src="docs/iphone-radio-playing.png" alt="Internet radio Now Playing with station artwork and linked-group master volume" width="245"></a>
-</p>
+<img width="281" height="610" alt="8E391DF9-5DA0-485B-9F9B-7361BA45ED5F_4_5005_c" src="https://github.com/user-attachments/assets/551c4bed-86b9-4aa7-8ac9-ba17ba5580f9" />
 
-<p align="center">
-  <a href="docs/iphone-speaker-controls.png"><img src="docs/iphone-speaker-controls.png" alt="Linked media players, receiver speaker A/B controls and individual volume" width="245"></a>
-  <a href="docs/iphone-radio-favourites.png"><img src="docs/iphone-radio-favourites.png" alt="Internet radio favourites, dedicated station search and recently played stations" width="245"></a>
-</p>
 
-*Live iPhone screenshots of v3.0.1 in English, taken from the owner's installation. Top row: Spotify and internet radio playback. Bottom row: individual media player controls, radio favourites and station search. Device names, speaker labels and listening presets are examples of a user-configured setup. Click any screenshot to view it full size.*
+*Live iPhone screenshots of v4.0.1 in Dutch, taken from the owner's installation.*
 
 ## Features
 
