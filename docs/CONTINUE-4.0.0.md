@@ -97,3 +97,7 @@ is on port 8765 and must not be changed. Do not merge, release or deploy
 without my explicit approval; no commands to real devices from your
 automated tests. Give me update instructions after each tested checkpoint.
 ```
+
+## Continuation checkpoint 3
+
+The feature branch now includes the automatic **player power** lifecycle, with observed-context rejection, fresh identity/capability and complete-topology preflight, usable-range volume matching, confirmed unlink before standby, leader-only group shutdown and targeted dormant-client cleanup. The roadmap contains validation and owner acceptance steps. The next batch is verified standby/resume (server persistence, preset/manual/Vinyl selection, explicit Now Playing power); the existing legacy source, manual group and preset paths remain pending for their respective parity work. Version remains 4.0.0.dev1; no production change.

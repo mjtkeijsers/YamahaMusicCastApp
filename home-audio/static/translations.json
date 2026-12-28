@@ -2108,6 +2108,41 @@
       "de": "Favoriten aktualisiert.",
       "fr": "Favoris mis à jour.",
       "zh-Hant": "收藏已更新。"
+    },
+    "MusicCast-topologie niet bevestigd.": {
+      "nl": "MusicCast-topologie niet bevestigd.",
+      "en": "MusicCast topology could not be confirmed.",
+      "de": "MusicCast-Topologie konnte nicht bestätigt werden.",
+      "fr": "Impossible de confirmer la topologie MusicCast.",
+      "zh-Hant": "無法確認 MusicCast 群組拓撲。"
+    },
+    "Meerdere actieve bronnen; gebruik eerst een luisterpreset.": {
+      "nl": "Meerdere actieve bronnen; gebruik eerst een luisterpreset.",
+      "en": "Multiple active sources; use a listening preset first.",
+      "de": "Mehrere aktive Quellen; verwenden Sie zuerst eine Hörvoreinstellung.",
+      "fr": "Plusieurs sources actives ; utilisez d’abord un préréglage d’écoute.",
+      "zh-Hant": "有多個使用中的音源；請先使用聆聽預設。"
+    },
+    "Stroomregeling niet beschikbaar.": {
+      "nl": "Stroomregeling niet beschikbaar.",
+      "en": "Power control unavailable.",
+      "de": "Ein-/Ausschalten nicht verfügbar.",
+      "fr": "Commande d’alimentation indisponible.",
+      "zh-Hant": "無法控制電源。"
+    },
+    "Automatisch koppelen niet beschikbaar.": {
+      "nl": "Automatisch koppelen niet beschikbaar.",
+      "en": "Automatic linking unavailable.",
+      "de": "Automatisches Verbinden nicht verfügbar.",
+      "fr": "Liaison automatique indisponible.",
+      "zh-Hant": "無法自動連結。"
+    },
+    "Spelerstatus gewijzigd; probeer opnieuw.": {
+      "nl": "Spelerstatus gewijzigd; probeer opnieuw.",
+      "en": "Player state changed; try again.",
+      "de": "Playerstatus geändert; versuchen Sie es erneut.",
+      "fr": "L’état du lecteur a changé ; réessayez.",
+      "zh-Hant": "播放器狀態已變更；請再試一次。"
     }
   }
 }

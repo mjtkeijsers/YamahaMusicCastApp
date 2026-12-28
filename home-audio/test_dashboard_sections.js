@@ -123,3 +123,17 @@ test('saved presets precede fixed tiles and the editor omits legacy playback swi
     assert.match(css,/\.preset-grid, \.mood-grid\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
     assert.match(css,/\.preset-grid \.preset small, \.mood-grid \.preset small\s*\{[^}]*text-overflow: ellipsis/);
 });
+
+test('power commands carry the observed server context, volume commands do not',()=>{
+    const source=fs.readFileSync(require.resolve('./static/app.js'),'utf8');
+    const code=source.slice(source.indexOf('function cmd('),source.indexOf('function options('));
+    const received=[];
+    const context=vm.createContext({state:{power_context:'snapshot-id'}, action:data=>received.push(JSON.parse(JSON.stringify(data)))});
+    vm.runInContext(code,context);
+    vm.runInContext("cmd('room','power','on'); cmd('room','volume',40); cmd('room','power','standby','rendered-id')",context);
+    assert.deepEqual(received,[
+        {action:'device',ip:'room',kind:'power',value:'on',power_context:'snapshot-id'},
+        {action:'device',ip:'room',kind:'volume',value:40},
+        {action:'device',ip:'room',kind:'power',value:'standby',power_context:'rendered-id'},
+    ]);
+});

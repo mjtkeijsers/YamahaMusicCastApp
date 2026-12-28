@@ -4,6 +4,7 @@ from typing import cast
 from .demo import Demo
 from .groups import GroupController
 from .media import playback, radio_action
+from .player_power import change_power, context
 from .preset_config import delete_preset, save_preset
 from .presets import activate_preset, vinyl
 from .room_names import import_names, save_settings
@@ -13,6 +14,11 @@ from .types import Error, JsonObject
 
 
 class Controller(GroupController):
+    def state(self) -> JsonObject:
+        state = super().state()
+        state["power_context"] = context(state["devices"])
+        return state
+
     def vinyl(self) -> str:
         return vinyl(self)
 
@@ -62,6 +68,8 @@ class Controller(GroupController):
         if action == "speaker":
             return switch_speaker(self, b)
         if action == "device":
+            if b["kind"] == "power":
+                return change_power(self, b["ip"], b["value"], b.get("power_context"))
             self.setting(b["ip"], b["kind"], b["value"])
             return "Opdracht verzonden."
         if action == "group":

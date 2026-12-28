@@ -78,7 +78,7 @@ async function flushVolume() {
     }
 }
 
-function cmd(ip,kind,value){return action({action:'device',ip,kind,value})}
+function cmd(ip,kind,value,observed=state.power_context){return action({action:'device',ip,kind,value,...(kind==='power'?{power_context:observed}:{})})}
 function options(select,values,value,label){select.replaceChildren();if(label)select.append(new Option(label,''));for(const [v,t] of values)select.append(new Option(t,v));select.value=value||''}
 function btn(label,cls,fn){let b=el('button',cls,label);b.onclick=fn;return b}
 function groupIPs(d){if(!d?.dist||groupRole(d)==='none')return [];return state.devices.filter(x=>x.dist?.group_id===d.dist.group_id).map(x=>x.ip)}
@@ -1111,7 +1111,7 @@ function render(){
  let ds=state.devices,m=target(),on=ds.filter(d=>d.online&&d.status?.power==='on');
  $('demo').hidden=!state.demo;$('connection').textContent=ds.length?t('{active} actief · {online} bereikbaar',{active:on.length,online:ds.filter(d=>d.online).length}):t('Nog geen apparaten');
  renderNowPlaying(m);
- $('active').textContent=(on.length===1?t('1 actieve zone'):t('{n} actieve zones',{n:on.length}));$('linkInfo').textContent=groupIPs(m).length?t('{n} gekoppeld',{n:groupIPs(m).length}):t('Niet gekoppeld');$('mainPower').disabled=!m?.online;$('mainPower').classList.toggle('on',m?.status?.power==='on');
+ $('active').textContent=(on.length===1?t('1 actieve zone'):t('{n} actieve zones',{n:on.length}));$('linkInfo').textContent=groupIPs(m).length?t('{n} gekoppeld',{n:groupIPs(m).length}):t('Niet gekoppeld');$('mainPower').disabled=!m?.online||!state.power_context||!m.functions?.includes('power');$('mainPower').classList.toggle('on',m?.status?.power==='on');
  $('count').textContent=ds.length;
 
  let sourceRoomSelect=$('sourceRoomSelect');
@@ -1157,7 +1157,8 @@ function render(){
  for(let d of orderRoomCards(ds,m)){
   let s=d.status||{},r=d.volume_range||{},active=d.online&&s.power==='on',card=el('article','room'),row=el('div','room-top'),icon=el('div','device-icon',d.model?.includes('YAS')?'▰':'▥'),info=el('div','room-title'),name=el('b',null,d.name);
   info.append(name);let sub=el('small');sub.append(el('span','status-dot'+(active?' on':'')),document.createTextNode((d.model||d.ip)+' · '+(!d.online?t('Offline'):!active?t('Standby'):title(s.input,d))+(groupRole(d)==='server'?' · '+t('Leider'):groupRole(d)==='client'?' · '+t('Link'):'')));info.append(sub);
-  let p=btn('⏻','icon power'+(active?' on':''),()=>cmd(d.ip,'power',active?'standby':'on'));p.setAttribute('aria-label',t('{name} aan of uit',{name:d.name}));p.disabled=!d.online;row.append(icon,info);
+  const observedPower=state.power_context;
+  let p=btn('⏻','icon power'+(active?' on':''),()=>cmd(d.ip,'power',active?'standby':'on',observedPower));p.setAttribute('aria-label',t('{name} aan of uit',{name:d.name}));p.disabled=!d.online||!observedPower||!d.functions?.includes('power');row.append(icon,info);
 let quick=quickLinkButton(d);
 if(quick)row.append(quick);
 row.append(p);card.append(row);

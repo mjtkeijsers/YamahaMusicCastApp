@@ -113,7 +113,7 @@ class DeviceController:
             "functions": z.get("func_list", []),
             "volume_range": rng,
             "link_server": "main"
-            in f.get("distribution", {}).get("server_zone_list", ["main"]),
+            in f.get("distribution", {}).get("server_zone_list", []),
         }
         return meta
 

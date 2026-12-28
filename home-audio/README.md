@@ -119,7 +119,7 @@ Tap a section heading or its chevron to expand or collapse Presets, Radio favour
 | Now Playing | Prefers the powered-on Main receiver, otherwise the only active room when there is one. Shows track, artist, album and artwork when metadata is available. |
 | Playback | Previous, play/pause and next when the source reports support for the command. Spotify Connect can still be used to select music. |
 | Master volume | Adjusts the current linked group, the active RCA vinyl pair or the selected playback device. Relative per-room volume offsets are preserved where possible, within device limits. |
-| Media Players | Per-device power, volume, mute and source list. Sliders send coalesced updates while being moved. Room cards dynamically prioritize the current group leader, linked receivers and soundbars, other active rooms, then standby and offline devices. Saved device order is unchanged. |
+| Media Players | Automatic power/group lifecycle, individual volume, mute and source list. Sliders send coalesced updates while being moved. Room cards dynamically prioritize the current group leader, linked receivers and soundbars, other active rooms, then standby and offline devices. Saved device order is unchanged. |
 | Sound Field | Choose firmware-reported modes when supported (for example Stereo on the YAS-306). |
 | Speakers A/B | Independently switch supported stereo receiver outputs. Highlighted buttons indicate the active speaker outputs; status is read from the receiver. Unavailable or standby controls are disabled. |
 | Quick Link / Unlink | Add or remove individual rooms from the current MusicCast group. A warning is retained for PHONO over MusicCast. |
@@ -127,6 +127,15 @@ Tap a section heading or its chevron to expand or collapse Presets, Radio favour
 | Create group | Manually choose a group leader and members. Confirmations remain for manual regrouping and unlinking. |
 
 Long titles scroll only when necessary; short titles stay still. The interface respects the operating system's Reduce Motion preference. The central source selector is intentionally hidden because every room has its own source dropdown.
+
+
+### Automatic player power (development checkpoint)
+
+- From all standby, power on one room: its verified usable volume range starts at 25%, rounded to its advertised step and current maximum.
+- With exactly one active MusicCast source, power on another room to link it to that leader at the leader’s current usable-range percentage. Power off a follower to unlink it before standby without adjusting volume; power off a leader to detach and stop only its own group.
+- Power acts on a fresh identity, power and distribution snapshot. A stale dashboard, missing device, incompatible link capability, external AirPlay source or competing active sources can prevent automatic linking before any write. When the house begins with multiple standalone sources (as in the demo), use a listening preset or turn off the other rooms first.
+- Dormant standalone client IDs are cleared only for the player explicitly being woken. Power and distribution writes are not retried automatically; if confirmation fails, inspect the actual state before trying again. Legacy manual grouping, Vinyl standby/resume and source controls retain their existing behaviour in this checkpoint.
+
 
 ## Speaker A/B outputs
 
