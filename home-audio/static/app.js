@@ -92,17 +92,36 @@ let volumeFlight = null;
 let volumeDragging = false;
 let volumeGesture = null;
 let volumeEpoch = 0;
+let volumeDragPending = null;
+let volumePreview = null;
 const volumeControls = new Map();
 
 function cancelVolumeGesture() {
     volumeEpoch++;
     volumeGesture=null;
     volumeDragging=false;
-    // Nothing is queued: only an already-sent request can finish.
+    volumeDragPending=null;
+    volumePreview=null;
+    // A command already sent can finish, but no stale drag target is queued.
     return volumeFlight;
 }
 
-async function requestVolumeStep(rooms) {
+function requestDragTarget(rooms) {
+    if(busy||document.hidden||!rooms.length)return;
+    // A deliberate drag has just one newest target, never a queue of
+    // intermediate positions. Send it as soon as the last write is confirmed.
+    volumeDragPending=rooms;
+    if(!volumeFlight)flushDragTarget();
+}
+
+function flushDragTarget() {
+    if(busy||volumeFlight||document.hidden||!volumeDragPending)return;
+    const rooms=volumeDragPending;
+    volumeDragPending=null;
+    return requestVolumeStep(rooms,true);
+}
+
+async function requestVolumeStep(rooms,drag=false) {
     if(busy||volumeFlight||document.hidden||!rooms.length)return;
     const epoch=volumeEpoch;
     const task=(async()=>{
@@ -115,16 +134,16 @@ async function requestVolumeStep(rooms) {
                 return {...room,expected:d.status.volume};
             });
             // A poll that started before the gesture must not overwrite
-            // confirmed step results. Do not send a deferred gesture after
-            // another action or a changed source/volume.
+            // confirmed results. Never send a deferred gesture after a
+            // conflicting change or another action.
             if(refreshTask)await refreshTask;
-            if(busy||document.hidden||epoch!==volumeEpoch)return;
+            if(busy||document.hidden||epoch!==volumeEpoch)return false;
             if(requested.some(room=>{
                 const d=device(room.ip);
                 return !d?.online||d.device_id!==room.device_id||d.status?.power!=='on'||
                     d.status.input!==room.source||d.status.volume!==room.expected;
             }))throw Error(t('Spelerstatus gewijzigd; probeer opnieuw.'));
-            const r=await apiFetch('/api/volume-step',{
+            const r=await apiFetch(drag?'/api/volume-drag':'/api/volume-step',{
                 method:'POST',
                 headers:{'Content-Type':'application/json','X-Home-Token':token},
                 body:JSON.stringify({rooms:requested})
@@ -140,15 +159,22 @@ async function requestVolumeStep(rooms) {
                 const d=device(room.ip);
                 if(d?.device_id===room.device_id)d.status.volume=row.volume;
             }
+            return true;
         } catch(e) {
             toast(e.message,true);
+            return false;
         }
     })();
     volumeFlight=task;
-    try{await task}finally{
+    try{
+        const confirmed=await task;
+        if(!confirmed)cancelVolumeGesture();
+    }finally{
         volumeFlight=null;
+        if(!volumeDragging&&!volumeDragPending)volumePreview=null;
         renderVolumeReadback();
-        if(!busy&&!volumeDragging)await refresh(true);
+        if(volumeDragPending&&!busy&&!document.hidden)flushDragTarget();
+        else if(!busy&&!volumeDragging)await refresh(true);
     }
 }
 
@@ -157,40 +183,61 @@ function renderVolumeReadback() {
     for(const [ip,{slider,output}] of volumeControls) {
         const d=device(ip);
         if(!d?.online||!Number.isFinite(d.status?.volume))continue;
-        slider.value=d.status.volume;
+        if(volumePreview?.slider!==slider)slider.value=d.status.volume;
         output.textContent=String(d.status.volume);
     }
 }
 
-// Keep the native range for its familiar appearance, focus and accessibility,
-// but make its surrounding track the pointer target. No native thumb movement
-// is possible until a hardware-confirmed step updates the value.
-function bindVolumeGesture(track,slider,confirmed,request) {
+// The wrapper owns pointer events so tapping the track cannot move the native
+// thumb. Only a gesture that starts on the thumb can continuously drag it.
+function bindVolumeGesture(track,slider,confirmed,request,capture=()=>null) {
     const canStep=()=>!slider.disabled&&!busy&&!volumeFlight&&!document.hidden;
     function selected(g,x) {
         const ratio=Math.max(0,Math.min(1,(x-g.left)/g.width));
         return g.min+ratio*(g.max-g.min);
     }
-    function issue(g,value) {
+    function issueTap(g,value) {
         if(g.issued||!canStep())return;
         g.issued=true;
-        if(Number.isFinite(value)&&Math.abs(value-g.current)>1e-8)request(value);
+        if(Number.isFinite(value)&&Math.abs(value-g.current)>1e-8)request(value,false,g);
+    }
+    function moveThumb(g,x) {
+        if(busy||document.hidden||slider.disabled)return;
+        // Keep the relative grab offset, with native step rounding, instead
+        // of jumping the thumb's center under the pointer on first movement.
+        const raw=g.current+(x-g.x)/g.width*(g.max-g.min);
+        const step=Number(slider.step)||1;
+        const maxTicks=Math.floor((g.max-g.min)/step+1e-9);
+        const ticks=Math.min(maxTicks,Math.max(0,Math.round((raw-g.min)/step)));
+        const value=Number((g.min+ticks*step).toFixed(10));
+        if(value===g.lastTarget)return;
+        g.dragged=true;
+        g.lastTarget=value;
+        volumePreview=g;
+        slider.value=value;
+        request(value,true,g);
     }
     function finish(event,cancel=false) {
         const g=volumeGesture;
         if(!g||g.track!==track||g.id!==event.pointerId)return;
-        if(!cancel&&!g.issued) {
-            const dx=event.clientX-g.x,dy=event.clientY-g.y;
-            // Do not change volume when a touch was a vertical page scroll.
-            if(Math.abs(dy)<=Math.max(8,Math.abs(dx))) {
-                if(!g.nearThumb)issue(g,selected(g,event.clientX));
-                else if(Math.abs(dx)>=4)
-                    issue(g,dx>0?g.max:g.min);
-            }
+        if(cancel){
+            cancelVolumeGesture();
+            renderVolumeReadback();
+            return;
         }
-        if(cancel)volumeEpoch++;
+        const dx=event.clientX-g.x,dy=event.clientY-g.y;
+        if(g.nearThumb) {
+            if(g.dragged||(Math.abs(dx)>=4&&Math.abs(dx)>Math.abs(dy)))
+                moveThumb(g,event.clientX);
+        }else if(!g.issued && Math.abs(dy)<=Math.max(8,Math.abs(dx))){
+            issueTap(g,selected(g,event.clientX));
+        }
         volumeGesture=null;
         volumeDragging=false;
+        if(!volumeFlight&&!volumeDragPending){
+            volumePreview=null;
+            renderVolumeReadback();
+        }
     }
     track.onpointerdown=event=>{
         if(event.button!==0||event.isPrimary===false||volumeGesture||!canStep())return;
@@ -200,21 +247,25 @@ function bindVolumeGesture(track,slider,confirmed,request) {
         const inset=Math.min(12,box.width/4),width=box.width-2*inset;
         if(!Number.isFinite(current)||max<=min||width<=0)return;
         const left=box.left+inset,center=left+(current-min)/(max-min)*width;
-        const g={track,id:event.pointerId,x:event.clientX,y:event.clientY,
-            current,min,max,left,width,nearThumb:Math.abs(event.clientX-center)<=inset,issued:false};
+        const g={track,slider,id:event.pointerId,x:event.clientX,y:event.clientY,
+            current,min,max,left,width,nearThumb:Math.abs(event.clientX-center)<=inset,
+            issued:false,dragged:false,lastTarget:current,snapshot:capture()};
         volumeGesture=g;
         volumeDragging=true;
         track.setPointerCapture?.(event.pointerId);
-        // Mouse clicks can take their one step immediately. On touch, wait
-        // for a tap release or horizontal drag so scrolling cannot raise volume.
-        if(event.pointerType!=='touch'&&!g.nearThumb)issue(g,selected(g,event.clientX));
+        // Mouse track clicks take one step immediately. Touch track taps
+        // wait for release/horizontal intent so scrolling does not raise volume.
+        if(event.pointerType!=='touch'&&!g.nearThumb)issueTap(g,selected(g,event.clientX));
     };
     track.onpointermove=event=>{
         const g=volumeGesture;
-        if(!g||g.track!==track||g.id!==event.pointerId||g.issued)return;
+        if(!g||g.track!==track||g.id!==event.pointerId)return;
         const dx=event.clientX-g.x,dy=event.clientY-g.y;
-        if(Math.abs(dx)>=4&&Math.abs(dx)>Math.abs(dy))
-            issue(g,g.nearThumb?(dx>0?g.max:g.min):selected(g,event.clientX));
+        if(g.nearThumb) {
+            if(g.dragged||(Math.abs(dx)>=4&&Math.abs(dx)>Math.abs(dy)))
+                moveThumb(g,event.clientX);
+        }else if(!g.issued&&Math.abs(dx)>=4&&Math.abs(dx)>Math.abs(dy))
+            issueTap(g,selected(g,event.clientX));
     };
     track.onpointerup=event=>finish(event);
     track.onpointercancel=event=>finish(event,true);
@@ -228,7 +279,6 @@ function bindVolumeGesture(track,slider,confirmed,request) {
         request(Number(direction>0?slider.max:slider.min));
     };
     // Accessibility technology may adjust the range without a keyboard event.
-    // Restore the confirmed value synchronously before requesting one step.
     slider.oninput=()=>{
         const value=Number(slider.value);
         slider.value=confirmed();
@@ -238,8 +288,10 @@ function bindVolumeGesture(track,slider,confirmed,request) {
 
 function bindRoomVolume(track,slider,output,d) {
     volumeControls.set(d.ip,{slider,output});
-    bindVolumeGesture(track,slider,()=>device(d.ip)?.status?.volume,value=>{
-        requestVolumeStep([{ip:d.ip,device_id:d.device_id,source:d.status.input,value}]);
+    bindVolumeGesture(track,slider,()=>device(d.ip)?.status?.volume,(value,drag=false)=>{
+        const rooms=[{ip:d.ip,device_id:d.device_id,source:d.status.input,value}];
+        if(drag)requestDragTarget(rooms);
+        else requestVolumeStep(rooms);
     });
 }
 
@@ -328,27 +380,29 @@ function renderMaster() {
 
     slider.disabled = !m;
     const percent = m ? Math.round(masterPercent(m)) : 0;
-    slider.value = percent;
+    if(volumePreview?.slider!==slider)slider.value = percent;
     $('masterValue').textContent = m ? percent+'%' : '--';
     $('masterRooms').textContent = ds.length
         ? ds.map(d=>d.name).join(' · ')
         : t('Geen actieve ruimtes');
 }
 
-function moveMaster(value) {
-    const snapshot=snapshotMaster();
+function moveMaster(value,drag=false,gesture=null) {
+    const snapshot=gesture?.snapshot||snapshotMaster();
     if(!snapshot)return;
     const delta=value-snapshot.start;
-    requestVolumeStep(snapshot.rooms.map(room=>{
+    const rooms=snapshot.rooms.map(room=>{
         const r=room.range;
         const pct=Math.max(0,Math.min(100,room.percent+delta));
         return {ip:room.ip,device_id:room.device_id,source:room.source,
             value:r.min+(r.max-r.min)*pct/100};
-    }));
+    });
+    if(drag)requestDragTarget(rooms);
+    else requestVolumeStep(rooms);
 }
 
 bindVolumeGesture($('masterVolumeTrack'),$('masterSlider'),
-    ()=>snapshotMaster()?.start,moveMaster);
+    ()=>snapshotMaster()?.start,moveMaster,snapshotMaster);
 
 
 function selectableInputs(d) {

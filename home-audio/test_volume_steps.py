@@ -110,6 +110,41 @@ class VolumeStepsTests(unittest.TestCase):
         self.clock += 0.201
         self.assertEqual(self.step(self.a, -20)["volume"], -15.5)
 
+    def test_deliberate_drag_applies_absolute_targets_without_tap_delay(self) -> None:
+        self.status(self.a)["volume"] = 20
+        self.status(self.y).update(power="on", volume=10, max_volume=49)
+        self.c.meta[self.y]["volume_range"] = {"min": 0, "max": 50, "step": 3}
+        result = step_volumes(
+            self.c, [self.room(self.a, 83), self.room(self.y, 100)], drag=True
+        )["rooms"]
+        self.assertEqual([r["volume"] for r in result], [83, 48])
+        # A second deliberate drag target may be written as soon as the
+        # first is confirmed; no artificial 200 ms delay or 5% cap.
+        result = step_volumes(
+            self.c, [self.room(self.a, 17), self.room(self.y, 12)], drag=True
+        )["rooms"]
+        self.assertEqual([r["volume"] for r in result], [17, 12])
+        self.assertEqual(self.values(self.a), [83, 17])
+        self.assertEqual(self.values(self.y), [48, 12])
+        # Track taps still use the protective cadence and maximum delta.
+        self.assertEqual(self.step(self.a, 100)["volume"], 17)
+        self.clock += 0.201
+        self.assertEqual(self.step(self.a, 100)["volume"], 22)
+
+    def test_drag_does_not_override_external_volume_or_identity_change(self) -> None:
+        self.status(self.a)["volume"] = 20
+        request = self.room(self.a, 100)
+        self.status(self.a)["volume"] = 21
+        with self.assertRaisesRegex(Error, "Volume gewijzigd"):
+            step_volumes(self.c, [request], drag=True)
+        request = self.room(self.a, 100)
+        self.fake.overrides[self.a, "system/getDeviceInfo"] = {
+            "device_id": "replacement"
+        }
+        with self.assertRaisesRegex(Error, "Apparaat-ID gewijzigd"):
+            step_volumes(self.c, [request], drag=True)
+        self.assertFalse(self.fake.mutations("main/setVolume"))
+
     def test_native_step_larger_than_limit_never_jumps(self) -> None:
         self.c.meta[self.a]["volume_range"] = {"min": 0, "max": 10, "step": 2}
         self.status(self.a).update(volume=4, max_volume=10)
@@ -176,3 +211,14 @@ class VolumeStepsTests(unittest.TestCase):
         ) as response:
             result = json.load(response)
         self.assertEqual(result["rooms"], [{"ip": self.a, "volume": 30, "done": True}])
+        data = json.dumps({"rooms": [self.room(self.a, 90)]}).encode()
+        with self.assertRaises(HTTPError) as denied_drag:
+            urlopen(Request(url + "/api/volume-drag", data=data))
+        self.assertEqual(denied_drag.exception.code, 403)
+        with urlopen(
+            Request(
+                url + "/api/volume-drag", data=data, headers={"X-Home-Token": token}
+            )
+        ) as response:
+            result = json.load(response)
+        self.assertEqual(result["rooms"], [{"ip": self.a, "volume": 90, "done": True}])

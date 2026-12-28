@@ -1,4 +1,4 @@
-"""One confirmed, rate-limited slider step per player and HTTP request."""
+"""Verified slider writes: bounded track taps and deliberate thumb drags."""
 
 import math
 import time
@@ -29,7 +29,7 @@ def _number(value: object) -> bool:
     )
 
 
-def _prepare(controller: GroupController, request: JsonObject) -> Step:
+def _prepare(controller: GroupController, request: JsonObject, *, drag: bool) -> Step:
     ip = controller.known(request["ip"])
     identity = controller.cfg["devices"][ip].get("device_id")
     if not identity or identity != request.get("device_id"):
@@ -58,6 +58,8 @@ def _prepare(controller: GroupController, request: JsonObject) -> Step:
     highest = math.floor((hi - lo) / step + 1e-9)
     ticks = min(highest, max(0, round((request["value"] - lo) / step)))
     target = round(lo + ticks * step, 10)
+    if drag:
+        return Step(ip, identity, current, target, source)
     if math.isclose(current, target, abs_tol=1e-8, rel_tol=0):
         return Step(ip, identity, current, current, source)
     limit = (hi - lo) * FRACTION
@@ -77,7 +79,9 @@ def _prepare(controller: GroupController, request: JsonObject) -> Step:
     return Step(ip, identity, current, value, source)
 
 
-def step_volumes(controller: GroupController, requests: object) -> JsonObject:
+def step_volumes(
+    controller: GroupController, requests: object, *, drag: bool = False
+) -> JsonObject:
     """Preflight the whole batch; never sleep or retry a volume mutation."""
     if (
         not isinstance(requests, list)
@@ -89,13 +93,13 @@ def step_volumes(controller: GroupController, requests: object) -> JsonObject:
         or len({r["ip"] for r in requests}) != len(requests)
     ):
         raise Error("Ongeldige aanvraag.")
-    plans = [_prepare(controller, request) for request in requests]
+    plans = [_prepare(controller, request, drag=drag) for request in requests]
     result = []
     for plan in plans:
         value = plan.current
         previous = controller.volume_step_times.get(plan.identity)
         if plan.next_value != value and (
-            previous is None or time.monotonic() - previous >= INTERVAL
+            drag or previous is None or time.monotonic() - previous >= INTERVAL
         ):
             # The batch may have taken time to prepare. Never overwrite a
             # physical or third-party change that occurred in the meantime.
@@ -110,9 +114,9 @@ def step_volumes(controller: GroupController, requests: object) -> JsonObject:
             d = controller.meta[plan.ip].copy()
             d["status"] = live
             lo, hi, _, _ = _range(d)
-            if (
-                not lo <= plan.next_value <= hi
-                or abs(plan.next_value - plan.current) > (hi - lo) * FRACTION + 1e-8
+            if not lo <= plan.next_value <= hi or (
+                not drag
+                and abs(plan.next_value - plan.current) > (hi - lo) * FRACTION + 1e-8
             ):
                 raise Error("Volume gewijzigd; probeer opnieuw.")
             try:
@@ -130,8 +134,8 @@ def step_volumes(controller: GroupController, requests: object) -> JsonObject:
                 volume=plan.next_value,
                 attempts=3,
             )["volume"]
-        # A request is always finished after one step, not when it reaches the
-        # tapped endpoint. The old dev2 browser must not continue its ramp.
+        # Every request is complete after one confirmed write (or no-op).
+        # In particular the old dev2 tap browser must not continue its ramp.
         result.append({"ip": plan.ip, "volume": value, "done": True})
     return {"rooms": result}
 

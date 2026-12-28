@@ -138,6 +138,7 @@ def make_handler(
                     "/api/vinyl-art",
                     "/api/radio-search",
                     "/api/volume-step",
+                    "/api/volume-drag",
                 )
                 or self.headers.get("X-Home-Token") != token
             ):
@@ -172,10 +173,14 @@ def make_handler(
                             "message": msg,
                             "revision": art_revision(controller.cfg),
                         }
-                    elif self.path == "/api/volume-step":
+                    elif self.path in ("/api/volume-step", "/api/volume-drag"):
                         if not isinstance(b, dict):
                             raise Error("Ongeldige aanvraag.")
-                        result = step_volumes(controller, b.get("rooms"))
+                        result = step_volumes(
+                            controller,
+                            b.get("rooms"),
+                            drag=self.path == "/api/volume-drag",
+                        )
                     elif self.path == "/api/radio-search":
                         if not isinstance(b, dict):
                             raise Error("Ongeldige aanvraag.")
