@@ -4,7 +4,7 @@
 
 Home Audio was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
 
-**Development version: 4.0.1.dev2** · [Release notes and upgrade guidance](docs/4.0.0-release-notes.md)
+**Development version: 4.0.1.dev3** · [Release notes and upgrade guidance](docs/4.0.0-release-notes.md)
 
 ## Screenshots — v3.0.1
 
@@ -28,7 +28,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Now Playing with album artwork, artist and album metadata, compact scrolling track titles and playback controls where supported. In standby, Now Playing remains visible with idle controls disabled; its power button explicitly restores the last verified listening selection, persisted on the server.
 - Four colour themes (Classic Green, Ice Blue, Soft Red and Classic Silver), selected only in Settings and saved per browser.
 - Collapsible dashboard sections with compact themed cards when closed and a full-width layout when open; preferences are browser-local and Now Playing always remains visible.
-- Responsive individual volume and mute controls, plus a master volume that follows the current group or vinyl pair. Tapping or dragging either slider changes each player by at most 10% of its usable volume range per 200 ms, respecting its native increments and maximum. The slider follows confirmed volume after release. A new target or another action cancels remaining steps. Explicit player power now automatically joins the verified active MusicCast leader, matching its usable volume percentage, or starts the first player at 25%. A follower is unlinked before standby; a leader stops only its own group.
+- Responsive individual volume and mute controls, plus a master volume that follows the current group or vinyl pair. Each deliberate tap or drag on either slider makes at most one 5% step of each player’s usable volume range, respecting native increments and maximum, with at least 200 ms between writes. Holding never repeats, and the thumb and value only move on confirmed readback; release and tap again for another step. Explicit player power now automatically joins the verified active MusicCast leader, matching its usable volume percentage, or starts the first player at 25%. A follower is unlinked before standby; a leader stops only its own group.
 - Verified active-leader source selection (radio and Spotify first), sound-field control and independent receiver mute beside power. Explicit Spotify selection, presets and resume wait for confirmed playback readiness; polling never starts playback.
 - Room cards remain in the saved device order across power, grouping and connectivity changes.
 - Independent speaker A/B switching on receivers that report those outputs, with customizable local labels (e.g. Inside and Terrace).

@@ -65,7 +65,7 @@ function progressContext(apiFetch,refresh,withPolling=false){
     };
     const message={textContent:''},oldToast={hidden:false};
     const context=vm.createContext({
-        busy:false,token:'token',state:{},refreshTask:null,volumePending:new Map(),volumeDragging:false,volumeFlight:null,cancelVolumeRamp:()=>null,
+        busy:false,token:'token',state:{},refreshTask:null,volumeDragging:false,volumeFlight:null,cancelVolumeGesture:()=>null,
         $:id=>({operationProgress:dialog,operationProgressMessage:message,toast:oldToast})[id],
         document:{hidden:false,body:{setAttribute(){},removeAttribute(){}},querySelector:()=>({setAttribute(){},removeAttribute(){}})},
         apiFetch,refresh,toast:(msg,error)=>toasts.push([msg,error]),
@@ -73,7 +73,7 @@ function progressContext(apiFetch,refresh,withPolling=false){
         sourceSignature:()=>'',shouldRenderAfterRefresh:()=>true,render:()=>{}
     });
     const firstFunction=withPolling?'async function refresh(force=false)':'function showOperationProgress(';
-    vm.runInContext(source.slice(source.indexOf(firstFunction),source.indexOf('let volumePending')),context);
+    vm.runInContext(source.slice(source.indexOf(firstFunction),source.indexOf('let volumeFlight')),context);
     vm.runInContext(source.slice(source.indexOf('function roomPower('),source.indexOf('const presetSlots=')),context);
     return {context,dialog,message,oldToast,events,toasts};
 }
@@ -141,7 +141,7 @@ test('power progress waits for a new state read even when polling overlapped the
 });
 
 test('progress is a centered standalone dialog with a vertical spinner and reduced motion',()=>{
-    const volume=source.slice(source.indexOf('async function flushVolume('),source.indexOf('function allStandby('));
+    const volume=source.slice(source.indexOf('async function requestVolumeStep('),source.indexOf('function allStandby('));
     assert.doesNotMatch(volume,/showOperationProgress/);
     assert.match(css,/#operationProgress\s*\{[^}]*position:fixed;inset:0;margin:auto/);
     assert.match(css,/#operationProgress::backdrop\s*\{[^}]*65%/);
@@ -204,15 +204,14 @@ function volumeContext(){
     const b={ip:'b',device_id:'id-b',online:true,volume_range:{min:0,max:50,step:1},
         status:{power:'on',input:'mc_link',volume:15,max_volume:50},name:'Soundbar'};
     const state={devices:[a,b]};
-    const elements={masterSlider:{},masterValue:{},masterRooms:{}};
-    const timers=new Map(),calls=[],errors=[],reads=[];
-    let nextTimer=0,reply=null;
+    const slider=(min,max,value)=>({min,max,value,getBoundingClientRect:()=>({left:0,width:200})});
+    const elements={masterVolumeTrack:{},masterSlider:slider(0,100,20),masterValue:{},masterRooms:{}};
+    const calls=[],errors=[],reads=[];
+    let reply=null;
     const context=vm.createContext({
         state,device:ip=>state.devices.find(d=>d.ip===ip),target:()=>a,
         groupIPs:()=>['a','b'],groupRole:()=> 'client',
         $:id=>elements[id],busy:false,refreshTask:null,token:'token',document:{hidden:false},t:key=>key,
-        setTimeout:(fn,delay)=>{assert.equal(delay,200);timers.set(++nextTimer,fn);return nextTimer},
-        clearTimeout:id=>timers.delete(id),
         toast:(message,error)=>errors.push([message,error]),refresh:async()=>reads.push(true),
         apiFetch:async(url,options)=>{
             assert.equal(url,'/api/volume-step');
@@ -220,104 +219,151 @@ function volumeContext(){
             if(reply)return reply(args.rooms);
             return {ok:true,json:async()=>({rooms:args.rooms.map(room=>{
                 const d=state.devices.find(d=>d.ip===room.ip);
-                const max=(d.volume_range.max-d.volume_range.min)*0.1;
+                const max=Math.floor((d.volume_range.max-d.volume_range.min)*0.05/d.volume_range.step)*d.volume_range.step;
                 const volume=room.expected+Math.max(-max,Math.min(max,room.value-room.expected));
-                return {ip:room.ip,volume,done:volume===room.value};
+                return {ip:room.ip,volume,done:true};
             })})};
         },
     });
-    vm.runInContext(source.slice(source.indexOf('let volumePending'),source.indexOf('function allStandby(')),context);
-    vm.runInContext(source.slice(source.indexOf('let masterSnapshot'),source.indexOf('function selectableInputs(')),context);
+    vm.runInContext(source.slice(source.indexOf('let volumeFlight'),source.indexOf('function allStandby(')),context);
+    vm.runInContext(source.slice(source.indexOf('function masterTargets('),source.indexOf('function selectableInputs(')),context);
     context.renderMaster();
-    const tick=()=>{assert.equal(timers.size,1);const [id,fn]=timers.entries().next().value;timers.delete(id);return fn()};
-    return {context,state,a,b,elements,timers,calls,errors,reads,tick,reply:fn=>{reply=fn}};
+    const settle=async()=>{await vm.runInContext('volumeFlight',context);await new Promise(resolve=>setImmediate(resolve))};
+    const pointer=(x,y=0,type='mouse',id=1)=>({button:0,pointerId:id,isPrimary:true,pointerType:type,clientX:x,clientY:y});
+    const room=(d)=>{const track={},input=slider(d.volume_range.min,d.volume_range.max,d.status.volume),output={textContent:String(d.status.volume)};context.bindRoomVolume(track,input,output,d);return {track,input,output}};
+    return {context,state,a,b,elements,calls,errors,reads,settle,pointer,room,reply:fn=>{reply=fn}};
 }
 
-test('room tap and drag follow confirmed values, not the tapped endpoint',async()=>{
-    const {context,a,tick,calls,elements,timers}=volumeContext();
-    const slider={value:a.status.volume},output={textContent:'20'};
-    context.bindRoomVolume(slider,output,a);
-    slider.onpointerdown();
-    slider.value=100;slider.oninput();
-    slider.onpointerup();
-    assert.equal(slider.value,20);
+test('mouse tap keeps thumb at confirmed value, takes one 5% step, and holding never repeats',async()=>{
+    const {a,room,settle,pointer,calls,elements}=volumeContext();
+    const {track,input,output}=room(a);
+    track.onpointerdown(pointer(200));
+    assert.equal(input.value,20);
     assert.equal(output.textContent,'20');
+    assert.equal(calls.length,1);
+    await settle();
+    assert.equal(input.value,25);
+    assert.equal(output.textContent,'25');
+    assert.equal(elements.masterValue.textContent,'25%');
+    for(let i=0;i<5;i++)track.onpointermove(pointer(0));
+    await settle();
+    assert.equal(calls.length,1);
+    assert.equal(input.value,25);
+    track.onpointerup(pointer(200));
+    track.onpointerdown(pointer(0));
+    assert.equal(input.value,25);
+    await settle();
+    assert.equal(input.value,20);
+    track.onpointerup(pointer(0));
+    assert.deepEqual(calls.map(rooms=>[rooms[0].expected,rooms[0].value]),[[20,100],[25,0]]);
+});
+
+test('native range cannot receive pointer interaction; touch tap takes one step and scroll cancels',async()=>{
+    assert.match(css,/\.volume-step-track input\[type=range\]\s*\{[^}]*pointer-events:\s*none/);
+    assert.match(markup,/id="masterVolumeTrack" class="volume-step-track"><input type="range"/);
+    const {a,room,settle,pointer,calls}=volumeContext();
+    const {track,input}=room(a);
+    track.onpointerdown(pointer(200,0,'touch'));
+    assert.equal(input.value,20);
     assert.equal(calls.length,0);
-    await tick();
-    assert.equal(slider.value,30);
-    assert.equal(output.textContent,'30');
-    assert.equal(elements.masterValue.textContent,'30%');
-    await tick();
-    assert.equal(slider.value,40);
-    assert.deepEqual(calls.map(rooms=>[rooms[0].expected,rooms[0].value]),[[20,100],[30,100]]);
-    slider.onpointerdown();
-    slider.value=0;slider.oninput();
-    slider.value=5;slider.oninput(); // rapid drag events replace the target
-    slider.onpointerup();
-    await tick();
-    assert.equal(slider.value,30);
-    assert.equal(calls[2][0].value,5);
-    while(timers.size)await tick();
-    assert.equal(slider.value,5);
+    track.onpointermove(pointer(200,40,'touch'));
+    track.onpointercancel(pointer(200,40,'touch'));
+    await settle();
+    assert.equal(calls.length,0);
+    track.onpointerdown(pointer(200,0,'touch'));
+    track.onpointerup(pointer(200,0,'touch'));
+    assert.equal(input.value,20);
+    await settle();
+    assert.equal(input.value,25);
+    assert.equal(calls.length,1);
 });
 
-test('master sends one coalesced absolute target per room and preserves relative offset',async()=>{
-    const {elements,tick,calls,a,b,timers}=volumeContext();
-    const slider=elements.masterSlider;
-    slider.onpointerdown();
-    slider.value=70;slider.oninput();
-    slider.value=80;slider.oninput();
-    slider.onpointerup();
+test('drag from actual thumb takes only the first step; no jump or continued walk',async()=>{
+    const {a,room,settle,pointer,calls}=volumeContext();
+    const {track,input}=room(a);
+    track.onpointerdown(pointer(47)); // center of 20% thumb
+    assert.equal(calls.length,0);
+    track.onpointermove(pointer(70));
+    assert.equal(input.value,20);
+    await settle();
+    assert.equal(input.value,25);
+    track.onpointermove(pointer(200));
+    track.onpointerup(pointer(200));
+    await settle();
+    assert.equal(input.value,25);
+    assert.equal(calls.length,1);
+});
+
+test('master sends one step batch with relative targets, even when held',async()=>{
+    const {elements,settle,pointer,calls,a,b}=volumeContext();
+    const track=elements.masterVolumeTrack,slider=elements.masterSlider;
+    track.onpointerdown(pointer(200));
     assert.equal(slider.value,20);
-    await tick();
-    assert.deepEqual(calls[0].map(r=>[r.ip,r.expected,r.value]),[['a',20,80],['b',15,45]]);
-    assert.equal(a.status.volume,30);
-    assert.equal(b.status.volume,20);
-    assert.equal(slider.value,30);
-    while(timers.size)await tick();
-    assert.equal(a.status.volume,80);
-    assert.equal(b.status.volume,45);
+    await settle();
+    assert.equal(a.status.volume,25);
+    assert.equal(b.status.volume,17);
+    assert.equal(slider.value,25);
+    track.onpointermove(pointer(200));
+    await settle();
+    assert.equal(calls.length,1);
+    track.onpointerup(pointer(200));
+    track.onpointerdown(pointer(0));
+    await settle();
+    assert.equal(a.status.volume,20);
+    assert.equal(b.status.volume,15);
+    track.onpointerup(pointer(0));
+    assert.equal(calls.length,2);
 });
 
-test('a new room target discards a master ramp after the outstanding step completes',async()=>{
-    const {context,a,b,elements,calls,tick,timers,reply}=volumeContext();
+test('press during outstanding step is ignored, never queued or replayed',async()=>{
+    const {a,b,room,elements,calls,settle,pointer,reply}=volumeContext();
     let release;
     reply(()=>new Promise(resolve=>{release=resolve}));
-    elements.masterSlider.onpointerdown();
-    elements.masterSlider.value=90;elements.masterSlider.oninput();
-    elements.masterSlider.onpointerup();
-    const inFlight=tick();
-    const slider={value:15},output={};
-    context.bindRoomVolume(slider,output,b);
-    slider.onpointerdown();slider.value=5;slider.oninput();slider.onpointerup();
+    const track=elements.masterVolumeTrack;
+    track.onpointerdown(pointer(200));track.onpointerup(pointer(200));
+    const individual=room(b);
+    individual.track.onpointerdown(pointer(0));individual.track.onpointerup(pointer(0));
     release({ok:true,json:async()=>({rooms:[
-        {ip:'a',volume:30,done:false},{ip:'b',volume:20,done:false}
+        {ip:'a',volume:25,done:true},{ip:'b',volume:17,done:true}
     ]})});
-    await inFlight;
-    reply(null);
-    await tick();
-    assert.deepEqual(calls[1].map(r=>[r.ip,r.expected,r.value]),[['b',20,5]]);
-    while(timers.size)await tick();
-    assert.equal(a.status.volume,30);
-    assert.equal(b.status.volume,5);
+    await settle();
+    assert.equal(calls.length,1);
+    assert.equal(a.status.volume,25);
+    assert.equal(b.status.volume,17);
 });
 
-test('cancel drops future writes and failure stops the ramp without an automatic retry',async()=>{
-    const {context,a,timers,tick,calls,errors,reads,reply}=volumeContext();
-    context.queueVolumeTargets([{ip:a.ip,device_id:a.device_id,source:a.status.input,value:100}]);
-    context.cancelVolumeRamp();
-    assert.equal(timers.size,0);
-    assert.equal(calls.length,0);
-    context.queueVolumeTargets([{ip:a.ip,device_id:a.device_id,source:a.status.input,value:100}]);
+test('keyboard repeat is suppressed and assistive input restores confirmed thumb immediately',async()=>{
+    const {a,room,settle,calls}=volumeContext();
+    const {input}=room(a);
+    let prevented=0;
+    input.onkeydown({key:'ArrowRight',repeat:false,preventDefault:()=>prevented++});
+    await settle();
+    assert.equal(input.value,25);
+    input.onkeydown({key:'ArrowRight',repeat:true,preventDefault:()=>prevented++});
+    await settle();
+    assert.equal(input.value,25);
+    assert.equal(calls.length,1);
+    assert.equal(prevented,2);
+    input.value=0;input.oninput();
+    assert.equal(input.value,25);
+    await settle();
+    assert.equal(input.value,20);
+    assert.equal(calls.length,2);
+});
+
+test('failure leaves confirmed readout unchanged and does not retry',async()=>{
+    const {a,room,settle,pointer,calls,errors,reads,reply}=volumeContext();
+    const {track,input}=room(a);
     reply(async()=>({ok:false,json:async()=>({error:'Yamaha-code 4'})}));
-    await tick();
-    assert.equal(timers.size,0);
+    track.onpointerdown(pointer(200));track.onpointerup(pointer(200));
+    await settle();
+    assert.equal(input.value,20);
     assert.equal(calls.length,1);
     assert.deepEqual(errors,[['Yamaha-code 4',true]]);
     assert.ok(reads.length);
 });
 
-test('power opens progress immediately, cancels remaining ramp and waits only for the in-flight step',async()=>{
+test('power opens progress immediately and waits only for the in-flight step',async()=>{
     let finish;
     const calls=[];
     const {context,dialog}=progressContext(async(url,options)=>{
@@ -325,7 +371,7 @@ test('power opens progress immediately, cancels remaining ramp and waits only fo
         return {ok:true,json:async()=>({message:'Alle apparaten in standby.'})};
     },async()=>{});
     let cancelled=false;
-    context.cancelVolumeRamp=()=>{cancelled=true;return new Promise(resolve=>{finish=resolve})};
+    context.cancelVolumeGesture=()=>{cancelled=true;return new Promise(resolve=>{finish=resolve})};
     const action=context.action({action:'dashboard_power'},'/api/action','Alle mediaspelers uitschakelen…');
     assert.equal(cancelled,true);
     assert.equal(dialog.open,true);

@@ -9,7 +9,7 @@ from .player_power import _confirm_status, _identity, _range, _write
 from .types import Error, JsonObject
 
 INTERVAL = 0.2
-FRACTION = 0.1
+FRACTION = 0.05
 
 
 @dataclass
@@ -17,7 +17,6 @@ class Step:
     ip: str
     identity: str
     current: float
-    target: float
     next_value: float
     source: str
 
@@ -60,7 +59,7 @@ def _prepare(controller: GroupController, request: JsonObject) -> Step:
     ticks = min(highest, max(0, round((request["value"] - lo) / step)))
     target = round(lo + ticks * step, 10)
     if math.isclose(current, target, abs_tol=1e-8, rel_tol=0):
-        return Step(ip, identity, current, target, current, source)
+        return Step(ip, identity, current, current, source)
     limit = (hi - lo) * FRACTION
     if target > current:
         bound = min(target, current + limit)
@@ -75,7 +74,7 @@ def _prepare(controller: GroupController, request: JsonObject) -> Step:
         or not min(current, target) <= value <= max(current, target)
     ):
         raise Error("Volumestap te groot voor geleidelijke regeling.")
-    return Step(ip, identity, current, target, value, source)
+    return Step(ip, identity, current, value, source)
 
 
 def step_volumes(controller: GroupController, requests: object) -> JsonObject:
@@ -131,7 +130,9 @@ def step_volumes(controller: GroupController, requests: object) -> JsonObject:
                 volume=plan.next_value,
                 attempts=3,
             )["volume"]
-        result.append({"ip": plan.ip, "volume": value, "done": value == plan.target})
+        # A request is always finished after one step, not when it reaches the
+        # tapped endpoint. The old dev2 browser must not continue its ramp.
+        result.append({"ip": plan.ip, "volume": value, "done": True})
     return {"rooms": result}
 
 

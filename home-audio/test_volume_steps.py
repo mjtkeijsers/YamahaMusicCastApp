@@ -54,41 +54,41 @@ class VolumeStepsTests(unittest.TestCase):
     def test_tap_both_extremes_limits_each_confirmed_step_and_rate(self) -> None:
         self.status(self.a)["volume"] = 20
         self.assertEqual(
-            self.step(self.a, 100), {"ip": self.a, "volume": 30, "done": False}
+            self.step(self.a, 100), {"ip": self.a, "volume": 25, "done": True}
         )
         self.clock += 0.199
-        self.assertEqual(self.step(self.a, 100)["volume"], 30)
-        self.assertEqual(self.values(self.a), [30])
+        self.assertEqual(self.step(self.a, 100)["volume"], 25)
+        self.assertEqual(self.values(self.a), [25])
         self.clock += 0.002
-        self.assertEqual(self.step(self.a, 100)["volume"], 40)
+        self.assertEqual(self.step(self.a, 100)["volume"], 30)
         # Reverse before reaching the first target; subsequent requests only
         # follow the new absolute target.
-        for value in (30, 20, 10, 0):
+        for value in (25, 20, 15, 10, 5, 0):
             self.clock += 0.201
             response = self.step(self.a, 0)
             self.assertEqual(response["volume"], value)
-            self.assertEqual(response["done"], value == 0)
-        self.assertEqual(self.values(self.a), [30, 40, 30, 20, 10, 0])
+            self.assertTrue(response["done"])
+        self.assertEqual(self.values(self.a), [25, 30, 25, 20, 15, 10, 5, 0])
 
     def test_master_batch_preserves_native_intervals_and_current_maxima(self) -> None:
         self.status(self.a).update(volume=20, max_volume=80)
-        self.status(self.y).update(power="on", volume=15, max_volume=50)
+        self.status(self.y).update(power="on", volume=14, max_volume=50)
         self.c.meta[self.a]["volume_range"] = {"min": 0, "max": 100, "step": 2}
-        self.c.meta[self.y]["volume_range"] = {"min": 0, "max": 50, "step": 3}
+        self.c.meta[self.y]["volume_range"] = {"min": 0, "max": 50, "step": 2}
         rooms = step_volumes(self.c, [self.room(self.a, 100), self.room(self.y, 100)])[
             "rooms"
         ]
-        self.assertEqual([r["volume"] for r in rooms], [28, 18])
-        for _ in range(12):
+        self.assertEqual([r["volume"] for r in rooms], [24, 16])
+        for _ in range(18):
             self.clock += 0.201
             rooms = step_volumes(
                 self.c, [self.room(self.a, 100), self.room(self.y, 100)]
             )["rooms"]
-        self.assertEqual([r["volume"] for r in rooms], [80, 48])
+        self.assertEqual([r["volume"] for r in rooms], [80, 50])
         self.assertTrue(all(r["done"] for r in rooms))
         self.assertTrue(
             all(
-                abs(a - b) <= 8
+                abs(a - b) <= 4
                 for a, b in zip(
                     [20, *self.values(self.a)], self.values(self.a), strict=False
                 )
@@ -96,9 +96,9 @@ class VolumeStepsTests(unittest.TestCase):
         )
         self.assertTrue(
             all(
-                abs(a - b) <= 5
+                abs(a - b) <= 2.5
                 for a, b in zip(
-                    [15, *self.values(self.y)], self.values(self.y), strict=False
+                    [14, *self.values(self.y)], self.values(self.y), strict=False
                 )
             )
         )
@@ -106,7 +106,7 @@ class VolumeStepsTests(unittest.TestCase):
     def test_negative_fractional_range_rounds_towards_safety(self) -> None:
         self.c.meta[self.a]["volume_range"] = {"min": -20, "max": 0, "step": 0.5}
         self.status(self.a).update(volume=-15.5, max_volume=-1)
-        self.assertEqual(self.step(self.a, 0)["volume"], -14)
+        self.assertEqual(self.step(self.a, 0)["volume"], -15)
         self.clock += 0.201
         self.assertEqual(self.step(self.a, -20)["volume"], -15.5)
 
@@ -151,10 +151,10 @@ class VolumeStepsTests(unittest.TestCase):
         request = {"action": "device", "kind": "volume", "ip": self.a, "value": 100}
         self.c.dispatch(request)
         self.c.dispatch(request)
-        self.assertEqual(self.values(self.a), [30])
+        self.assertEqual(self.values(self.a), [25])
         self.clock += 0.201
         self.c.dispatch(request)
-        self.assertEqual(self.values(self.a), [30, 40])
+        self.assertEqual(self.values(self.a), [25, 30])
 
     def test_http_endpoint_requires_token_and_returns_confirmed_volume(self) -> None:
         server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.c))
@@ -175,4 +175,4 @@ class VolumeStepsTests(unittest.TestCase):
             )
         ) as response:
             result = json.load(response)
-        self.assertEqual(result["rooms"], [{"ip": self.a, "volume": 35, "done": False}])
+        self.assertEqual(result["rooms"], [{"ip": self.a, "volume": 30, "done": True}])
