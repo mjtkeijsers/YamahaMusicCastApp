@@ -24,7 +24,30 @@ const target=()=>{
 };
 const groupRole=d=>d?.dist?.role||'none';
 function toast(msg,error=false){if($('presetEditor')?.open){const notice=$('presetMessage');notice.textContent=msg;notice.hidden=false;notice.classList.toggle('error-line',error)}let t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true},error?13000:5500)}
-async function refresh(force=false){if(volumeDragging||volumePending.size||loading||busy&&!force||document.hidden&&!force)return;loading=true;try{let r=await apiFetch('/api/state',{cache:'no-store'});if(!r.ok)throw Error(t('Server niet bereikbaar'));state=await r.json();token=state.token;if(!initialized){leader=state.main||state.devices[0]?.ip||'';initialized=true}if(!device(leader))leader=state.main||state.devices[0]?.ip||'';if(!document.querySelector('input[type=range]:active')&&!document.querySelector('.room select:focus, #nowSourceSelect:focus'))render();}catch(e){$('connection').textContent=t('Server niet bereikbaar');if(force)toast(e.message,true)}finally{loading=false}}
+function sourceSignature(snapshot) {
+    return JSON.stringify([snapshot.power_context,snapshot.source_menus]);
+}
+function shouldRenderAfterRefresh(previous,force) {
+    // Keep an ordinary focused selector stable on volume-only polls, but a
+    // change of leader, source, power, or group must replace obsolete controls.
+    return !document.querySelector('input[type=range]:active') &&
+        (force || previous!==sourceSignature(state) ||
+        !document.querySelector('.room select:focus, #nowSourceSelect:focus'));
+}
+async function refresh(force=false){
+    if(volumeDragging||volumePending.size||loading||busy&&!force||document.hidden&&!force)return;
+    loading=true;
+    try{
+        let r=await apiFetch('/api/state',{cache:'no-store'});
+        if(!r.ok)throw Error(t('Server niet bereikbaar'));
+        const previous=sourceSignature(state);
+        state=await r.json();token=state.token;
+        if(!initialized){leader=state.main||state.devices[0]?.ip||'';initialized=true}
+        if(!device(leader))leader=state.main||state.devices[0]?.ip||'';
+        if(shouldRenderAfterRefresh(previous,force))render();
+    }catch(e){$('connection').textContent=t('Server niet bereikbaar');if(force)toast(e.message,true)}
+    finally{loading=false}
+}
 async function action(data,path='/api/action'){if(busy)return false;busy=true;document.body.setAttribute('aria-busy','true');try{let r=await apiFetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Home-Token':token},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.error||t('Opdracht mislukt'));toast(j.message);if(path==='/api/vinyl-art'){state.vinyl_art=j.revision;renderNowPlaying(target())}await refresh(true);return true}catch(e){toast(e.message,true);await refresh(true);return false}finally{busy=false;document.body.removeAttribute('aria-busy')}}
 
 let volumePending = new Map();
@@ -204,8 +227,13 @@ function selectableInputs(d) {
 }
 
 function populateSourceSelect(select,d,menu,observed) {
-    const choices=state.source_menus?.ip===d?.ip ? state.source_menus?.[menu]||[] : [];
-    if(!observed||!choices.length) return false;
+    // Never render a dropdown for a client, even if an old menu snapshot
+    // still names that player as leader. The server verifies this independently.
+    const role=d?.dist?.role;
+    if(!observed||!d?.online||d.status?.power!=='on'||
+        !['none','server'].includes(role)||state.source_menus?.ip!==d.ip) return false;
+    const choices=state.source_menus[menu];
+    if(!Array.isArray(choices)||!choices.length) return false;
     const current=d.status?.input;
     const values=choices.map(s=>[s,title(s,d)]);
     if(!choices.includes(current)) values.unshift(['',title(current,d)||t('Bron kiezen')]);
@@ -1137,7 +1165,7 @@ function render(){
  $('rooms').replaceChildren();
  for(let d of orderRoomCards(ds,m)){
   let s=d.status||{},r=d.volume_range||{},active=d.online&&s.power==='on',card=el('article','room'),row=el('div','room-top'),icon=el('div','device-icon',d.model?.includes('YAS')?'▰':'▥'),info=el('div','room-title'),name=el('b',null,d.name);
-  info.append(name);let sub=el('small');sub.append(el('span','status-dot'+(active?' on':'')),document.createTextNode((d.model||d.ip)+' · '+(!d.online?t('Offline'):!active?t('Standby'):title(s.input,d))+(groupRole(d)==='server'?' · '+t('Leider'):groupRole(d)==='client'?' · '+t('Link'):'')));info.append(sub);
+  info.append(name);let sub=el('small');sub.append(el('span','status-dot'+(active?' on':'')),document.createTextNode((d.model||d.ip)+' · '+(!d.online?t('Offline'):!active?t('Standby'):groupRole(d)==='client'?t('Link'):title(s.input,d))+(groupRole(d)==='server'?' · '+t('Leider'):'')));info.append(sub);
   const observedPower=state.power_context;
   let p=btn('⏻','icon power'+(active?' on':''),()=>cmd(d.ip,'power',active?'standby':'on',observedPower));p.setAttribute('aria-label',t('{name} aan of uit',{name:d.name}));p.disabled=!d.online||!observedPower||!d.functions?.includes('power');row.append(icon,info);
 let quick=quickLinkButton(d);

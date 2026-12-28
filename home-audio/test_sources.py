@@ -80,6 +80,7 @@ class SourceTests(unittest.TestCase):
         ]
         self.c.meta.clear()
         menus = self.c.state()["source_menus"]
+        self.assertEqual(menus["ip"], self.a)
         self.assertIn("cd", menus["player"])
         self.assertEqual(
             menus["now_playing"],

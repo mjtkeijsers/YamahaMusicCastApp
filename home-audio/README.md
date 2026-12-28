@@ -126,7 +126,7 @@ Tap a section heading or its chevron to expand or collapse Presets, Radio favour
 | Radio favourites | When the playback target is on Net Radio, select one of up to nine saved or eight recent stations, or use **Search radio stations** to find new stations. Save the playing station in an available Yamaha preset slot. The display limit does not delete presets. |
 | Create group | Manually choose a group leader and members. Confirmations remain for manual regrouping and unlinking. |
 
-Long titles scroll only when necessary; short titles stay still. The interface respects the operating system's Reduce Motion preference. Now Playing and the active leader’s room card have separate source menus; followers and standby rooms have no source selector.
+Long titles scroll only when necessary; short titles stay still. The interface respects the operating system's Reduce Motion preference. Now Playing and the active leader’s room card have separate source menus; followers and standby rooms have no source selector. The player card independently checks the reported distribution role, and a change of source or group replaces even a focused obsolete selector. After upgrading, fully reload any already-open home-screen app.
 
 
 ### Automatic player power (development checkpoint)
