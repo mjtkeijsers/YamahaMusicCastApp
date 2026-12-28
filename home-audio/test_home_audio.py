@@ -1,13 +1,15 @@
 import json
+import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 from typing import cast
 
 from home_audio.demo import Demo
-from home_audio.types import JsonObject
+from home_audio.types import ROOT, JsonObject
 from server import ZERO, Controller, Error, local_ip, make_handler
 
 
@@ -85,6 +87,41 @@ class Tests(unittest.TestCase):
             self.c.group(self.a, [self.b])
         self.assertEqual(self.c.ready(self.a)["dist"]["group_id"], ZERO)
         self.assertEqual(self.c.ready(self.b)["dist"]["group_id"], ZERO)
+
+    def test_home_screen_and_browser_icon_match_server_mode(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for demo, icon, version in (
+                (False, "classic-silver.png", 2),
+                (True, "classic-blue.png", 1),
+            ):
+                with self.subTest(demo=demo):
+                    controller = Controller(demo, Path(tmp) / "config.json")
+                    srv = ThreadingHTTPServer(
+                        ("127.0.0.1", 0), make_handler(controller)
+                    )
+                    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+                    thread.start()
+                    base = f"http://127.0.0.1:{srv.server_port}"
+                    try:
+                        with urllib.request.urlopen(base) as response:
+                            page = response.read().decode()
+                        url = f"/{icon}?v={version}"
+                        self.assertIn(f'rel="apple-touch-icon" href="{url}"', page)
+                        self.assertIn(f'rel="icon" type="image/png" href="{url}"', page)
+                        self.assertNotIn(
+                            "classic-silver.png" if demo else "classic-blue.png", page
+                        )
+                        with urllib.request.urlopen(base + url) as response:
+                            self.assertEqual(
+                                response.headers["Content-Type"], "image/png"
+                            )
+                            self.assertEqual(
+                                response.read(), (ROOT / "static" / icon).read_bytes()
+                            )
+                    finally:
+                        srv.shutdown()
+                        srv.server_close()
+                        thread.join()
 
     def test_http(self) -> None:
         srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.c))

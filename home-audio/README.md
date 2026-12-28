@@ -60,7 +60,7 @@ Use a local firewall rule restricted to the actual trusted subnet if needed. Do 
 1. Connect the iPhone to the same normal home Wi-Fi (not an isolated guest network).
 2. Open `http://192.168.1.63:8765` in Safari, replacing the IP address as appropriate.
 3. Use Share → Add to Home Screen; choose Open as Web App if offered.
-4. Open Home Audio from its Classic Silver Hi-Fi icon.
+4. Open Home Audio from its Classic Silver Hi-Fi icon. In demo mode the same receiver icon has a blue background, both on the Home Screen and in browser tabs. If you already added the demo shortcut, remove only that shortcut and add it again to refresh the cached icon.
 
 The server must remain available. This is a local web app, not an offline or native iOS application. Music continues playing on Yamaha devices even if the web app closes.
 
@@ -197,7 +197,7 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 | `static/index.html` | Application structure. |
 | `static/app.js` | Interface, state refresh, live controls and interaction. |
 | `static/style.css` | Responsive visual design. |
-| `static/classic-silver.svg` / `.png` | Custom app icon. |
+| `static/classic-silver.svg` / `.png`, `static/classic-blue.svg` / `.png` | Live and demo app icons. |
 | `install-ubuntu.sh` | User systemd installation. |
 | `test_home_audio.py`, `test_business.py`, `test_transport.py` | Automated regression tests using simulated Yamaha devices and local HTTP requests. |
 

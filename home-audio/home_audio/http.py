@@ -85,9 +85,17 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
                 return self.send(
                     browser_catalogue(), ctype="application/javascript; charset=utf-8"
                 )
+            if path == "/":
+                page = (ROOT / "static" / "index.html").read_bytes()
+                if controller.demo:
+                    # Select both icons before any JavaScript runs, including
+                    # Safari's Add to Home Screen flow.
+                    page = page.replace(
+                        b"/classic-silver.png?v=2", b"/classic-blue.png?v=1"
+                    )
+                return self.send(page, ctype="text/html; charset=utf-8")
             files = {
                 "/i18n.js": ("i18n.js", "application/javascript; charset=utf-8"),
-                "/": ("index.html", "text/html; charset=utf-8"),
                 "/app.js": ("app.js", "application/javascript; charset=utf-8"),
                 "/room-order.js": (
                     "room-order.js",
@@ -96,6 +104,7 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
                 "/style.css": ("style.css", "text/css; charset=utf-8"),
                 "/icon.svg": ("icon.svg", "image/svg+xml"),
                 "/classic-silver.png": ("classic-silver.png", "image/png"),
+                "/classic-blue.png": ("classic-blue.png", "image/png"),
             }
             if path in files:
                 name, ctype = files[path]
