@@ -1,5 +1,82 @@
 {
   "ui": {
+    "Vormgeving": {
+      "nl": "Vormgeving",
+      "en": "Appearance",
+      "de": "Erscheinungsbild",
+      "fr": "Apparence",
+      "zh-Hant": "外觀"
+    },
+    "Ruimtes": {
+      "nl": "Ruimtes",
+      "en": "Rooms",
+      "de": "Räume",
+      "fr": "Pièces",
+      "zh-Hant": "房間"
+    },
+    "Taal en kleurthema worden direct op dit apparaat opgeslagen.": {
+      "nl": "Taal en kleurthema worden direct op dit apparaat opgeslagen.",
+      "en": "Language and colour theme are saved immediately on this device.",
+      "de": "Sprache und Farbthema werden sofort auf diesem Gerät gespeichert.",
+      "fr": "La langue et le thème sont enregistrés immédiatement sur cet appareil.",
+      "zh-Hant": "語言和色彩主題會立即儲存在此裝置。"
+    },
+    "Alle kamernamen op Yamaha-apparaten opslaan": {
+      "nl": "Alle kamernamen op Yamaha-apparaten opslaan",
+      "en": "Save all room names to Yamaha devices",
+      "de": "Alle Raumnamen auf Yamaha-Geräten speichern",
+      "fr": "Enregistrer tous les noms de pièces sur les appareils Yamaha",
+      "zh-Hant": "將所有房間名稱儲存至 Yamaha 裝置"
+    },
+    "Presets worden direct opgeslagen.": {
+      "nl": "Presets worden direct opgeslagen.",
+      "en": "Presets are saved immediately.",
+      "de": "Presets werden sofort gespeichert.",
+      "fr": "Les préréglages sont enregistrés immédiatement.",
+      "zh-Hant": "預設會立即儲存。"
+    },
+    "Instellingen openen": {
+      "nl": "Instellingen openen",
+      "en": "Open Settings",
+      "de": "Einstellungen öffnen",
+      "fr": "Ouvrir les réglages",
+      "zh-Hant": "開啟設定"
+    },
+    "Vervang lokale kamernamen door actuele Yamaha-namen? Andere instellingen blijven behouden.": {
+      "nl": "Vervang lokale kamernamen door actuele Yamaha-namen? Andere instellingen blijven behouden.",
+      "en": "Replace local room names with current Yamaha names? Other settings are kept.",
+      "de": "Lokale Raumnamen durch aktuelle Yamaha-Namen ersetzen? Andere Einstellungen bleiben erhalten.",
+      "fr": "Remplacer les noms locaux par les noms Yamaha actuels ? Les autres réglages sont conservés.",
+      "zh-Hant": "以目前的 Yamaha 名稱取代本機房間名稱？其他設定將保留。"
+    },
+    "Apparaten zoeken…": {
+      "nl": "Apparaten zoeken…",
+      "en": "Discovering devices…",
+      "de": "Geräte werden gesucht…",
+      "fr": "Recherche d’appareils…",
+      "zh-Hant": "正在搜尋裝置…"
+    },
+    "Apparaat toevoegen…": {
+      "nl": "Apparaat toevoegen…",
+      "en": "Adding device…",
+      "de": "Gerät wird hinzugefügt…",
+      "fr": "Ajout de l’appareil…",
+      "zh-Hant": "正在新增裝置…"
+    },
+    "Yamaha-namen ophalen…": {
+      "nl": "Yamaha-namen ophalen…",
+      "en": "Importing Yamaha names…",
+      "de": "Yamaha-Namen werden abgerufen…",
+      "fr": "Importation des noms Yamaha…",
+      "zh-Hant": "正在匯入 Yamaha 名稱…"
+    },
+    "Instellingen opslaan…": {
+      "nl": "Instellingen opslaan…",
+      "en": "Saving settings…",
+      "de": "Einstellungen werden gespeichert…",
+      "fr": "Enregistrement des réglages…",
+      "zh-Hant": "正在儲存設定…"
+    },
     "Kleurthema": {
       "nl": "Kleurthema",
       "en": "Colour theme",
@@ -1318,6 +1395,13 @@
     }
   },
   "server": {
+    "Instellingen gewijzigd; open Instellingen opnieuw.": {
+      "nl": "Instellingen gewijzigd; open Instellingen opnieuw.",
+      "en": "Settings have changed; reopen Settings.",
+      "de": "Die Einstellungen wurden geändert; öffnen Sie die Einstellungen erneut.",
+      "fr": "Les réglages ont changé ; ouvrez à nouveau les réglages.",
+      "zh-Hant": "設定已變更；請重新開啟設定。"
+    },
     "Apparaat toegevoegd.": {
       "nl": "Apparaat toegevoegd.",
       "en": "Device added.",

@@ -730,3 +730,28 @@ header.settings-section.dashboard-card #connection {margin-bottom:4px}
 @media (prefers-reduced-motion: reduce) {
     .operation-spinner {animation:none}
 }
+
+/* Focused Settings sections; retain the existing dashboard and radio layout. */
+#settings {width:min(calc(100% - 24px),520px)}
+#settings .settings-group {
+    margin:0 0 14px;padding:14px;border:1px solid var(--line);border-radius:14px;
+    background:var(--panel2);min-width:0;
+}
+.settings-group h3 {margin:0 0 10px;color:var(--green);font-size:15px}
+.settings-group p {line-height:1.45;overflow-wrap:anywhere}
+.settings-group #discover {width:100%;margin:10px 0}
+.settings-group .settings-add,.settings-group .settings-name-row {gap:8px;align-items:center}
+.settings-group input:not([type="checkbox"]),.settings-group select {min-width:0;font-size:16px}
+.settings-add input,.settings-name-row input {flex:1;width:0}
+.settings-group .preset-slot > :first-child {min-width:0;overflow-wrap:anywhere}
+.settings-group button {white-space:normal;overflow-wrap:anywhere}
+.settings-group details {margin-top:12px}
+#settingsMessage:not([hidden]) {padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow-wrap:anywhere}
+#settings #diagnostics {max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.empty-setup {display:grid;gap:12px;justify-items:center;text-align:center}
+@media(max-width:360px) {
+    #settings {padding:12px}
+    #settings .settings-group {padding:10px}
+    .settings-group .settings-name-row {flex-wrap:wrap}
+    .settings-name-row input {flex-basis:100%}
+}

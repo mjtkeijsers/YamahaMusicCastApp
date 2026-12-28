@@ -9,7 +9,7 @@ from .media import playback, radio_action
 from .player_power import change_mute, change_power, context
 from .preset_config import delete_preset, save_preset
 from .presets import activate_preset, vinyl
-from .room_names import import_names, save_settings
+from .room_names import import_names, save_settings, settings_context
 from .sources import select_leader_input, source_menus
 from .speakers import switch_speaker
 from .standby import (
@@ -27,6 +27,7 @@ class Controller(GroupController):
 
     def state(self) -> JsonObject:
         state = super().state()
+        state["settings_context"] = settings_context(self)
         state["power_context"] = context(state["devices"])
         state["dashboard_context"] = dashboard_context(self, state["power_context"])
         state["dashboard_power_available"] = dashboard_available(self, state["devices"])

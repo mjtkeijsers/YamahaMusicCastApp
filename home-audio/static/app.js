@@ -25,7 +25,7 @@ const target=()=>{
     return active.find(d=>d.dist?.role==='server')||active[0]||m||state.devices[0];
 };
 const groupRole=d=>d?.dist?.role||'none';
-function toast(msg,error=false){if($('presetEditor')?.open){const notice=$('presetMessage');notice.textContent=msg;notice.hidden=false;notice.classList.toggle('error-line',error)}let t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true},error?13000:5500)}
+function toast(msg,error=false){for(const [dialog,id] of [['presetEditor','presetMessage'],['settings','settingsMessage']]){if($(dialog)?.open){const notice=$(id);notice.textContent=msg;notice.hidden=false;notice.classList.toggle('error-line',error)}}let t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true},error?13000:5500)}
 function sourceSignature(snapshot) {
     return JSON.stringify([snapshot.power_context,snapshot.source_menus,snapshot.group_shortcuts]);
 }
@@ -1014,21 +1014,23 @@ function renderListeningPresets() {
     }
 }
 let editingPreset=null;
+function renderPresetSlotRows(container,onEdit,onRemove) {
+    container.replaceChildren();
+    for(const [i,id] of presetSlots.entries()) {
+        const p=(state.presets||[]).find(x=>x.id===id);
+        const row=el('div','preset-slot');
+        row.append(btn(p ? (presetIcons[p.icon]||'♫')+'  '+p.name : t('+ Nieuwe preset {n}',{n:i+1}),'',()=>onEdit(id)));
+        if(p)row.append(btn(t('Verwijder'),'text-btn',()=>onRemove(id)));
+        container.append(row);
+    }
+}
 function showPresetSlots() {
     editingPreset=null;
     $('presetSlots').hidden=false;
     $('presetForm').hidden=true;
-    $('presetSlots').replaceChildren();
-    for(const [i,id] of presetSlots.entries()) {
-        const p=(state.presets||[]).find(x=>x.id===id);
-        const row=el('div','preset-slot');
-        const b=btn(p ? presetIcons[p.icon]+'  '+p.name : t('+ Nieuwe preset {n}',{n:i+1}),'',()=>editPreset(id));
-        row.append(b);
-        if(p)row.append(btn(t('Verwijder'),'text-btn',async()=>{
-            if(confirm(t('Preset verwijderen?')) && await action({action:'delete_preset',id}))showPresetSlots();
-        }));
-        $('presetSlots').append(row);
-    }
+    renderPresetSlotRows($('presetSlots'),editPreset,async id=>{
+        if(confirm(t('Preset verwijderen?'))&&await action({action:'delete_preset',id}))showPresetSlots();
+    });
 }
 function editPreset(id) {
     const p=(state.presets||[]).find(x=>x.id===id);
@@ -1086,10 +1088,22 @@ function renderPresetRooms() {
     });
     $('addPresetRoom').disabled=editingPreset.rooms.length>=Math.min(10,state.devices.length);
 }
-$('managePresets').onclick=()=>{
-    $('settings').close();$('presetMessage').hidden=true;$('presetSlots').hidden=false;showPresetSlots();$('presetEditor').showModal();
-};
-$('closePresets').onclick=()=>{$('presetEditor').close();settings();$('settings').showModal()};
+let settingsBeforePreset=null;
+function openSettingsPreset(id){
+    settingsBeforePreset=captureSettingsDraft();
+    $('settings').close();
+    showPresetSlots();
+    editPreset(id);
+    $('presetEditor').showModal();
+}
+function returnToSettings(){
+    $('presetEditor').close();
+    settings(settingsBeforePreset);
+    settingsBeforePreset=null;
+    $('settings').showModal();
+}
+$('closePresets').onclick=returnToSettings;
+$('presetEditor').oncancel=e=>{e.preventDefault();returnToSettings()};
 $('cancelPreset').onclick=()=>{$('presetSlots').hidden=false;showPresetSlots()};
 $('addPresetRoom').onclick=()=>{editingPreset.rooms.push({device_id:'',source:''});renderPresetRooms()};
 $('savePreset').onclick=async()=>{
@@ -1231,7 +1245,10 @@ sl.onchange=()=>{
   const speakers=renderSpeakers(d,active);if(speakers)card.append(speakers);
   $('rooms').append(card)
  }
- if(!ds.length)$('rooms').append(el('div','empty',t('Nog geen Yamaha’s gevonden. Open Instellingen om apparaten te zoeken of een IP-adres toe te voegen.')));
+ if(!ds.length){
+  const guidance=el('div','empty empty-setup',t('Nog geen Yamaha’s gevonden. Open Instellingen om apparaten te zoeken of een IP-adres toe te voegen.'));
+  guidance.append(btn(t('Instellingen openen'),'primary',openSettings));$('rooms').append(guidance);
+ }
 const vinylMain = device(state.main);
 const vinylSat = device(state.satellite);
 
@@ -1370,6 +1387,7 @@ function refreshSettingsLanguage() {
         if($(id).options[0]) $(id).options[0].textContent=t('Niet ingesteld');
     }
     for(const b of $('nameFields').querySelectorAll('button')) b.textContent=t('Vergeet');
+    renderSettingsPresetSlots();
     for(const input of $('speakerNameFields').querySelectorAll('input')){
         const label=t('Speakers {channel}',{channel:input.dataset.channel.toUpperCase()});
         input.parentElement.firstChild.textContent=label;
@@ -1386,15 +1404,83 @@ $('languageSelect').onchange=()=>{
     refresh(true);
 };
 
-function settings(){$('languageSelect').value=language;renderVinylArtSettings();$('vinylArtMessage').textContent='';renderSpeakerNames();$('showVinyl').checked=!!state.show_vinyl;$('syncYamaha').checked=false;let ds=state.devices;options($('mainRole'),ds.map(d=>[d.ip,d.name]),state.main,t('Niet ingesteld'));options($('satRole'),ds.map(d=>[d.ip,d.name]),state.satellite,t('Niet ingesteld'));$('nameFields').replaceChildren();for(let d of ds){let label=el('label',null,d.model+' · '+d.ip),row=el('div','inline'),input=el('input');input.value=d.name;input.dataset.ip=d.ip;let remove=btn(t('Vergeet'),'',async()=>{if(confirm(t('Verwijder dit apparaat alleen uit Home Audio?'))&&await action({action:'forget',ip:d.ip}))settings()});row.append(input,remove);label.append(row);$('nameFields').append(label)}$('diagnostics').textContent=JSON.stringify(ds.map(d=>({ip:d.ip,model:d.model,online:d.online,firmware:d.firmware,api_version:d.api_version,inputs:d.inputs,volume_range:d.volume_range,sound_fields:d.modes,functions:d.functions,speakers:d.speakers,speaker_error:d.speaker_error,link:d.dist,error:d.error||d.link_error})),null,2)}
-$('settingsOpen').onclick=()=>{settings();$('settings').showModal()};
-$('discover').onclick=async()=>{if(await action({action:'discover'}))settings()};
-$('add').onclick=async()=>{if(await action({action:'add',ip:$('ip').value.trim()})){$('ip').value='';settings()}};
-$('importYamahaNames').onclick=async()=>{
-    if(!confirm(t('Vervang alle lokale kamernamen door de actuele Yamaha-namen? Niet-opgeslagen wijzigingen vervallen.')))return;
-    if(await action({action:'import_names'}))settings();
+let settingsObserved=null;
+function settingsRoomKey(d){return d?.device_id||d?.ip||''}
+function roleKey(ip){return settingsRoomKey(device(ip))||ip||''}
+function captureSettingsDraft(){
+    const names=Object.create(null);
+    for(const input of $('nameFields').querySelectorAll('input'))names[input.dataset.identity]=input.value;
+    return {names,speakers:collectSpeakerNames(),main:roleKey($('mainRole').value),
+        satellite:roleKey($('satRole').value),showVinyl:$('showVinyl').checked,sync:$('syncYamaha').checked};
+}
+function renderSettingsPresetSlots(){
+    renderPresetSlotRows($('settingsPresetSlots'),openSettingsPreset,async id=>{
+        if(!confirm(t('Preset verwijderen?')))return;
+        const draft=captureSettingsDraft();
+        if(await action({action:'delete_preset',id}))settings(draft);
+    });
+}
+function updateSettingsEligibility(){
+    $('save').disabled=Boolean($('mainRole').value&&$('mainRole').value===$('satRole').value);
+}
+function settings(draft=null){
+    settingsObserved=state.settings_context;
+    $('languageSelect').value=language;
+    renderVinylArtSettings();
+    if(!draft){$('vinylArtMessage').textContent='';$('settingsMessage').hidden=true}
+    renderSpeakerNames();
+    for(const input of $('speakerNameFields').querySelectorAll('input')){
+        const value=draft?.speakers?.[input.dataset.identity]?.[input.dataset.channel];
+        if(value!==undefined)input.value=value;
+    }
+    $('showVinyl').checked=draft?.showVinyl??Boolean(state.show_vinyl);
+    $('syncYamaha').checked=Boolean(draft?.sync);
+    const ds=state.devices;
+    const findRole=key=>ds.find(d=>settingsRoomKey(d)===key)?.ip||'';
+    options($('mainRole'),ds.map(d=>[d.ip,d.name]),draft?findRole(draft.main):state.main,t('Niet ingesteld'));
+    options($('satRole'),ds.map(d=>[d.ip,d.name]),draft?findRole(draft.satellite):state.satellite,t('Niet ingesteld'));
+    $('nameFields').replaceChildren();
+    for(const d of ds){
+        const label=el('label',null,(d.model||d.ip)+' · '+d.ip),row=el('div','inline settings-name-row'),input=el('input');
+        input.value=draft?.names?.[settingsRoomKey(d)]??d.name;
+        input.dataset.ip=d.ip;input.dataset.identity=settingsRoomKey(d);
+        const remove=btn(t('Vergeet'),'',async()=>{
+            if(!confirm(t('Verwijder dit apparaat alleen uit Home Audio?')))return;
+            const savedDraft=captureSettingsDraft();
+            if(await action({action:'forget',ip:d.ip}))settings(savedDraft);
+        });
+        row.append(input,remove);label.append(row);$('nameFields').append(label);
+    }
+    $('importYamahaNames').disabled=!ds.length;
+    $('syncYamaha').disabled=!ds.length;
+    $('diagnostics').textContent=JSON.stringify(ds.map(d=>({ip:d.ip,model:d.model,online:d.online,firmware:d.firmware,api_version:d.api_version,inputs:d.inputs,volume_range:d.volume_range,sound_fields:d.modes,functions:d.functions,speakers:d.speakers,speaker_error:d.speaker_error,link:d.dist,error:d.error||d.link_error})),null,2);
+    renderSettingsPresetSlots();
+    updateSettingsEligibility();
+}
+function openSettings(){if(busy||$('settings').open)return;settings();$('settings').showModal()}
+$('settingsOpen').onclick=openSettings;
+$('mainRole').onchange=$('satRole').onchange=updateSettingsEligibility;
+$('discover').onclick=async()=>{
+    const draft=captureSettingsDraft();
+    if(await action({action:'discover'},'/api/action',t('Apparaten zoeken…')))settings(draft);
 };
-$('save').onclick=async()=>{let names={};for(let inp of $('nameFields').querySelectorAll('input'))names[inp.dataset.ip]=inp.value;if(await action({action:'settings',main:$('mainRole').value,satellite:$('satRole').value,names,speaker_names:collectSpeakerNames(),show_vinyl:$('showVinyl').checked,sync_yamaha:$('syncYamaha').checked})){render();$('settings').close()}};
+$('add').onclick=async()=>{
+    const draft=captureSettingsDraft();
+    if(await action({action:'add',ip:$('ip').value.trim()},'/api/action',t('Apparaat toevoegen…'))){$('ip').value='';settings(draft)}
+};
+$('importYamahaNames').onclick=async()=>{
+    if(!confirm(t('Vervang lokale kamernamen door actuele Yamaha-namen? Andere instellingen blijven behouden.')))return;
+    const draft=captureSettingsDraft();draft.names=Object.create(null);
+    if(await action({action:'import_names'},'/api/action',t('Yamaha-namen ophalen…')))settings(draft);
+};
+$('save').onclick=async()=>{
+    const names=Object.create(null);
+    for(const input of $('nameFields').querySelectorAll('input'))names[input.dataset.ip]=input.value;
+    if(await action({action:'settings',settings_context:settingsObserved,main:$('mainRole').value,
+        satellite:$('satRole').value,names,speaker_names:collectSpeakerNames(),
+        show_vinyl:$('showVinyl').checked,sync_yamaha:$('syncYamaha').checked},
+        '/api/action',t('Instellingen opslaan…'))){render();$('settings').close()}
+};
 $('refresh').onclick=()=>refresh(true);
 // Dashboard disclosure preferences belong to the browser, not the server.
 function initDashboardSections() {

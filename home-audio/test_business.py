@@ -70,6 +70,7 @@ class BusinessTests(unittest.TestCase):
             strict=True,
         ):
             self.c.cfg["devices"][ip]["name"] = name
+            self.fake.demo.devices[ip]["room_name"] = name
         sleeper = patch("home_audio.devices.time.sleep", return_value=None)
         sleeper.start()
         self.addCleanup(sleeper.stop)
@@ -623,6 +624,80 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(self.c.cfg["devices"][self.b]["name"], "Dining room")
         self.c.dispatch({"action": "activate_preset", "id": "preset_3"})
         self.assertEqual(set(clients(self.c.topology()[self.a])), {self.b, self.y})
+
+    def test_sync_checks_all_names_and_repairs_untouched_remote_difference(
+        self,
+    ) -> None:
+        self.fake.demo.devices[self.r]["room_name"] = "Changed physically"
+        self.fake.calls.clear()
+        self.c.dispatch(
+            {
+                "action": "settings",
+                "sync_yamaha": True,
+                "names": {self.b: "Dining area"},
+            }
+        )
+        reads = [(ip, path) for ip, path, _, _ in self.fake.calls]
+        first_write = reads.index((self.r, "system/setNameText"))
+        self.assertTrue(
+            all(
+                (ip, "system/getNameText") in reads[:first_write]
+                for ip in self.fake.demo.devices
+            )
+        )
+        self.assertEqual(
+            self.fake.mutations("system/setNameText"),
+            [(self.r, None, {"id": "main", "text": "Office receiver"})],
+        )
+        self.fake.calls.clear()
+        self.c.dispatch({"action": "settings", "sync_yamaha": True, "names": {}})
+        self.assertEqual(self.fake.mutations("system/setNameText"), [])
+        self.assertEqual(
+            len(
+                [1 for _, path, _, _ in self.fake.calls if path == "system/getNameText"]
+            ),
+            5,
+        )
+
+    def test_sync_preflights_unchanged_unreachable_room_and_invalid_saved_name(
+        self,
+    ) -> None:
+        self.fake.overrides[self.z, "system/getDeviceInfo"] = Error("offline")
+        with self.assertRaisesRegex(Error, "offline"):
+            self.c.dispatch(
+                {"action": "settings", "sync_yamaha": True, "names": {self.a: "New"}}
+            )
+        self.assertEqual(self.fake.mutations("system/setNameText"), [])
+        del self.fake.overrides[self.z, "system/getDeviceInfo"]
+        self.c.cfg["devices"][self.z]["name"] = "é" * 33
+        with self.assertRaisesRegex(Error, "64 UTF-8"):
+            self.c.dispatch(
+                {"action": "settings", "sync_yamaha": True, "names": {self.a: "New"}}
+            )
+        self.assertEqual(self.fake.mutations("system/setNameText"), [])
+        self.assertEqual(self.c.cfg["devices"][self.a]["name"], "Living room")
+
+    def test_settings_observed_context_rejects_stale_form_before_yamaha_writes(
+        self,
+    ) -> None:
+        observed = self.c.state()["settings_context"]
+        self.status_context_change()
+        self.assertEqual(self.c.state()["settings_context"], observed)
+        self.c.dispatch({"action": "settings", "names": {self.r: "New office"}})
+        with self.assertRaisesRegex(Error, "Instellingen gewijzigd"):
+            self.c.dispatch(
+                {
+                    "action": "settings",
+                    "settings_context": observed,
+                    "sync_yamaha": True,
+                    "names": {self.a: "New"},
+                }
+            )
+        self.assertEqual(self.fake.mutations("system/setNameText"), [])
+        self.assertEqual(self.c.cfg["devices"][self.r]["name"], "New office")
+
+    def status_context_change(self) -> None:
+        self.fake.demo.devices[self.r]["status"].update(volume=32, power="standby")
 
     def test_import_reads_names_without_hardware_writes(self) -> None:
         for ip, record in self.c.cfg["devices"].items():
