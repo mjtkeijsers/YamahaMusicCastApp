@@ -10,6 +10,17 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 
 <img width="281" height="610" alt="8E391DF9-5DA0-485B-9F9B-7361BA45ED5F_4_5005_c" src="https://github.com/user-attachments/assets/551c4bed-86b9-4aa7-8ac9-ba17ba5580f9" />
 
+<img width="281" height="610" alt="A0103658-EC57-4F76-91FF-95F37D456568_4_5005_c" src="https://github.com/user-attachments/assets/0ee359cf-4e38-4004-a409-78bcf0fb2608" />
+
+<img width="281" height="610" alt="21A8CF64-B7AE-4A9F-8188-EB648AC74E00_4_5005_c" src="https://github.com/user-attachments/assets/e1bd2239-04d6-469b-82b7-e52df133c196" />
+
+<img width="281" height="610" alt="A475BED3-D4F7-483E-B9AC-4159EDB81657_4_5005_c" src="https://github.com/user-attachments/assets/29a17379-945c-4c0f-ad23-ae3013a0ad52" />
+
+<img width="281" height="610" alt="DC22406D-2D60-4062-A0A6-6016D816F149_4_5005_c" src="https://github.com/user-attachments/assets/9dfbfd47-1726-4fe2-9f2a-3292f76792f3" />
+
+<img width="281" height="610" alt="A4294C78-EA92-4514-88F0-6475546B35A5_4_5005_c" src="https://github.com/user-attachments/assets/0bc2e69b-18b1-4535-8deb-c5561066fd31" />
+
+
 
 *Live iPhone screenshots of v4.0.1 in Dutch, taken from the owner's installation.*
 
