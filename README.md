@@ -21,9 +21,9 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 </p>
 
 <p align="center">
-  <img width="260" alt="Dutch interface, screenshot 4 of 6" src="https://github.com/user-attachments/assets/29a17379-945c-4c0f-ad23-ae3013a0ad52" />
-  <img width="260" alt="Dutch interface, screenshot 5 of 6" src="https://github.com/user-attachments/assets/9dfbfd47-1726-4fe2-9f2a-3292f76792f3" />
-  <img width="260" alt="Dutch interface, screenshot 6 of 6" src="https://github.com/user-attachments/assets/0bc2e69b-18b1-4535-8deb-c5561066fd31" />
+  <img width="260" alt="Dutch interface, screenshot 4 of 6" src="https://github.com/user-attachments/assets/71d494e9-a428-4738-b2ad-20546350ebaa" />
+  <img width="260" alt="Dutch interface, screenshot 5 of 6" src="https://github.com/user-attachments/assets/89046f27-1cc0-4a01-8e65-cb89e10ef87d" />
+  <img width="260" alt="Dutch interface, screenshot 6 of 6" src="https://github.com/user-attachments/assets/cbf9e199-c7e9-4029-bc24-ba7fb4d791f5" />
 </p>
 
 ## Features
