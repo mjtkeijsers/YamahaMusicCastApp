@@ -56,32 +56,71 @@ test('named wake notice is explicit, never used for standby',()=>{
     ]);
 });
 
-test('operation notice lasts through server and refresh; volume path has no notice',async()=>{
-    const notice={hidden:true,textContent:''},toasts=[];
-    let release,finishRefresh;
-    const request=new Promise(resolve=>{release=resolve});
-    const refresh=new Promise(resolve=>{finishRefresh=resolve});
+function progressContext(apiFetch,refresh){
+    const events=[],toasts=[];
+    const dialog={
+        open:false,
+        showModal(){this.open=true;events.push('open')},
+        close(){this.open=false;events.push('close')}
+    };
+    const message={textContent:''};
     const context=vm.createContext({
-        busy:false,token:'token',$:()=>notice,
-        document:{body:{setAttribute(){},removeAttribute(){}}},
-        apiFetch:()=>request,refresh:()=>refresh,toast:(msg,error)=>toasts.push([msg,error]),
+        busy:false,token:'token',$:id=>id==='operationProgress'?dialog:message,
+        document:{body:{setAttribute(){},removeAttribute(){}},querySelector:()=>({setAttribute(){},removeAttribute(){}})},
+        apiFetch,refresh,toast:(msg,error)=>toasts.push([msg,error]),
         t:k=>k
     });
     vm.runInContext(source.slice(source.indexOf('function showOperationProgress('),source.indexOf('let volumePending')),context);
+    return {context,dialog,message,events,toasts};
+}
+
+test('centered modal opens before wake, blocks dismissal and lasts through refresh',async()=>{
+    let release,finishRefresh;
+    const request=new Promise(resolve=>{release=resolve});
+    const refresh=new Promise(resolve=>{finishRefresh=resolve});
+    const {context,dialog,message,events,toasts}=progressContext(()=>request,()=>refresh);
     const result=context.action({action:'device'},'/api/action','Switching on Bedroom…');
-    assert.equal(notice.hidden,false);
-    assert.equal(notice.textContent,'Switching on Bedroom…');
+    assert.equal(dialog.open,true);
+    assert.equal(message.textContent,'Switching on Bedroom…');
+    let prevented=false;
+    dialog.oncancel({preventDefault(){prevented=true}});
+    assert.equal(prevented,true);
+    assert.equal(await context.action({action:'device'}),false);
     release({ok:true,json:async()=>({message:'OK'})});
     await new Promise(resolve=>setImmediate(resolve));
-    assert.equal(notice.hidden,false);
+    assert.equal(dialog.open,true);
+    assert.deepEqual(toasts,[]);
     finishRefresh();
     assert.equal(await result,true);
-    assert.equal(notice.hidden,true);
+    assert.equal(dialog.open,false);
+    assert.deepEqual(events,['open','close']);
     assert.deepEqual(toasts,[['OK',undefined]]);
     const volume=source.slice(source.indexOf('async function flushVolume('),source.indexOf('function allStandby('));
     assert.doesNotMatch(volume,/showOperationProgress/);
-    assert.match(css,/#operationProgress\s*\{[^}]*position:fixed/);
-    assert.match(markup,/id="operationProgress" role="status" aria-live="polite" hidden/);
+    assert.match(css,/#operationProgress\s*\{[^}]*position:fixed;inset:0;margin:auto/);
+    assert.match(css,/#operationProgress::backdrop\s*\{[^}]*65%/);
+    assert.match(css,/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.operation-spinner\s*\{animation:none/);
+    assert.match(markup,/<dialog id="operationProgress" aria-modal="true" aria-labelledby="operationProgressMessage"/);
+    assert.match(markup,/id="operationProgressMessage" role="status" aria-live="polite"/);
+    assert.match(markup,/class="operation-spinner" aria-hidden="true"/);
+});
+
+test('failed activation closes progress after refresh and preserves error; ordinary controls do not open it',async()=>{
+    let finishRefresh;
+    const refresh=new Promise(resolve=>{finishRefresh=resolve});
+    const {context,dialog,events,toasts}=progressContext(
+        async()=>({ok:false,json:async()=>({error:'Yamaha error'})}),()=>refresh
+    );
+    const result=context.action({action:'device'},'/api/action','Switching on Bedroom…');
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(dialog.open,true);
+    assert.deepEqual(toasts,[]);
+    finishRefresh();
+    assert.equal(await result,false);
+    assert.equal(dialog.open,false);
+    assert.deepEqual(toasts,[['Yamaha error',true]]);
+    assert.equal(await context.action({action:'device',kind:'mute'}),false);
+    assert.deepEqual(events,['open','close']);
 });
 
 test('player rows have a shared mute and power cluster and source rows only when eligible',()=>{

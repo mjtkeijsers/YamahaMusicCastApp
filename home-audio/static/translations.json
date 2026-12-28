@@ -1239,6 +1239,13 @@
       "fr": "Reprendre la sélection d’écoute",
       "zh-Hant": "恢復聆聽選擇"
     },
+    "Luisterselectie hervatten…": {
+      "nl": "Luisterselectie hervatten…",
+      "en": "Resuming listening selection…",
+      "de": "Hörauswahl wird fortgesetzt…",
+      "fr": "Reprise de la sélection d’écoute…",
+      "zh-Hant": "正在恢復聆聽選擇…"
+    },
     "Luisteren stoppen": {
       "nl": "Luisteren stoppen",
       "en": "Stop listening",

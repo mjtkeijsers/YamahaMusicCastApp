@@ -49,23 +49,33 @@ async function refresh(force=false){
     finally{loading=false}
 }
 function showOperationProgress(message='') {
-    const notice=$('operationProgress');
-    notice.textContent=message;
-    notice.hidden=!message;
+    const dialog=$('operationProgress');
+    $('operationProgressMessage').textContent=message;
+    if(message){
+        // Escape must not dismiss a live device operation; the request owns its lifetime.
+        dialog.oncancel=event=>event.preventDefault();
+        if(!dialog.open)dialog.showModal();
+    }else if(dialog.open){
+        dialog.close();
+    }
 }
 async function action(data,path='/api/action',progress=''){
     if(busy)return false;
-    busy=true;document.body.setAttribute('aria-busy','true');
-    showOperationProgress(progress);
+    busy=true;
+    // Keep the live dialog outside the busy region so its message can be announced.
+    const busyRegion=progress?document.querySelector('main'):document.body;
+    busyRegion.setAttribute('aria-busy','true');
     try{
+        showOperationProgress(progress);
         let r=await apiFetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Home-Token':token},body:JSON.stringify(data)});
         let j=await r.json();if(!r.ok)throw Error(j.error||t('Opdracht mislukt'));
-        toast(j.message);
+        if(!progress)toast(j.message);
         if(path==='/api/vinyl-art'){state.vinyl_art=j.revision;renderNowPlaying(target())}
         await refresh(true);
+        if(progress)toast(j.message);
         return true;
-    }catch(e){toast(e.message,true);await refresh(true);return false}
-    finally{busy=false;document.body.removeAttribute('aria-busy');showOperationProgress()}
+    }catch(e){if(!progress)toast(e.message,true);await refresh(true);if(progress)toast(e.message,true);return false}
+    finally{busy=false;busyRegion.removeAttribute('aria-busy');showOperationProgress()}
 }
 
 let volumePending = new Map();
@@ -120,15 +130,18 @@ async function flushVolume() {
 }
 
 function allStandby(){return state.devices.length>0&&state.devices.every(d=>d.online&&d.status?.power==='standby')}
-function dashboardPower(observed=state.dashboard_context){return action({action:'dashboard_power',dashboard_context:observed})}
+function dashboardPower(observed=state.dashboard_context,resuming=allStandby()){
+    return action({action:'dashboard_power',dashboard_context:observed},'/api/action',resuming?t('Luisterselectie hervatten…'):'');
+}
 function renderDashboardPower(active){
     const button=$('mainPower'), observed=state.dashboard_context;
     button.disabled=!state.dashboard_power_available;
     button.classList.toggle('on',active);
-    const label=allStandby()?t('Luisterselectie hervatten'):t('Alles uit');
+    const resuming=allStandby();
+    const label=resuming?t('Luisterselectie hervatten'):t('Alles uit');
     button.setAttribute('aria-label',label);
     button.title=label;
-    button.onclick=()=>dashboardPower(observed);
+    button.onclick=()=>dashboardPower(observed,resuming);
 }
 function cmd(ip,kind,value,observed=state.power_context){return action({action:'device',ip,kind,value,...(kind==='power'?{power_context:observed}:{})})}
 function options(select,values,value,label){select.replaceChildren();if(label)select.append(new Option(label,''));for(const [v,t] of values)select.append(new Option(t,v));select.value=value||''}

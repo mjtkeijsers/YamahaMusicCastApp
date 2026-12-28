@@ -143,7 +143,7 @@ test('dashboard power is explicit and distinct from room power; standby transpor
     const received=[], elements={};
     const context=vm.createContext({
         state:{devices:[{ip:'a',online:true,status:{power:'standby',input:'spotify'}}],dashboard_context:'resume-id'},
-        action:data=>received.push(JSON.parse(JSON.stringify(data))),
+        action:(...args)=>received.push(JSON.parse(JSON.stringify(args))),
         nowPlaying:{ip:'a',input:'spotify',playback:'play',attribute:29}, playbackSending:false,
         $:id=>elements[id]??=( {setAttribute(){}} ),t:key=>key,
     });
@@ -153,7 +153,7 @@ test('dashboard power is explicit and distinct from room power; standby transpor
     for(const id of ['previousTrack','nextTrack','playPause'])assert.equal(elements[id].disabled,true);
     assert.deepEqual(received,[]);
     vm.runInContext("dashboardPower('rendered-resume-id')",context);
-    assert.deepEqual(received,[{action:'dashboard_power',dashboard_context:'rendered-resume-id'}]);
+    assert.deepEqual(received,[[{action:'dashboard_power',dashboard_context:'rendered-resume-id'},'/api/action','Luisterselectie hervatten…']]);
 });
 
 test('Now Playing power remains an explicit all-off recovery control for multiple active scopes',()=>{

@@ -709,10 +709,24 @@ header.settings-section.dashboard-card #connection {margin-bottom:4px}
     .room-top .device-icon {display:none}
 }
 #operationProgress {
-    position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;
-    transform:translateX(-50%);width:min(92vw,600px);padding:14px 18px;
+    position:fixed;inset:0;margin:auto;width:min(calc(100% - 32px),440px);
+    padding:20px;max-height:calc(100% - 32px);overflow:auto;
     background:var(--panel2);border:1px solid var(--accent-border);color:var(--text);
-    border-radius:13px;font-size:14px;box-shadow:0 6px 25px #0007;
-    z-index:6;overflow-wrap:anywhere;pointer-events:none;
+    border-radius:16px;box-shadow:0 12px 40px #0008;
 }
-#operationProgress[hidden] {display:none}
+#operationProgress:not([open]) {display:none}
+#operationProgress::backdrop {background:rgb(0 0 0 / 65%)}
+.operation-progress-content {display:flex;align-items:center;gap:12px}
+#operationProgressMessage {
+    color:var(--text);font-size:16px;font-weight:600;line-height:1.45;
+    min-width:0;overflow-wrap:anywhere;margin:0;
+}
+.operation-spinner {
+    flex:none;width:24px;height:24px;border:3px solid var(--line);
+    border-top-color:var(--green);border-right-color:var(--green);
+    border-radius:50%;animation:operation-spin .85s linear infinite;
+}
+@keyframes operation-spin {to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce) {
+    .operation-spinner {animation:none}
+}
