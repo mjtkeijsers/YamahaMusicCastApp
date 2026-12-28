@@ -1,0 +1,99 @@
+# YamahaMusicCastApp 4.0.0 — development handover
+
+**Checkpoint: 2026-12-28.** The owner requested a pause to conserve the remaining budget. This is a working development checkpoint, not a release or production deployment.
+
+## Repositories and branch
+
+- Web/server implementation: [YamahaMusicCastApp](https://github.com/mjtkeijsers/YamahaMusicCastApp).
+- Continue on `feature/4.0.0-parity`, using the existing [draft PR #17](https://github.com/mjtkeijsers/YamahaMusicCastApp/pull/17).
+- Last application-code commit: `73034355dd8276841ec38f5305690db68dc86fda` (the handover is a documentation-only follow-up).
+- Read-only requirements reference: [YamahaMusicCastApp-iOS](https://github.com/mjtkeijsers/YamahaMusicCastApp-iOS), pinned to `6035b48` (4.0.0 RC1). Read the current reference and compare behaviour; do not modify that repository.
+- Current server development version: `4.0.0.dev1`. Production remains on its existing version.
+- [Detailed requirements roadmap](4.0.0-parity.md), [repository conventions](../AGENTS.md), [server guide](../home-audio/README.md).
+
+## What has been implemented
+
+| Code checkpoint | Work |
+| --- | --- |
+| `1d161cf` | Six stable preset slots, migration to one source and an exclusive listening group, confirmed standby of unused players before playback, identity checks, optional RCA satellite for Vinyl, full-width saved preset tiles and simplified editor. |
+| `01339e8` | Blue-background Classic Silver icon for the demo environment, for browser and iPhone Home Screen. |
+| `4608bda` | Radio favourites: long press/edit, wobble, minus removal, local drag preview and one move on drop, accessible move buttons, outside-tap dismissal, reduced motion. Receiver-slot mapping, stale-list validation, non-radio slot protection and readback after mutation. Three simulated favourites, Internet Radio directly below Now Playing, eight recent stations. |
+| `7303435` | Explicit `--live-test` mode: blue icon and localized real-player warning, separate test configuration, live Yamaha control. |
+
+All new copy is localized in Dutch, English, German, French and Traditional Chinese. No new runtime dependency was added.
+
+## Validation and known limitations
+
+- On the last application-code checkpoint: `make lint` and `make test` passed (92 Python tests, 24 JavaScript tests; 93% combined Python statement/branch coverage; required minimum 80%).
+- The owner reported that the basics and the separate live-test environment work on the actual Yamaha players. This is a smoke-test confirmation, **not** full hardware or feature acceptance.
+- The development workspace's Chromium launcher could not locate its browser binary; actual iPhone Safari touch gestures, mobile widths (especially long German/French labels), keyboard/mouse interaction and live receiver reorder/delete readback require owner acceptance.
+- The long press can enter edit mode and the subsequent drag may require a second touch gesture on Safari. Do not equate the simulated JavaScript tests with a physical-device test.
+- The radio artwork loader still needs HTTPS-only URL validation, no redirects, 512 KiB limit, caching/fallback and the compact artwork tile redesign.
+- Existing manual grouping, legacy source controls, All off, standby behaviour and Spotify behaviour are still largely unchanged. Do not claim full iOS parity or mark the PR ready for merge.
+
+## Next implementation order
+
+1. **Power and automatic grouping:** first standalone player starts at 25% of its usable range; additional players join the active leader at its percentage, respecting each device's range/step/current maximum. A follower is unlinked before standby without adjusting volume; leader off stops the group without touching unrelated players. Verify topology and power readback; reject ambiguous groups, incompatible devices and identity changes. Handle isolated standby players with stale client group IDs safely. Preserve the existing volume coalescing.
+2. **Verified standby/resume:** remember the last verified preset, manually assembled group or Vinyl configuration on the server. Keep Now Playing visible in standby with disabled idle controls. Explicit dashboard power restores the selection only when valid; polling must never wake devices. Validate all identities, capabilities and topology before any resume.
+3. **Sources and Spotify:** only the leader selects sources; radio and Spotify first, capability-aware linked sources, exclude AirPlay and Napster from selectable sources, fixed PHONO display. Supported explicit presets may supersede external AirPlay. Spotify autoplay only after explicit selection or preset activation and confirmed source/readiness, never on refresh, polling, external selection or paused Spotify.
+4. **Remaining GUI and Settings parity:** stable saved player order, mute next to power, remove manual group creation/link/unlink and All off from the dashboard, Whole House and Resync based on the verified active leader/group, Settings at bottom, discovery/manual entry guidance and Yamaha name synchronization (read all configured names; write/read back actual differences only). Named wake/preset progress and no volume-induced layout jumps. Finish compact radio artwork tiles, independent disclosures, artwork safety and accessibility.
+5. **Acceptance and release:** run the complete quality gates; compare every requirement in the roadmap and iOS reference; owner checks actual mobile and desktop UI and physical receivers. Document config rollback before upgrading. No merge, release or production deployment without explicit owner approval.
+
+Keep each batch small enough to test and commit independently. Never contact actual receivers from automated tests, never copy or commit household configuration, and never write to the iOS reference repo. Keep production Python dependency-free and preserve the existing user systemd service.
+
+## Local testing workflow (owner's Linux server)
+
+Production checkout: `~/git/YamahaMusicCastApp`, user service `home-audio.service`, port 8765. The separate detached development worktree `~/git/YamahaMusicCastApp-4-dev` is already set up on port 8766. The assistant does not have direct access to that server; it implements and tests in a separate workspace and commits to GitHub. The owner updates and starts the worktree.
+
+Stop the test process with Ctrl+C, then:
+
+```bash
+cd ~/git/YamahaMusicCastApp-4-dev
+git fetch origin
+git switch --detach origin/feature/4.0.0-parity
+```
+
+The test worktree already has its own ignored `home-audio/config.json` copied from production. Do not overwrite or share that file. The old mode/exclusive fields and follower sources are migrated on save; retain the production backup for rollback.
+
+For safe simulation:
+
+```bash
+python3 home-audio/server.py --demo --host 192.168.1.63 --port 8766
+```
+
+For real-player acceptance:
+
+```bash
+python3 home-audio/server.py --live-test --host 192.168.1.63 --port 8766
+```
+
+Both test modes use the blue icon; live-test explicitly controls the real Yamaha players and shows a warning. The separate configuration does **not** isolate the physical receivers, shared Yamaha favourite slots or playback state. Avoid simultaneous commands from production and test. Radio removal is a real deletion; exercise caution with valuable presets.
+
+## Copy/paste into a new chat
+
+```text
+Please continue the YamahaMusicCastApp web/server synchronization with
+YamahaMusicCastApp-iOS 4.0.0 RC1 (reference commit 6035b48).
+
+Read docs/CONTINUE-4.0.0.md, docs/4.0.0-parity.md and AGENTS.md on the
+existing feature/4.0.0-parity branch of mjtkeijsers/YamahaMusicCastApp.
+Continue on this branch and draft PR #17; do not create a new project
+or modify the iOS reference repository. Start by inspecting the latest
+branch head and any changes since the handover.
+
+The prior work implemented six single-source exclusive presets,
+optional Vinyl satellite, radio favourites long-press/wobble/drag/delete,
+and a separate blue-icon live-test environment. The development version
+is 4.0.0.dev1. Last application-code commit 7303435 passed make lint and
+make test (92 Python tests, 24 JavaScript tests, 93% Python coverage).
+
+The next priority is automatic player power/group lifecycle and verified
+standby/resume, then Spotify/source rules and remaining GUI/Settings
+parity. Follow the detailed pending items and acceptance boundaries in
+the handover. Work in small, tested checkpoints, with all five locales.
+I have a detached development worktree on my Linux server at port 8766
+and can test on my real Yamaha players using --live-test. Production
+is on port 8765 and must not be changed. Do not merge, release or deploy
+without my explicit approval; no commands to real devices from your
+automated tests. Give me update instructions after each tested checkpoint.
+```
