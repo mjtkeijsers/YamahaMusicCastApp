@@ -2437,6 +2437,20 @@
       "de": "MusicCast-Wiederherstellung unvollständig: {detail}",
       "fr": "Rétablissement MusicCast incomplet : {detail}",
       "zh-Hant": "MusicCast 恢復未完成：{detail}"
+    },
+    "Volume gewijzigd; probeer opnieuw.": {
+      "nl": "Volume gewijzigd; probeer opnieuw.",
+      "en": "Volume changed; try again.",
+      "de": "Lautstärke geändert; versuchen Sie es erneut.",
+      "fr": "Le volume a changé ; réessayez.",
+      "zh-Hant": "音量已變更；請再試一次。"
+    },
+    "Volumestap te groot voor geleidelijke regeling.": {
+      "nl": "Volumestap te groot voor geleidelijke regeling.",
+      "en": "Device volume increment is too large for gradual adjustment.",
+      "de": "Lautstärkeschritt des Geräts ist für die schrittweise Regelung zu groß.",
+      "fr": "Le pas de volume est trop important pour un réglage progressif.",
+      "zh-Hant": "裝置的音量級距過大，無法逐步調整。"
     }
   }
 }

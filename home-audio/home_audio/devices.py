@@ -70,6 +70,7 @@ class DeviceController:
             self.cfg.update(cast(Configuration, json.loads(self.config.read_text())))
         normalize_preset_slots(self.cfg)
         self.meta: dict[str, JsonObject] = {}
+        self.volume_step_times: dict[str, float] = {}
 
     def save(self) -> None:
         if not self.demo:

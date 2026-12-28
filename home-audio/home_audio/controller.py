@@ -21,6 +21,7 @@ from .standby import (
 )
 from .transport import discover
 from .types import Error, JsonObject, Preset
+from .volume_steps import legacy_volume_step
 
 
 class Controller(GroupController):
@@ -130,6 +131,9 @@ class Controller(GroupController):
                         self, house, ip, self.last_activated_preset
                     ),
                 )
+            if b["kind"] == "volume":
+                legacy_volume_step(self, b["ip"], b["value"])
+                return "Opdracht verzonden."
             self.setting(b["ip"], b["kind"], b["value"])
             return "Opdracht verzonden."
         if action == "group":
