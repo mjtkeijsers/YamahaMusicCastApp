@@ -4,44 +4,57 @@
 
 Home Audio was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
 
-**Development version: 4.0.1.dev4** · [Release notes and upgrade guidance](docs/4.0.0-release-notes.md)
+**Latest release: [v4.0.1](https://github.com/mjtkeijsers/YamahaMusicCastApp/releases/tag/v4.0.1)** · Application version: `4.0.1.dev4`
+
+[Installation and user guide](home-audio/README.md) · [4.0.0 consolidation notes](docs/4.0.0-release-notes.md)
 
 ## Screenshots — v4.0.1
 
-<img width="281" height="610" alt="8E391DF9-5DA0-485B-9F9B-7361BA45ED5F_4_5005_c" src="https://github.com/user-attachments/assets/551c4bed-86b9-4aa7-8ac9-ba17ba5580f9" />
+*Live iPhone screenshots in Dutch, taken from the owner's installation.*
 
-<img width="281" height="610" alt="A0103658-EC57-4F76-91FF-95F37D456568_4_5005_c" src="https://github.com/user-attachments/assets/0ee359cf-4e38-4004-a409-78bcf0fb2608" />
+<p align="center">
+  <img width="260" alt="Dutch interface, screenshot 1 of 6" src="https://github.com/user-attachments/assets/551c4bed-86b9-4aa7-8ac9-ba17ba5580f9" />
+  <img width="260" alt="Dutch interface, screenshot 2 of 6" src="https://github.com/user-attachments/assets/0ee359cf-4e38-4004-a409-78bcf0fb2608" />
+  <img width="260" alt="Dutch interface, screenshot 3 of 6" src="https://github.com/user-attachments/assets/e1bd2239-04d6-469b-82b7-e52df133c196" />
+</p>
 
-<img width="281" height="610" alt="21A8CF64-B7AE-4A9F-8188-EB648AC74E00_4_5005_c" src="https://github.com/user-attachments/assets/e1bd2239-04d6-469b-82b7-e52df133c196" />
-
-<img width="281" height="610" alt="A475BED3-D4F7-483E-B9AC-4159EDB81657_4_5005_c" src="https://github.com/user-attachments/assets/29a17379-945c-4c0f-ad23-ae3013a0ad52" />
-
-<img width="281" height="610" alt="DC22406D-2D60-4062-A0A6-6016D816F149_4_5005_c" src="https://github.com/user-attachments/assets/9dfbfd47-1726-4fe2-9f2a-3292f76792f3" />
-
-<img width="281" height="610" alt="A4294C78-EA92-4514-88F0-6475546B35A5_4_5005_c" src="https://github.com/user-attachments/assets/0bc2e69b-18b1-4535-8deb-c5561066fd31" />
-
-
-
-*Live iPhone screenshots of v4.0.1 in Dutch, taken from the owner's installation.*
+<p align="center">
+  <img width="260" alt="Dutch interface, screenshot 4 of 6" src="https://github.com/user-attachments/assets/29a17379-945c-4c0f-ad23-ae3013a0ad52" />
+  <img width="260" alt="Dutch interface, screenshot 5 of 6" src="https://github.com/user-attachments/assets/9dfbfd47-1726-4fe2-9f2a-3292f76792f3" />
+  <img width="260" alt="Dutch interface, screenshot 6 of 6" src="https://github.com/user-attachments/assets/0bc2e69b-18b1-4535-8deb-c5561066fd31" />
+</p>
 
 ## Features
 
-- Five interface languages: Dutch, English, German, French and Traditional Chinese. Choose the language at the top of Settings; changes take effect immediately and are saved per browser or installed web app. See the [language section in the user manual](home-audio/README.md#interface-language).
+### Listening and playback
 
-- Discover and control MusicCast receivers and soundbars on the local network.
-- Now Playing with album artwork, artist and album metadata, compact scrolling track titles and playback controls where supported. In standby, Now Playing remains visible with idle controls disabled; its power button explicitly restores the last verified listening selection, persisted on the server.
-- Four colour themes (Classic Green, Ice Blue, Soft Red and Classic Silver), selected only in Settings and saved per browser.
-- Collapsible dashboard sections with compact themed cards when closed and a full-width layout when open; preferences are browser-local and Now Playing always remains visible.
-- Responsive individual volume and mute controls, plus a master volume that follows the current group or vinyl pair. Tapping either slider track makes at most one 5% step of each player’s usable volume range, with at least 200 ms between tap writes; holding never repeats or jumps the thumb. Deliberately grabbing and dragging the thumb follows the pointer, sends the latest target as fast as players confirm it, and retains native increments, identity/power/source checks and each current maximum. Numeric readouts report confirmed hardware volume; no automatic ramp or intermediate target queue is kept. Explicit player power now automatically joins the verified active MusicCast leader, matching its usable volume percentage, or starts the first player at 25%. A follower is unlinked before standby; a leader stops only its own group.
-- Verified active-leader source selection (radio and Spotify first), sound-field control and independent receiver mute beside power. Explicit Spotify selection, presets and resume wait for confirmed playback readiness; polling never starts playback.
-- Room cards remain in the saved device order across power, grouping and connectivity changes.
-- Independent speaker A/B switching on receivers that report those outputs, with customizable local labels (e.g. Inside and Terrace).
-- Local room aliases, optional Yamaha device renaming and on-demand name import; listening presets retain their device identities.
-- Up to six configurable one-tap listening presets, each using one source and an exclusive listening group, plus verified Whole House and Resync, and explicit Now Playing standby/resume. Room power replaces the former manual grouping panel; the Now Playing power button switches every active scope to standby, including externally activated rooms with verified topology. Vinyl supports a Main receiver alone or an optional RCA-connected Satellite. If a third-party controller leaves distribution inconsistent, Refresh reads the current state without changing the players. Explicit All off or a listening preset can recover the configured, identity-verified players: detach uncertain local links, confirm standby and clean distribution, and only then activate the chosen preset. An unconfirmed group is never saved as a resumable selection.
-- Automatic MusicCast group names in Spotify Connect: configured preset names or the leader plus the actual linked-room count.
-- Internet radio favourites and recent stations (up to eight favourites and eight recent stations), plus searchable Yamaha Net Radio catalogue on compatible receivers and soundbars.
-- Radio favourites support long-press editing, wobble, drag reorder, keyboard-accessible move buttons and removal, using confirmed Yamaha preset slot operations. Radio and playback controls target only a freshly verified active leader; station logos use a bounded HTTPS artwork proxy with text fallback. Saving a ninth radio favourite is refused without overwriting any Yamaha preset.
-- iPhone Home Screen and browser icon inspired by classic silver Hi-Fi equipment with a small penguin badge for the Linux server, and a blue background in demo or explicit live-test mode to distinguish the test environment from production.
+- Automatic discovery and control of MusicCast receivers and soundbars on the local network.
+- **One source for the whole house.** Up to six configurable one-tap listening presets, each with a single source, ordered rooms and an exclusive listening group. Whole House and Resync use verified group membership.
+- Room power automatically joins or leaves the active group, matching the leader's usable volume percentage when joining. The first active player starts at 25%. A follower is unlinked before standby; a leader stops only its own group.
+- Now Playing shows artwork, artist and album metadata, scrolling track titles and supported playback controls. Its power button switches all active rooms to standby or explicitly restores the last verified listening selection, stored on the server.
+- Leader-only source selection (radio and Spotify first). Explicit Spotify selection, presets and resume wait for confirmed playback readiness; background polling never starts playback.
+- Optional RCA Vinyl shortcut, with a Main receiver and optional Satellite.
+
+### Volume and room controls
+
+- Individual and master volume, with the master following the current group or vinyl pair. Tapping the track moves at most one 5% step of each player's usable range; taps are spaced by at least 200 ms, and holding does not repeat. Deliberately dragging the thumb follows the pointer, sending the latest target as fast as the players confirm it. Numeric readouts report confirmed hardware volume.
+- Independent mute beside power, supported sound-field controls, and speaker A/B switching with customizable local labels.
+- Saved room order across power, grouping and connectivity changes; local aliases, optional Yamaha device renaming and on-demand name import.
+- If another controller leaves MusicCast in an inconsistent state, Refresh reads the current state without changing the players. All off or an exclusive preset can recover configured, identity-verified players by detaching uncertain links and confirming standby and clean distribution. An unconfirmed group is never saved for resume.
+- Automatic MusicCast group names in Spotify Connect: the configured preset name, or the leader plus the actual linked-room count.
+
+### Internet radio
+
+- Up to eight favourites and eight recent stations, with a searchable Yamaha Net Radio catalogue on compatible devices.
+- Long-press editing, wobble, drag reorder, keyboard-accessible move buttons and removal using confirmed Yamaha preset slot operations. A ninth favourite is refused without overwriting an existing preset.
+- Radio and playback controls target only a freshly verified active leader. Station logos use a bounded HTTPS artwork proxy with text fallback.
+
+### Interface and personalization
+
+- Five languages: Dutch, English, German, French and Traditional Chinese. See the [language section in the user manual](home-audio/README.md#interface-language).
+- Four colour themes: Classic Green, Ice Blue, Soft Red and Classic Silver.
+- Collapsible dashboard sections, with Now Playing always visible. Language, theme and section preferences are saved per browser or installed web app.
+- Responsive layout and iPhone Home Screen support, with a silver Hi-Fi-inspired icon and a small penguin badge for the Linux server. A blue icon distinguishes demo and explicit live-test mode from production.
 - Local, dependency-free Python backend with HTML, CSS and JavaScript; no application framework or cloud backend.
 
 ## Architecture
@@ -63,7 +76,7 @@ The server serves the web interface and handles device control and status inform
 
 ### Designed for responsive control
 
-- Volume sliders update immediately in the browser. The latest requested value per device is queued in 200 ms intervals, avoiding unnecessary intermediate commands.
+- The slider thumb responds to deliberate dragging, with coalesced latest-value commands and confirmed hardware readouts. Track taps are limited to one 5% step and never automatically repeat.
 - Automatic device refresh is skipped while dragging volume sliders or while volume commands are pending. Normal polling pauses when the app is hidden.
 - Device capabilities are cached in server memory; current volume limits are read from the receiver before issuing a volume command. The server does not maintain a persistent Yamaha connection pool.
 - Device snapshots are retrieved in parallel using up to eight worker threads. The server remains available when the browser is closed, without continuously polling the devices.
@@ -103,17 +116,14 @@ For development, install [uv](https://docs.astral.sh/uv/getting-started/installa
 
 ## How this project was made
 
-This entire application was created with ChatGPT through conversational prompting (GPT-6.2 is the model used in the current development session). ChatGPT generated the source code, interface and incremental changes, and helped troubleshoot the installation.
+This application was created with ChatGPT through conversational prompting. ChatGPT generated the source code, interface and incremental changes, and helped troubleshoot the installation.
 
 The repository owner did not write application code by hand. Instead, the owner defined the requirements, made design decisions, applied the suggested commands, tested the app on the real hardware and iPhone, and gave feedback throughout the development process. The result is a genuine collaboration between a human and an AI coding assistant.
 
 ## Scope
 
-This began as a personal project and is now a configurable controller for other MusicCast households. It is not a commercial product or an official Yamaha application. The user interface supports Dutch, English, German, French and Traditional Chinese; the documentation is English. No new audio hardware was required.
+This began as a personal project and is now a configurable controller for other MusicCast households. It is not a commercial product or an official Yamaha application. The documentation is in English. No new audio hardware was required.
 
 Use only on a trusted local network. There is no user login or TLS, and the web app must not be exposed publicly.
-
-
-
 
 For the 4.0.0 manual acceptance record, targeted retest procedure and 4.0.1 backlog, see [the test plan](docs/4.0.0-test-plan.md).
