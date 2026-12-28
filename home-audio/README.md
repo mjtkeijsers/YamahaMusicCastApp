@@ -1,6 +1,6 @@
 # Home Audio — Installation and usage guide
 
-**Development version: v4.0.0.dev1 (parity work in progress)** · [Project overview and screenshots](../README.md)
+**Version: v4.0.0** · [Project overview and screenshots](../README.md)
 
 Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
@@ -15,6 +15,8 @@ Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Ya
 The original installation uses two R-N602 receivers, one R-N402D receiver and two YAS-306 soundbars on a seven-node Deco M9 Plus mesh. The general controls use reported device capabilities; other MusicCast models have not been tested.
 
 ## Installation on Ubuntu
+
+Upgrading an existing installation? Read the [4.0.0 release notes and backup/rollback instructions](../docs/4.0.0-release-notes.md) first.
 
 Clone the repository, then enter the application directory (authenticate if required):
 
@@ -70,7 +72,7 @@ The blue icon and a persistent live-test banner distinguish the development serv
 1. Connect the iPhone to the same normal home Wi-Fi (not an isolated guest network).
 2. Open `http://192.168.1.63:8765` in Safari, replacing the IP address as appropriate.
 3. Use Share → Add to Home Screen; choose Open as Web App if offered.
-4. Open Home Audio from its Classic Silver Hi-Fi icon. In demo mode the same receiver icon has a blue background, both on the Home Screen and in browser tabs. If you already added the demo shortcut, remove only that shortcut and add it again to refresh the cached icon.
+4. Open Home Audio from its Classic Silver Hi-Fi icon with the small penguin badge. In demo and live-test modes the receiver icon has a blue background, both on the Home Screen and in browser tabs. If the Home Screen icon is cached, remove only that shortcut and add it again.
 
 The server must remain available. This is a local web app, not an offline or native iOS application. Music continues playing on Yamaha devices even if the web app closes.
 
@@ -129,7 +131,7 @@ Tap a section heading or its chevron to expand or collapse Presets, Radio favour
 Long titles scroll only when necessary; short titles stay still. The interface respects the operating system's Reduce Motion preference. Now Playing and the active leader’s room card have separate source menus; followers and standby rooms have no source selector. The player card independently checks the reported distribution role, and a change of source or group replaces even a focused obsolete selector. After upgrading, fully reload any already-open home-screen app.
 
 
-### Automatic player power (development checkpoint)
+### Automatic player power
 
 - From all standby, power on one room: its verified usable volume range starts at 25%, rounded to its advertised step and current maximum.
 - With exactly one active MusicCast source, power on another room to link it to that leader at the leader’s current usable-range percentage. Power off a follower to unlink it before standby without adjusting volume; power off a leader to detach and stop only its own group.

@@ -4,7 +4,7 @@
 
 Home Audio was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
 
-**Development version: v4.0.0.dev1 — 4.0.0 parity in progress (not a release)**
+**Version: v4.0.0** · [Release notes and upgrade guidance](docs/4.0.0-release-notes.md)
 
 ## Screenshots — v3.0.1
 
@@ -112,4 +112,4 @@ Use only on a trusted local network. There is no user login or TLS, and the web 
 
 
 
-For the development 4.0.0 combined owner acceptance and isolated test procedure, see [the test plan](docs/4.0.0-test-plan.md).
+For the 4.0.0 manual acceptance record, targeted retest procedure and 4.0.1 backlog, see [the test plan](docs/4.0.0-test-plan.md).

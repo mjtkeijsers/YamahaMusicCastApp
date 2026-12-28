@@ -1,4 +1,6 @@
-# YamahaMusicCastApp 4.0.0 — development handover
+# YamahaMusicCastApp 4.0.0 — historical development handover
+
+**Consolidation (2026-12-28):** the owner approved the 4.0.0 version, merge to main, release and production upgrade. This is the historical handover; do not resume development on the old feature branch after merge. Start new fixes from main, with the [release notes](4.0.0-release-notes.md) and the [acceptance record and 4.0.1 backlog](4.0.0-test-plan.md). The old checkpoint text below is retained for traceability.
 
 **Checkpoint: 2026-12-28.** The owner requested a pause to conserve the remaining budget. This is a working development checkpoint, not a release or production deployment.
 
