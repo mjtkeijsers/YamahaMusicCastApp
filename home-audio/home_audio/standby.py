@@ -13,12 +13,18 @@ from .player_power import (
     _confirm_status,
     _house,
     _range,
+    _read_house,
     _switch_off,
-    _validate,
     _write,
-    context,
 )
 from .preset_config import selectable_source, source_for
+from .recovery import (
+    _remember,
+    dashboard_observation,
+    recover_standby,
+    recovery_available,
+    verified_house,
+)
 from .types import ZERO, Error, JsonObject, Preset
 
 INVALID = "Geen geldige luisterselectie om te hervatten."
@@ -99,24 +105,6 @@ def _capture(
         "rooms": [{"device_id": identity, "source": source}]
         + [{"device_id": peer, "source": ""} for peer in followers],
     }
-
-
-def _remember(controller: GroupController, selection: JsonObject | None) -> None:
-    previous = controller.cfg.get("standby_selection")
-    if previous == selection:
-        return
-    if selection is None:
-        controller.cfg.pop("standby_selection", None)
-    else:
-        controller.cfg["standby_selection"] = selection
-    try:
-        controller.save()
-    except OSError:
-        if previous is None:
-            controller.cfg.pop("standby_selection", None)
-        else:
-            controller.cfg["standby_selection"] = previous
-        raise Error("Luisterselectie kon niet worden opgeslagen.") from None
 
 
 def remember_player_off(
@@ -225,20 +213,12 @@ def _shutdown_scopes(house: House) -> list[str]:
 
 
 def dashboard_available(controller: GroupController, devices: list[JsonObject]) -> bool:
-    if not devices or context(devices) is None:
+    if dashboard_observation(controller, devices) is None:
         return False
-    if any(
-        d.get("device_id") != controller.cfg["devices"][d["ip"]].get("device_id")
-        or not d.get("device_id")
-        for d in devices
-    ):
-        return False
-    if len({d["device_id"] for d in devices}) != len(devices):
-        return False
+    house = verified_house({d["ip"]: d for d in devices})
+    if house is None:
+        return recovery_available(devices)
     try:
-        house = _validate({d["ip"]: d for d in devices})
-        if any(d["status"].get("power") not in ("on", "standby") for d in devices):
-            return False
         scopes = _shutdown_scopes(house)
         if scopes:
             return all(
@@ -257,15 +237,21 @@ def dashboard_power(
     observed: object,
     preferred: Preset | None,
 ) -> str:
-    house = _house(controller, refresh_features=True)
+    devices = _read_house(controller, refresh_features=True)
     if (
         not isinstance(observed, str)
-        or dashboard_context(controller, context(list(house.devices.values())))
+        or dashboard_context(
+            controller, dashboard_observation(controller, list(devices.values()))
+        )
         != observed
     ):
         raise Error("Spelerstatus gewijzigd; probeer opnieuw.")
-    if not house.devices:
+    if not devices:
         raise Error(INVALID)
+    house = verified_house(devices)
+    if house is None:
+        recover_standby(controller, devices)
+        return "Alle apparaten in standby."
     if not any(house.powered(ip) for ip in house.devices):
         activate_listening(controller, house, _plan(controller, house))
         return "Luisterselectie hervat."

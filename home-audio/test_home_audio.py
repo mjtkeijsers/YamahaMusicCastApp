@@ -45,15 +45,31 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.c.ready(self.a)["status"]["input"], "phono")
         self.assertEqual(self.c.ready(self.b)["status"]["input"], "cd")
 
-    def test_unknown_member(self) -> None:
+    def test_vinyl_recovery_dissolves_known_server_without_contacting_unknown_member(
+        self,
+    ) -> None:
         self.demo.devices[self.a]["dist"].update(
             role="server",
             group_id="A" * 32,
             client_list=[{"ip_address": "192.168.99.97"}],
         )
-        with self.assertRaises(Error):
-            self.c.vinyl()
-        self.assertEqual(self.c.ready(self.a)["dist"]["role"], "server")
+        contacted = []
+        original = self.c.api
+
+        def track(
+            ip: str,
+            path: str,
+            params: JsonObject | None = None,
+            body: JsonObject | None = None,
+        ) -> JsonObject:
+            contacted.append(ip)
+            return original(ip, path, params, body)
+
+        self.c.api = track
+        self.c.vinyl()
+        self.assertNotIn("192.168.99.97", contacted)
+        self.assertEqual(self.c.ready(self.a)["dist"]["role"], "none")
+        self.assertEqual(self.c.ready(self.a)["status"]["input"], "phono")
 
     def test_invalid_group(self) -> None:
         with self.assertRaises(Error):

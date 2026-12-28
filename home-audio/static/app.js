@@ -27,7 +27,7 @@ const target=()=>{
 const groupRole=d=>d?.dist?.role||'none';
 function toast(msg,error=false){for(const [dialog,id] of [['presetEditor','presetMessage'],['settings','settingsMessage']]){if($(dialog)?.open){const notice=$(id);notice.textContent=msg;notice.hidden=false;notice.classList.toggle('error-line',error)}}let t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true},error?13000:5500)}
 function sourceSignature(snapshot) {
-    return JSON.stringify([snapshot.power_context,snapshot.source_menus,snapshot.group_shortcuts]);
+    return JSON.stringify([snapshot.power_context,snapshot.source_menus,snapshot.group_shortcuts,snapshot.dashboard_context,snapshot.dashboard_recovery_required]);
 }
 function shouldRenderAfterRefresh(previous,force) {
     // Keep an ordinary focused selector stable on volume-only polls, but a
@@ -138,14 +138,14 @@ async function flushVolume() {
 }
 
 function allStandby(){return state.devices.length>0&&state.devices.every(d=>d.online&&d.status?.power==='standby')}
-function dashboardPower(observed=state.dashboard_context,resuming=allStandby()){
+function dashboardPower(observed=state.dashboard_context,resuming=allStandby()&&!state.dashboard_recovery_required){
     return action({action:'dashboard_power',dashboard_context:observed},'/api/action',resuming?t('Luisterselectie hervatten…'):t('Alle mediaspelers uitschakelen…'));
 }
 function renderDashboardPower(active){
     const button=$('mainPower'), observed=state.dashboard_context;
     button.disabled=!state.dashboard_power_available;
-    button.classList.toggle('on',active);
-    const resuming=allStandby();
+    button.classList.toggle('on',active||Boolean(state.dashboard_recovery_required));
+    const resuming=allStandby()&&!state.dashboard_recovery_required;
     const label=resuming?t('Luisterselectie hervatten'):t('Alles uit');
     button.setAttribute('aria-label',label);
     button.title=label;
@@ -871,13 +871,15 @@ renderTransport(m);
     $('npArtist').textContent = valid ? p.artist || '' : '';
     $('npAlbum').textContent = valid ? p.album || '' : '';
 
-    $('mainName').textContent = idle
+    $('mainName').textContent = state.dashboard_recovery_required
+        ? t('Herstel MusicCast met Alles uit of een luisterpreset.')
+        : idle
         ? (state.dashboard_power_available?t('Hervat vorige luisterselectie'):t('Kies een luisterpreset of speler.'))
         : m
         ? title(m.status?.input,m)+' · '+m.name
         : t('Kies je hoofdversterker in Instellingen');
 
-    $('mainName').hidden = Boolean(valid && p.track);
+    $('mainName').hidden = !state.dashboard_recovery_required && Boolean(valid && p.track);
 
     const image = $('albumArt');
 
@@ -988,6 +990,7 @@ function presetSource(src,d) {
     return src==='cd' && d?.inputs?.includes('line_cd') ? 'line_cd' : src;
 }
 function presetActive(p) {
+    if(state.dashboard_recovery_required)return false;
     const rooms=p.rooms.map(r=>presetDevice(r.device_id));
     if(!rooms.every(d=>d?.online && d.status?.power==='on'))return false;
     const m=rooms[0];

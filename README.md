@@ -4,7 +4,7 @@
 
 Home Audio was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
 
-**Version: v4.0.0** · [Release notes and upgrade guidance](docs/4.0.0-release-notes.md)
+**Development version: 4.0.1.dev1** · [Release notes and upgrade guidance](docs/4.0.0-release-notes.md)
 
 ## Screenshots — v3.0.1
 
@@ -33,7 +33,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Room cards remain in the saved device order across power, grouping and connectivity changes.
 - Independent speaker A/B switching on receivers that report those outputs, with customizable local labels (e.g. Inside and Terrace).
 - Local room aliases, optional Yamaha device renaming and on-demand name import; listening presets retain their device identities.
-- Up to six configurable one-tap listening presets, each using one source and an exclusive listening group, plus verified Whole House and Resync, and explicit Now Playing standby/resume. Room power replaces the former manual grouping panel; the Now Playing power button switches every active scope to standby, including externally activated rooms with verified topology. Vinyl supports a Main receiver alone or an optional RCA-connected Satellite.
+- Up to six configurable one-tap listening presets, each using one source and an exclusive listening group, plus verified Whole House and Resync, and explicit Now Playing standby/resume. Room power replaces the former manual grouping panel; the Now Playing power button switches every active scope to standby, including externally activated rooms with verified topology. Vinyl supports a Main receiver alone or an optional RCA-connected Satellite. If a third-party controller leaves distribution inconsistent, Refresh reads the current state without changing the players. Explicit All off or a listening preset can recover the configured, identity-verified players: detach uncertain local links, confirm standby and clean distribution, and only then activate the chosen preset. An unconfirmed group is never saved as a resumable selection.
 - Automatic MusicCast group names in Spotify Connect: configured preset names or the leader plus the actual linked-room count.
 - Internet radio favourites and recent stations (up to eight favourites and eight recent stations), plus searchable Yamaha Net Radio catalogue on compatible receivers and soundbars.
 - Radio favourites support long-press editing, wobble, drag reorder, keyboard-accessible move buttons and removal, using confirmed Yamaha preset slot operations. Radio and playback controls target only a freshly verified active leader; station logos use a bounded HTTPS artwork proxy with text fallback. Saving a ninth radio favourite is refused without overwriting any Yamaha preset.

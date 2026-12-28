@@ -1406,6 +1406,13 @@
       "de": "Synchronisierung wird wiederhergestellt…",
       "fr": "Rétablissement de la synchronisation…",
       "zh-Hant": "正在恢復同步…"
+    },
+    "Herstel MusicCast met Alles uit of een luisterpreset.": {
+      "nl": "Herstel MusicCast met Alles uit of een luisterpreset.",
+      "en": "Recover MusicCast using All off or a listening preset.",
+      "de": "MusicCast mit Alles aus oder einem Hörpreset wiederherstellen.",
+      "fr": "Rétablissez MusicCast avec Tout éteindre ou un préréglage.",
+      "zh-Hant": "使用全部關閉或聆聽預設來恢復 MusicCast。"
     }
   },
   "server": {
@@ -2423,6 +2430,13 @@
       "de": "Keine aktive Gruppe zum Synchronisieren.",
       "fr": "Aucun groupe actif à resynchroniser.",
       "zh-Hant": "沒有可重新同步的使用中群組。"
+    },
+    "MusicCast-herstel niet voltooid: {detail}": {
+      "nl": "MusicCast-herstel niet voltooid: {detail}",
+      "en": "MusicCast recovery incomplete: {detail}",
+      "de": "MusicCast-Wiederherstellung unvollständig: {detail}",
+      "fr": "Rétablissement MusicCast incomplet : {detail}",
+      "zh-Hant": "MusicCast 恢復未完成：{detail}"
     }
   }
 }

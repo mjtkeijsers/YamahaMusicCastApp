@@ -32,8 +32,17 @@ def ids(items: list[str | JsonObject]) -> list[str]:
 
 def clients(d: JsonObject) -> list[str]:
     result: list[str] = []
-    for item in d.get("client_list", []):
-        value = item if isinstance(item, str) else item.get("ip_address")
+    items = d.get("client_list", [])
+    if not isinstance(items, list):
+        raise Error("Ongeldige MusicCast-clientinformatie.")
+    for item in items:
+        value = (
+            item
+            if isinstance(item, str)
+            else item.get("ip_address")
+            if isinstance(item, dict)
+            else None
+        )
         if not isinstance(value, str):
             raise Error("Ongeldige MusicCast-clientinformatie.")
         result.append(value)

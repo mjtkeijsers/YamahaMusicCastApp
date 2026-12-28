@@ -9,6 +9,7 @@ from .media import playback, radio_action
 from .player_power import change_mute, change_power, context
 from .preset_config import delete_preset, save_preset
 from .presets import activate_preset, vinyl
+from .recovery import dashboard_observation, verified_house
 from .room_names import import_names, save_settings, settings_context
 from .sources import select_leader_input, source_menus
 from .speakers import switch_speaker
@@ -29,7 +30,12 @@ class Controller(GroupController):
         state = super().state()
         state["settings_context"] = settings_context(self)
         state["power_context"] = context(state["devices"])
-        state["dashboard_context"] = dashboard_context(self, state["power_context"])
+        observation = dashboard_observation(self, state["devices"])
+        state["dashboard_context"] = dashboard_context(self, observation)
+        state["dashboard_recovery_required"] = (
+            observation is not None
+            and verified_house({d["ip"]: d for d in state["devices"]}) is None
+        )
         state["dashboard_power_available"] = dashboard_available(self, state["devices"])
         state["source_menus"] = source_menus(self, state["devices"])
         state["group_shortcuts"] = group_shortcuts(self, state["devices"])
@@ -100,6 +106,8 @@ class Controller(GroupController):
                     if selection.get("kind") == "preset"
                     else None
                 )
+            elif not self.cfg.get("standby_selection"):
+                self.last_activated_preset = None
             return result
         if action == "device":
             if b["kind"] == "mute":
