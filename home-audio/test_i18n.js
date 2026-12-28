@@ -53,3 +53,14 @@ test('standard sources translate without replacing custom Yamaha input labels',(
     assert.equal(vm.runInContext('localizeSource("stereo","stereo",undefined)',app.context),'Stéréo');
     assert.equal(vm.runInContext('localizeSource("spotify","Spotify","Spotify")',app.context),'Spotify');
 });
+
+test('favourites limit and room name sync feedback cover all five locales',()=>{
+    for (const [section,key] of [
+        ['server','Maximaal 8 radiofavorieten; verwijder eerst een oude.'],
+        ['server','Instellingen opgeslagen; Yamaha-namen bevestigd.'],
+        ['ui','Andere apps behouden lokale namen. Haal daar de Yamaha-namen opnieuw op.']
+    ]) {
+        assert.deepEqual(Object.keys(catalogue[section][key]).sort(),['de','en','fr','nl','zh-Hant']);
+        assert.ok(Object.values(catalogue[section][key]).every(value=>typeof value==='string'&&value.length>0));
+    }
+});

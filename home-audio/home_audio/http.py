@@ -102,7 +102,7 @@ def make_handler(
                     # Select both icons before any JavaScript runs, including
                     # Safari's Add to Home Screen flow.
                     page = page.replace(
-                        b"/classic-silver.png?v=2", b"/classic-blue.png?v=1"
+                        b"/classic-linux.png?v=1", b"/classic-blue.png?v=1"
                     )
                 if live_test and not controller.demo:
                     page = page.replace(
@@ -119,6 +119,7 @@ def make_handler(
                 ),
                 "/style.css": ("style.css", "text/css; charset=utf-8"),
                 "/icon.svg": ("icon.svg", "image/svg+xml"),
+                "/classic-linux.png": ("classic-linux.png", "image/png"),
                 "/classic-silver.png": ("classic-silver.png", "image/png"),
                 "/classic-blue.png": ("classic-blue.png", "image/png"),
             }

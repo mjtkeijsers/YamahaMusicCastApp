@@ -134,7 +134,20 @@ class DeviceController:
                     for key in ("main", "satellite"):
                         if self.cfg[key] == prev:
                             self.cfg[key] = ip
-        self.cfg["devices"].setdefault(ip, {"name": m["room"]})
+        if ip not in self.cfg["devices"]:
+            # New installations read the same explicit main-zone name as iOS.
+            # Known devices keep deliberate local aliases until explicit import.
+            try:
+                current = self.api(ip, "system/getNameText", {"id": "main"})
+                if (
+                    current.get("id") == "main"
+                    and isinstance(current.get("text"), str)
+                    and current["text"].strip()
+                ):
+                    m["room"] = current["text"]
+            except Error:
+                pass  # Older firmware may only expose the aggregate name list.
+            self.cfg["devices"][ip] = {"name": m["room"]}
         self.cfg["devices"][ip]["device_id"] = old_id
         self.meta[ip] = m
         self.save()

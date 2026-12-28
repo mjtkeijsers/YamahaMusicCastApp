@@ -159,6 +159,11 @@ def radio_action(controller: GroupController, action: str, b: JsonObject) -> str
     ):
         return "Dit station is al opgeslagen."
 
+    # The favourites grid and write limit refer to radio entries, not
+    # other Yamaha preset types or the physical slot number.
+    if sum(1 for x in presets if x.get("input") == "net_radio" and x.get("text")) >= 8:
+        raise Error("Maximaal 8 radiofavorieten; verwijder eerst een oude.")
+
     free = next(
         (
             i + 1

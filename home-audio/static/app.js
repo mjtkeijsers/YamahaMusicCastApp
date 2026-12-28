@@ -381,7 +381,7 @@ function setRadioEditing(value) {
 
 function visibleFavourites() {
     return (radioData?.presets||[]).map((station,i)=>({...station,slot:i+1}))
-        .filter(x=>x.input==='net_radio' && x.text).slice(0,9);
+        .filter(x=>x.input==='net_radio' && x.text).slice(0,8);
 }
 
 function previewFavouriteMove(slots,from,to) {

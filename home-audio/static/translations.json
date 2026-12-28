@@ -28,6 +28,13 @@
       "fr": "La langue et le thème sont enregistrés immédiatement sur cet appareil.",
       "zh-Hant": "語言和色彩主題會立即儲存在此裝置。"
     },
+    "Andere apps behouden lokale namen. Haal daar de Yamaha-namen opnieuw op.": {
+      "nl": "Andere apps behouden lokale namen. Haal daar de Yamaha-namen opnieuw op.",
+      "en": "Other apps keep local names. Import Yamaha names there to update them.",
+      "de": "Andere Apps behalten lokale Namen. Importiere dort die Yamaha-Namen erneut.",
+      "fr": "Les autres apps conservent leurs noms locaux. Importez-y les noms Yamaha pour les actualiser.",
+      "zh-Hant": "其他 App 會保留本機名稱，請在該 App 重新匯入 Yamaha 名稱以更新。"
+    },
     "Alle kamernamen op Yamaha-apparaten opslaan": {
       "nl": "Alle kamernamen op Yamaha-apparaten opslaan",
       "en": "Save all room names to Yamaha devices",
@@ -1815,6 +1822,13 @@
       "fr": "Cette station est déjà enregistrée.",
       "zh-Hant": "此電台已收藏。"
     },
+    "Maximaal 8 radiofavorieten; verwijder eerst een oude.": {
+      "nl": "Maximaal 8 radiofavorieten; verwijder eerst een oude.",
+      "en": "Max 8 presets used, delete an older one first.",
+      "de": "Maximal 8 Radiofavoriten; lösche zuerst einen alten.",
+      "fr": "8 favoris radio maximum ; supprimez-en d’abord un ancien.",
+      "zh-Hant": "最多儲存 8 個電台收藏，請先刪除一個舊收藏。"
+    },
     "Geen vrije Yamaha-preset beschikbaar.": {
       "nl": "Geen vrije Yamaha-preset beschikbaar.",
       "en": "No free Yamaha preset slot available.",
@@ -2052,6 +2066,13 @@
       "de": "Umbenennung für {ip} nicht abgeschlossen. Bestätigt: {done}. Namen erneut importieren, falls Yamaha geändert wurde. {detail}",
       "fr": "Renommage non terminé pour {ip}. Confirmé : {done}. Réimportez les noms si Yamaha a pu être modifié. {detail}",
       "zh-Hant": "未完成 {ip} 的名稱變更。已確認：{done}。若 Yamaha 可能已變更，請重新匯入名稱。{detail}"
+    },
+    "Instellingen opgeslagen; Yamaha-namen bevestigd.": {
+      "nl": "Instellingen opgeslagen; Yamaha-namen bevestigd.",
+      "en": "Settings saved; Yamaha names confirmed.",
+      "de": "Einstellungen gespeichert; Yamaha-Namen bestätigt.",
+      "fr": "Réglages enregistrés ; noms Yamaha confirmés.",
+      "zh-Hant": "設定已儲存，並已確認 Yamaha 名稱。"
     },
     "Instellingen opgeslagen.": {
       "nl": "Instellingen opgeslagen.",

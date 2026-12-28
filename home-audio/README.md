@@ -63,7 +63,7 @@ To test a development worktree with real Yamaha players, copy the production `ho
 python3 home-audio/server.py --live-test --host 192.168.1.63 --port 8766
 ```
 
-The blue icon and a persistent live-test banner distinguish the development server. Unlike demo mode, this sends real receiver commands. Although local configurations are independent, both servers control the same physical players and stored Yamaha radio presets. Avoid simultaneous commands from production and test; deleting or moving receiver favourites changes them for both servers.
+The blue icon and a persistent live-test banner distinguish the development server from the production silver icon with a small penguin badge. Unlike demo mode, this sends real receiver commands. Although local configurations are independent, both servers control the same physical players and stored Yamaha radio presets. Avoid simultaneous commands from production and test; deleting or moving receiver favourites changes them for both servers.
 
 ## iPhone setup
 
@@ -86,13 +86,13 @@ Settings groups Appearance, Rooms, Vinyl, and all six Presets. Room/Vinyl/speake
 
 Room names are local aliases by default. Select **Save all room names to Yamaha devices** to compare every configured receiver, even unedited fields, and write only actual differences (maximum 64 UTF-8 bytes, non-empty). All identities, desired names and actual names are validated before the first write; each changed receiver's identity is checked again and its name is read back before saving it locally. If a batch fails after some successful writes, already confirmed names are retained; the error identifies the failed device. Use **Import Yamaha names** to explicitly replace local aliases with the actual Yamaha names. Import is read-only on the hardware and only applies locally if all names can be read. An unreachable device is not automatically powered on.
 
-The Yamaha API changes the main-zone and network names together; MusicCast and Spotify may need to refresh. The checkbox defaults to off each time Settings opens.
+The Yamaha API changes the main-zone and network names together; MusicCast and Spotify may need to refresh. A successful synchronized save explicitly confirms Yamaha names. Other browsers of the same running server receive its saved names on refresh. Separate server installations and the native iOS app retain their locally configured aliases during rediscovery; use their explicit **Import Yamaha names** action to refresh them. A newly added device reads the explicit main-zone name, matching the native client, with aggregate-name/model fallback when unavailable. The checkbox defaults to off each time Settings opens.
 
 Reserve the server and device IP addresses in your router, especially on a mesh network. The local `config.json` stores the device list and assignments; it is intentionally excluded from Git. Back it up separately; never commit your runtime configuration. Device controls and available inputs depend on firmware capabilities.
 
 ## Searching Internet radio
 
-When the active receiver or soundbar is playing Net Radio, tap **Search radio stations** in its own row below the favourites grid. The compact search dialog dismisses the keyboard on submission and leaves margins on small screens. Enter a station name or keyword, such as `christmas` or `lounge`. Results come from the device’s Net Radio catalogue, not the saved or recently played stations. Station thumbnails are displayed when supplied by the device. Use **More results** to browse the next page, and select a station to start playback without altering the current group. The query is case-insensitive; results depend on the Yamaha firmware and catalogue service. If the device does not advertise a search entry, the app reports that search is unsupported. Saved favourites and recent history remain available in separate grids of up to nine favourites and eight recent stations. To store the currently playing station, use **+ Save current** above the favourites grid. No presets are removed by the display limit.
+When the active receiver or soundbar is playing Net Radio, tap **Search radio stations** in its own row below the favourites grid. The compact search dialog dismisses the keyboard on submission and leaves margins on small screens. Enter a station name or keyword, such as `christmas` or `lounge`. Results come from the device’s Net Radio catalogue, not the saved or recently played stations. Station thumbnails are displayed when supplied by the device. Use **More results** to browse the next page, and select a station to start playback without altering the current group. The query is case-insensitive; results depend on the Yamaha firmware and catalogue service. If the device does not advertise a search entry, the app reports that search is unsupported. Saved favourites and recent history remain available in separate grids of up to eight favourites and eight recent stations. To store the currently playing station, use **+ Save current** above the favourites grid. After eight radio favourites, saving another station is refused with a localized message; delete an unwanted radio favourite first. Non-radio slots do not count toward the radio limit, and no existing preset is removed automatically.
 
 ## Colour theme
 
@@ -124,7 +124,7 @@ Tap a section heading or its chevron to expand or collapse Presets, Radio favour
 | Media Players | Automatic power/group lifecycle, individual volume, mute and the verified active leader’s source list. Sliders send coalesced updates while being moved. Room cards keep the saved device order across power, grouping, and connectivity changes; rediscovery at a new IP preserves the same position. Capability-aware mute sits beside power and verifies the target identity and actual mute status. |
 | Sound Field | Choose firmware-reported modes when supported (for example Stereo on the YAS-306). |
 | Speakers A/B | Independently switch supported stereo receiver outputs. Highlighted buttons indicate the active speaker outputs; status is read from the receiver. Unavailable or standby controls are disabled. |
-| Radio favourites | When the playback target is on Net Radio, select one of up to nine saved or eight recent stations, or use **Search radio stations** to find new stations. Save the playing station in an available Yamaha preset slot. The display limit does not delete presets. |
+| Radio favourites | When the playback target is on Net Radio, select one of up to eight saved or eight recent stations, or use **Search radio stations** to find new stations. Save the playing station in an available Yamaha preset slot, up to eight radio favourites. No existing preset is overwritten. |
 
 Long titles scroll only when necessary; short titles stay still. The interface respects the operating system's Reduce Motion preference. Now Playing and the active leader’s room card have separate source menus; followers and standby rooms have no source selector. The player card independently checks the reported distribution role, and a change of source or group replaces even a focused obsolete selector. After upgrading, fully reload any already-open home-screen app.
 
@@ -239,7 +239,7 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 | `static/index.html` | Application structure. |
 | `static/app.js` | Interface, state refresh, live controls and interaction. |
 | `static/style.css` | Responsive visual design. |
-| `static/classic-silver.svg` / `.png`, `static/classic-blue.svg` / `.png` | Live and demo app icons. |
+| `static/classic-linux.svg` / `.png`, `static/classic-blue.svg` / `.png` | Production Linux and demo/live-test app icons; the original silver asset is retained. |
 | `install-ubuntu.sh` | User systemd installation. |
 | `test_home_audio.py`, `test_business.py`, `test_transport.py` | Automated regression tests using simulated Yamaha devices and local HTTP requests. |
 

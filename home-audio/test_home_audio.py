@@ -92,7 +92,7 @@ class Tests(unittest.TestCase):
     def test_home_screen_and_browser_icon_match_server_mode(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             for demo, live_test, icon, version in (
-                (False, False, "classic-silver.png", 2),
+                (False, False, "classic-linux.png", 1),
                 (True, False, "classic-blue.png", 1),
                 (False, True, "classic-blue.png", 1),
             ):
@@ -111,7 +111,7 @@ class Tests(unittest.TestCase):
                         self.assertIn(f'rel="apple-touch-icon" href="{url}"', page)
                         self.assertIn(f'rel="icon" type="image/png" href="{url}"', page)
                         self.assertNotIn(
-                            "classic-silver.png"
+                            "classic-linux.png"
                             if demo or live_test
                             else "classic-blue.png",
                             page,

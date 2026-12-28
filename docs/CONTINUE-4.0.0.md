@@ -146,3 +146,19 @@ checkpoints are now available for combined owner testing. Quality gates passed:
 hardware, Safari and skipped checks remain pending. Keep 4.0.0.dev1 and draft
 PR #17 until explicit approval. Do not touch production on port 8765 or the
 read-only iOS reference.
+
+## Continuation checkpoint 9 — owner manual acceptance follow-up
+
+The owner approved a targeted 4.0.0 finalization roadmap after recording
+manual acceptance in 4.0.0-test-plan.md. Implemented eight-radio-favourite
+limit (no special migration per owner), explicit confirmed Yamaha name feedback,
+direct main-zone name discovery for new devices and guidance for importing names
+in other apps (local aliases are retained during rediscovery, including iOS RC1).
+Production icon is silver with a discreet penguin; both test environments
+remain blue. Automated validation passed: 158 Python tests, 48 JavaScript tests,
+90% combined coverage. Targeted real-player and icon acceptance is still pending.
+Use the appended checklist in 4.0.0-test-plan.md. The 4.0.1 backlog starts with
+volume safety (10 percentage points per 200 ms) and then explicit removal of
+forgotten identities from presets; defer both until 4.0.0 is approved.
+No release/version change, merge, or deployment; keep port 8765 and iOS repo
+untouched and PR #17 draft.

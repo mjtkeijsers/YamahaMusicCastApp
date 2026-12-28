@@ -35,9 +35,9 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Local room aliases, optional Yamaha device renaming and on-demand name import; listening presets retain their device identities.
 - Up to six configurable one-tap listening presets, each using one source and an exclusive listening group, plus verified Whole House and Resync, and explicit Now Playing standby/resume. Room power replaces the former manual grouping panel; the Now Playing power button switches every active scope to standby, including externally activated rooms with verified topology. Vinyl supports a Main receiver alone or an optional RCA-connected Satellite.
 - Automatic MusicCast group names in Spotify Connect: configured preset names or the leader plus the actual linked-room count.
-- Internet radio favourites and recent stations (up to nine favourites and eight recent stations), plus searchable Yamaha Net Radio catalogue on compatible receivers and soundbars.
-- Radio favourites support long-press editing, wobble, drag reorder, keyboard-accessible move buttons and removal, using confirmed Yamaha preset slot operations. Radio and playback controls target only a freshly verified active leader; station logos use a bounded HTTPS artwork proxy with text fallback.
-- iPhone Home Screen and browser icon inspired by classic silver Hi-Fi equipment, with a blue background in demo or explicit live-test mode to distinguish the test environment from production.
+- Internet radio favourites and recent stations (up to eight favourites and eight recent stations), plus searchable Yamaha Net Radio catalogue on compatible receivers and soundbars.
+- Radio favourites support long-press editing, wobble, drag reorder, keyboard-accessible move buttons and removal, using confirmed Yamaha preset slot operations. Radio and playback controls target only a freshly verified active leader; station logos use a bounded HTTPS artwork proxy with text fallback. Saving a ninth radio favourite is refused without overwriting any Yamaha preset.
+- iPhone Home Screen and browser icon inspired by classic silver Hi-Fi equipment with a small penguin badge for the Linux server, and a blue background in demo or explicit live-test mode to distinguish the test environment from production.
 - Local, dependency-free Python backend with HTML, CSS and JavaScript; no application framework or cloud backend.
 
 ## Architecture

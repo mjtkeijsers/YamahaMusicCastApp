@@ -133,6 +133,8 @@ def save_settings(controller: "DeviceController", b: JsonObject) -> str:
             labels
         )
     controller.save()
+    if sync:
+        return "Instellingen opgeslagen; Yamaha-namen bevestigd."
     return "Instellingen opgeslagen."
 
 

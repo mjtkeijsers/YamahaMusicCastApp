@@ -625,6 +625,49 @@ class BusinessTests(unittest.TestCase):
         self.c.dispatch({"action": "activate_preset", "id": "preset_3"})
         self.assertEqual(set(clients(self.c.topology()[self.a])), {self.b, self.y})
 
+    def test_name_sync_across_independent_installations(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            other = Controller(False, Path(tmp) / "other.json")
+            other.api = self.fake
+            other.add(self.a)
+            self.assertEqual(other.cfg["devices"][self.a]["name"], "Living room")
+
+            self.assertIn(
+                "Yamaha-namen bevestigd",
+                self.c.dispatch(
+                    {
+                        "action": "settings",
+                        "sync_yamaha": True,
+                        "names": {self.a: "New room"},
+                    }
+                ),
+            )
+            # Existing local aliases do not change during ordinary rediscovery.
+            other.add(self.a)
+            self.assertEqual(other.state()["devices"][0]["name"], "Living room")
+            other.dispatch({"action": "import_names"})
+            self.assertEqual(other.state()["devices"][0]["name"], "New room")
+
+            fresh = Controller(False, Path(tmp) / "fresh.json")
+
+            def stale_aggregate(
+                ip: str,
+                path: str,
+                params: JsonObject | None = None,
+                body: JsonObject | None = None,
+            ) -> JsonObject:
+                if path == "system/getNameText" and not params:
+                    return {"zone_list": [{"id": "main", "text": "Old aggregate name"}]}
+                return self.fake(ip, path, params, body)
+
+            fresh.api = stale_aggregate
+            fresh.add(self.a)
+            self.assertEqual(fresh.state()["devices"][0]["name"], "New room")
+            self.assertEqual(
+                self.fake.mutations("system/setNameText"),
+                [(self.a, None, {"id": "main", "text": "New room"})],
+            )
+
     def test_sync_checks_all_names_and_repairs_untouched_remote_difference(
         self,
     ) -> None:
@@ -1271,6 +1314,47 @@ class BusinessTests(unittest.TestCase):
         with self.assertRaisesRegex(Error, "Net Radio"):
             self.c.dispatch(action)
         self.assertEqual(len(self.fake.mutations("netusb/storePreset")), 1)
+
+    def test_radio_save_limits_eight_radio_entries_not_yamaha_slot_number(self) -> None:
+        self.single_source(self.a)
+        entries = self.fake.demo.devices[self.a]["radio_presets"]
+        for i in range(7):
+            entries[i + 2] = {"input": "net_radio", "text": f"Station {i + 1}"}
+        entries[0] = {"input": "spotify", "text": "Other source"}
+        entries[1] = {"input": "unknown", "text": ""}
+        self.fake.overrides[self.a, "netusb/getPlayInfo"] = {
+            "input": "net_radio",
+            "playback": "play",
+            "artist": "New station",
+        }
+        action = {"action": "radio_save", "ip": self.a}
+        self.fake.calls.clear()
+        self.c.dispatch(action)
+        self.assertEqual(
+            self.fake.mutations("netusb/storePreset"), [(self.a, {"num": 2}, None)]
+        )
+        # Confirm the eighth radio entry, as the real firmware would.
+        entries[1] = {"input": "net_radio", "text": "New station"}
+        self.assertIn("al opgeslagen", self.c.dispatch(action))
+        self.fake.overrides[self.a, "netusb/getPlayInfo"] = {
+            "input": "net_radio",
+            "playback": "play",
+            "artist": "Ninth station",
+        }
+        with self.assertRaisesRegex(Error, "Maximaal 8 radiofavorieten"):
+            self.c.dispatch(action)
+        self.assertEqual(len(self.fake.mutations("netusb/storePreset")), 1)
+        self.c.dispatch(
+            {
+                "action": "radio_remove",
+                "ip": self.a,
+                "from": 2,
+                "snapshot": [[r["input"], r["text"]] for r in entries],
+            }
+        )
+        self.c.dispatch(action)
+        self.assertEqual(len(self.fake.mutations("netusb/storePreset")), 2)
+        self.assertEqual(entries[0], {"input": "spotify", "text": "Other source"})
 
     def test_relative_group_volume_clamps_delta_and_skips_standby(self) -> None:
         self.c.dispatch(
