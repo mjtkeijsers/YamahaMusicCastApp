@@ -86,3 +86,40 @@ test('all dashboard headings share a leading chevron and group card is content o
     assert.match(css,/\.dashboard-card:has\(> \.section-content\[hidden\]\),\s*\.radio-recent\.dashboard-card:not\(\[open\]\),\s*header\.settings-section\.dashboard-card\s*\{[^}]*linear-gradient/);
     assert.match(css,/\.dashboard-card > \.section-content\.group-panel\s*\{[^}]*border:0;background:none;padding:0/);
 });
+
+test('six slots and one-source preset state, with exclusive room membership',()=>{
+    const source=fs.readFileSync(require.resolve('./static/app.js'),'utf8');
+    const code=source.slice(source.indexOf('const presetSlots='),source.indexOf('function renderListeningPresets()'));
+    const a={ip:'a',device_id:'1',name:'Living room',online:true,
+        status:{power:'on',input:'net_radio'},dist:{role:'server',group_id:'group',client_list:['b']}};
+    const b={ip:'b',device_id:'2',name:'Dining room',online:true,
+        status:{power:'on',input:'mc_link'},dist:{role:'client',group_id:'group'}};
+    const c={ip:'c',device_id:'3',name:'Office',online:true,
+        status:{power:'standby',input:'spotify'},dist:{role:'none'}};
+    const context=vm.createContext({state:{devices:[a,b,c]},title:s=>s,t:s=>s});
+    vm.runInContext(code,context);
+    assert.deepEqual(Array.from(vm.runInContext('presetSlots',context)),
+        ['preset_1','preset_2','preset_3','preset_4','preset_5','preset_6']);
+    const preset={rooms:[{device_id:'1',source:'net_radio'},{device_id:'2',source:''}]};
+    context.preset=preset;
+    const active=()=>vm.runInContext('presetActive(preset)',context);
+    assert.equal(active(),true);
+    assert.equal(vm.runInContext('presetDescription(preset)',context),'net_radio · Living room · Dining room');
+    c.status.power='on';
+    assert.equal(active(),false);
+    c.status.power='standby';
+    b.dist.group_id='other';
+    assert.equal(active(),false);
+    preset.rooms.pop();
+    a.dist.role='none';b.status.power='standby';
+    assert.equal(active(),true);
+});
+
+test('saved presets precede fixed tiles and the editor omits legacy playback switches',()=>{
+    const html=fs.readFileSync(require.resolve('./static/index.html'),'utf8');
+    assert.ok(html.indexOf('id="customPresets"')<html.indexOf('id="vinyl"'));
+    assert.doesNotMatch(html,/id="presetMode"|id="presetExclusive"/);
+    const css=fs.readFileSync(require.resolve('./static/style.css'),'utf8');
+    assert.match(css,/\.preset-grid, \.mood-grid\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+    assert.match(css,/\.preset-grid \.preset small, \.mood-grid \.preset small\s*\{[^}]*text-overflow: ellipsis/);
+});

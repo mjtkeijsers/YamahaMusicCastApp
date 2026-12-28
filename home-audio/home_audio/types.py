@@ -40,8 +40,6 @@ class Preset(TypedDict):
     id: str
     name: str
     icon: str
-    mode: str
-    exclusive: bool
     rooms: list[PresetRoom]
 
 

@@ -1,6 +1,7 @@
 """Persistent, device-ID based listening presets."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
+from unicodedata import category
 
 from .types import Configuration, Error, JsonObject, Preset, PresetRoom
 
@@ -8,23 +9,30 @@ if TYPE_CHECKING:
     from .devices import DeviceController
 
 ICONS = ("sun", "music", "radio", "home", "moon", "record")
-SLOTS = ("preset_1", "preset_2", "preset_3")
+SLOTS = tuple(f"preset_{n}" for n in range(1, 7))
 
 # Only translate historical storage keys; no room names or default presets.
 _LEGACY_SLOT_IDS: dict[str, str] = dict(
-    zip(("morning", "daily_spots", "daily_net"), SLOTS, strict=True)
+    zip(("morning", "daily_spots", "daily_net"), SLOTS[:3], strict=True)
 )
 
 
 def normalize_preset_slots(cfg: Configuration) -> None:
-    """Preserve saved preset contents, translating old slot IDs in memory."""
+    """Migrate legacy IDs and independent playback to one source in memory."""
     presets = cfg.get("presets", [])
     ids = [_LEGACY_SLOT_IDS.get(p["id"], p["id"]) for p in presets]
     if len(set(ids)) != len(ids) or any(slot not in SLOTS for slot in ids):
         raise Error("Ongeldige of dubbele presetposities in configuratie.")
     for p, slot in zip(presets, ids, strict=True):
         p["id"] = slot
-    cfg["presets"] = presets
+        # Older configurations stored two independent playback options.
+        # Retain all rooms, their order, and volume; only the first source survives.
+        legacy = cast(JsonObject, p)
+        legacy.pop("mode", None)
+        legacy.pop("exclusive", None)
+        for room in p["rooms"][1:]:
+            room["source"] = ""
+    cfg["presets"] = sorted(presets, key=lambda p: SLOTS.index(p["id"]))
 
 
 def resolve(controller: "DeviceController", identity: str) -> str:
@@ -36,6 +44,10 @@ def resolve(controller: "DeviceController", identity: str) -> str:
     if len(matches) != 1:
         raise Error("Ruimte niet uniek gevonden: " + identity)
     return matches[0]
+
+
+def selectable_source(source: str) -> bool:
+    return source.lower() not in ("", "mc_link", "airplay", "napster")
 
 
 def source_for(source: str, device: JsonObject) -> str:
@@ -50,19 +62,21 @@ def save_preset(controller: "DeviceController", raw: object) -> str:
     slot = raw.get("id")
     name = raw.get("name")
     icon = raw.get("icon")
-    mode = raw.get("mode")
-    exclusive = raw.get("exclusive")
     rooms = raw.get("rooms")
     if slot not in SLOTS:
         raise Error("Ongeldige presetpositie.")
-    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 40:
+    if (
+        not isinstance(name, str)
+        or not 1 <= len(name.strip()) <= 40
+        or any(category(char) == "Cc" for char in name.strip())
+    ):
         raise Error("Gebruik een presetnaam van 1 tot 40 tekens.")
-    if icon not in ICONS or mode not in ("linked", "separate"):
-        raise Error("Ongeldig pictogram of afspeelmodus.")
-    if not isinstance(exclusive, bool) or not isinstance(rooms, list):
+    if icon not in ICONS:
+        raise Error("Ongeldig pictogram.")
+    if not isinstance(rooms, list):
         raise Error("Ongeldige presetinstellingen.")
-    if not 1 <= len(rooms) <= 10 or (mode == "linked" and len(rooms) < 2):
-        raise Error("Kies ruimtes; voor Link minstens twee.")
+    if not 1 <= len(rooms) <= 10:
+        raise Error("Kies 1 tot 10 ruimtes.")
     clean: list[PresetRoom] = []
     seen: set[str] = set()
     for i, room in enumerate(rooms):
@@ -77,17 +91,17 @@ def save_preset(controller: "DeviceController", raw: object) -> str:
         if meta.get("device_id") != identity:
             raise Error("Apparaat-ID gewijzigd; zoek apparaten opnieuw.")
         source = room.get("source", "")
-        if mode == "linked" and i:
+        if i:
             source = ""
         elif (
             not isinstance(source, str)
-            or source == "mc_link"
+            or not selectable_source(source)
             or source_for(source, meta) not in meta["inputs"]
         ):
             raise Error(
                 "Bron niet beschikbaar: " + controller.cfg["devices"][ip]["name"]
             )
-        if mode == "linked" and i == 0 and not meta["link_server"]:
+        if len(rooms) > 1 and i == 0 and not meta["link_server"]:
             raise Error("Dit apparaat kan geen groepsleider zijn.")
         item: PresetRoom = {"device_id": identity, "source": source}
         volume = room.get("volume")
@@ -103,8 +117,6 @@ def save_preset(controller: "DeviceController", raw: object) -> str:
         "id": slot,
         "name": name.strip(),
         "icon": icon,
-        "mode": mode,
-        "exclusive": exclusive,
         "rooms": clean,
     }
     existing = [p for p in controller.cfg.get("presets", []) if p["id"] != slot]

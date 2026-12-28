@@ -4,7 +4,7 @@
 
 Home Audio was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
 
-**Current application version: v3.0.3 — Classic Silver Edition**
+**Development version: v4.0.0.dev1 — 4.0.0 parity in progress (not a release)**
 
 ## Screenshots — v3.0.1
 
@@ -33,7 +33,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Room cards ordered by playback activity: group leader, linked receivers, linked soundbars, other active rooms, standby and offline rooms.
 - Independent speaker A/B switching on receivers that report those outputs, with customizable local labels (e.g. Inside and Terrace).
 - Local room aliases, optional Yamaha device renaming and on-demand name import; listening presets retain their device identities.
-- Up to three configurable one-tap listening presets, optional exclusive playback, all-house grouping, standby and Resync. The optional RCA Vinyl shortcut is exclusive: all other rooms go into standby.
+- Up to six configurable one-tap listening presets, each using one source and an exclusive listening group, plus all-house grouping, standby and Resync. Vinyl supports a Main receiver alone or an optional RCA-connected Satellite.
 - Automatic MusicCast group names in Spotify Connect: configured preset names or the leader plus the actual linked-room count.
 - Internet radio favourites and recent stations (up to nine in each grid), plus searchable Yamaha Net Radio catalogue on compatible receivers and soundbars.
 - iPhone Home Screen icon inspired by classic silver Hi-Fi equipment.
@@ -71,7 +71,7 @@ Use Settings in the web interface to:
 
 - Discover your own supported MusicCast devices or add them by IP address.
 - Name rooms according to your preferences, and give supported speaker A/B outputs meaningful labels.
-- Create up to three listening presets (initially empty on new installations) with your own names, icons, rooms, sources, group leader, optional starting volumes and exclusive playback behaviour.
+- Create up to six listening presets (initially empty on new installations) with your own names, icons, ordered rooms, one source from the first room and optional per-room starting volumes. Other rooms must enter standby before playback starts.
 - Optionally configure the RCA Vinyl shortcut, or hide it entirely if you do not use it. You can also upload a personal image for vinyl playback.
 
 Settings are saved locally; no source-code changes are needed to configure a different household. Available sources and controls depend on each Yamaha model and its firmware. The models below have been tested on real hardware; other MusicCast models may expose different capabilities.

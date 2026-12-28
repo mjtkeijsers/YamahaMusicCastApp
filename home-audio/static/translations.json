@@ -1161,6 +1161,20 @@
       "de": "Sender wird gestartet…",
       "fr": "Démarrage de la station…",
       "zh-Hant": "正在播放電台…"
+    },
+    "De eerste ruimte levert de bron. Andere ruimtes worden gekoppeld; niet gekozen ruimtes gaan in standby.": {
+      "nl": "De eerste ruimte levert de bron. Andere ruimtes worden gekoppeld; niet gekozen ruimtes gaan in standby.",
+      "en": "The first room provides the source. Other selected rooms join it; unselected rooms go into standby.",
+      "de": "Der erste Raum liefert die Quelle. Weitere ausgewählte Räume werden gekoppelt; nicht ausgewählte Räume gehen in Standby.",
+      "fr": "La première pièce fournit la source. Les autres pièces sélectionnées sont liées ; les pièces non sélectionnées passent en veille.",
+      "zh-Hant": "第一個房間提供音源。其他已選房間會加入群組；未選房間進入待機。"
+    },
+    "Verwijder ruimte {n}": {
+      "nl": "Verwijder ruimte {n}",
+      "en": "Remove room {n}",
+      "de": "Raum {n} entfernen",
+      "fr": "Retirer la pièce {n}",
+      "zh-Hant": "移除房間 {n}"
     }
   },
   "server": {
@@ -1968,6 +1982,48 @@
       "de": "Yamaha hat keine Suchergebnisliste geöffnet.",
       "fr": "Yamaha n’a pas ouvert de liste de résultats.",
       "zh-Hant": "Yamaha 未開啟搜尋結果清單。"
+    },
+    "Ongeldig pictogram.": {
+      "nl": "Ongeldig pictogram.",
+      "en": "Invalid icon.",
+      "de": "Ungültiges Symbol.",
+      "fr": "Icône non valide.",
+      "zh-Hant": "圖示無效。"
+    },
+    "Kies 1 tot 10 ruimtes.": {
+      "nl": "Kies 1 tot 10 ruimtes.",
+      "en": "Choose 1 to 10 rooms.",
+      "de": "Wählen Sie 1 bis 10 Räume.",
+      "fr": "Choisissez 1 à 10 pièces.",
+      "zh-Hant": "請選擇 1 至 10 個房間。"
+    },
+    "Wijs eerst Main toe bij Instellingen.": {
+      "nl": "Wijs eerst Main toe bij Instellingen.",
+      "en": "Assign Main in Settings first.",
+      "de": "Weisen Sie zuerst das Hauptgerät in den Einstellungen zu.",
+      "fr": "Attribuez d’abord l’appareil principal dans les réglages.",
+      "zh-Hant": "請先在設定中指定主裝置。"
+    },
+    "Vinyl: Main PHONO. Overige ruimtes in standby.": {
+      "nl": "Vinyl: Main PHONO. Overige ruimtes in standby.",
+      "en": "Vinyl: Main PHONO. Other rooms in standby.",
+      "de": "Vinyl: Hauptgerät PHONO. Andere Räume in Standby.",
+      "fr": "Vinyle : appareil principal PHONO. Autres pièces en veille.",
+      "zh-Hant": "黑膠：主裝置 PHONO。其他房間待機。"
+    },
+    "Opdracht niet bevestigd: {name}": {
+      "nl": "Opdracht niet bevestigd: {name}",
+      "en": "Command not confirmed: {name}",
+      "de": "Befehl nicht bestätigt: {name}",
+      "fr": "Commande non confirmée : {name}",
+      "zh-Hant": "命令未確認：{name}"
+    },
+    "Stroomregeling niet beschikbaar: {name}": {
+      "nl": "Stroomregeling niet beschikbaar: {name}",
+      "en": "Power control unavailable: {name}",
+      "de": "Ein-/Ausschalten nicht verfügbar: {name}",
+      "fr": "Commande d’alimentation indisponible : {name}",
+      "zh-Hant": "無法控制電源：{name}"
     }
   }
 }

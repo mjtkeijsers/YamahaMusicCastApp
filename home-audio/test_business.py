@@ -89,8 +89,6 @@ class BusinessTests(unittest.TestCase):
                         "id": slot,
                         "name": name,
                         "icon": "music",
-                        "mode": "linked" if len(rooms) > 1 else "separate",
-                        "exclusive": True,
                         "rooms": [
                             {"device_id": ip, "source": source if i == 0 else ""}
                             for i, ip in enumerate(rooms)
@@ -116,6 +114,10 @@ class BusinessTests(unittest.TestCase):
             saved[1]["id"] = "daily_net"
             saved[1]["name"] = "My custom preset"
             saved[1]["rooms"][0]["volume"] = 17
+            saved[1]["rooms"][1]["volume"] = 32
+            saved[1]["rooms"][1]["source"] = "cd"
+            saved[1]["mode"] = "separate"
+            saved[1]["exclusive"] = False
             data["presets"] = saved
             data["show_vinyl"] = False
             data["speaker_names"] = {self.a: {"a": "Patio"}}
@@ -126,6 +128,9 @@ class BusinessTests(unittest.TestCase):
             expected = json.loads(original)
             expected["presets"][0]["id"] = "preset_1"
             expected["presets"][1]["id"] = "preset_3"
+            expected["presets"][1].pop("mode")
+            expected["presets"][1].pop("exclusive")
+            expected["presets"][1]["rooms"][1]["source"] = ""
             self.assertEqual(live.cfg, expected)
             self.assertEqual(path.read_text(), original)
             live.dispatch({"action": "activate_preset", "id": "preset_3"})
@@ -383,7 +388,7 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(self.c.ready(self.r)["status"]["power"], "on")
         self.assertEqual(self.c.ready(self.y)["status"]["power"], "standby")
         self.assertEqual(self.c.ready(self.z)["status"]["power"], "standby")
-        self.assertEqual(self.c.ready(self.a)["status"]["input"], "phono")
+        self.assertEqual(self.c.ready(self.a)["status"]["input"], "spotify")
 
     def test_vinyl_validates_sources_before_stopping_other_rooms(self) -> None:
         self.c.dispatch({"action": "activate_preset", "id": "preset_2"})
@@ -465,6 +470,78 @@ class BusinessTests(unittest.TestCase):
             activate_preset(self.c, "preset_3")
         self.assertEqual(self.c.ready(self.r)["status"]["power"], "on")
         self.assertEqual(self.c.ready(self.z)["status"]["power"], "standby")
+
+    def test_all_six_slots_and_main_only_vinyl(self) -> None:
+        for i in (6, 4, 5):
+            self.c.dispatch(
+                {
+                    "action": "save_preset",
+                    "preset": {
+                        "id": f"preset_{i}",
+                        "name": f"Slot {i}",
+                        "icon": "sun",
+                        "rooms": [{"device_id": self.z, "source": "spotify"}],
+                    },
+                }
+            )
+        self.assertEqual(
+            [p["id"] for p in self.c.state()["presets"]],
+            [f"preset_{i}" for i in range(1, 7)],
+        )
+        activate_preset(self.c, "preset_6")
+        self.c.dispatch({"action": "delete_preset", "id": "preset_6"})
+        self.c.cfg["satellite"] = ""
+        self.assertTrue(self.c.state()["show_vinyl"])
+        self.c.vinyl()
+        self.assertEqual(
+            {
+                d["ip"]
+                for d in self.c.state()["devices"]
+                if d["status"]["power"] == "on"
+            },
+            {self.a},
+        )
+        self.assertEqual(self.c.ready(self.a)["status"]["input"], "phono")
+        self.assertEqual(self.c.ready(self.a)["status"]["volume"], 25)
+
+    def test_standby_writes_precede_selected_playback(self) -> None:
+        self.fake.calls.clear()
+        activate_preset(self.c, "preset_1")
+        writes = [
+            (ip, path, params)
+            for ip, path, params, _ in self.fake.calls
+            if path in ("main/setPower", "main/setInput")
+        ]
+        last_standby = max(
+            i
+            for i, (_, _, params) in enumerate(writes)
+            if params == {"power": "standby"}
+        )
+        first_selected = next(i for i, (ip, _, _) in enumerate(writes) if ip == self.z)
+        self.assertLess(last_standby, first_selected)
+
+    def test_unconfirmed_standby_blocks_preset_without_repeated_write(self) -> None:
+        self.fake.overrides[self.a, "main/setPower"] = {"response_code": 0}
+        self.fake.calls.clear()
+        with self.assertRaisesRegex(Error, "Opdracht niet bevestigd"):
+            activate_preset(self.c, "preset_1")
+        self.assertEqual(self.fake.mutations("main/setInput"), [])
+        self.assertEqual(
+            [
+                params
+                for ip, params, _ in self.fake.mutations("main/setPower")
+                if ip == self.a
+            ],
+            [{"power": "standby"}],
+        )
+        self.assertEqual(self.c.ready(self.z)["status"]["power"], "standby")
+
+    def test_changed_unused_receiver_identity_blocks_exclusive_preset(self) -> None:
+        self.fake.overrides[self.r, "system/getDeviceInfo"] = {"device_id": "different"}
+        self.fake.calls.clear()
+        with self.assertRaisesRegex(Error, "Apparaat-ID gewijzigd"):
+            activate_preset(self.c, "preset_1")
+        self.assertFalse(any("/set" in path for _, path, _, _ in self.fake.calls))
 
     def test_preset_rejects_missing_or_ambiguous_identity_before_commands(self) -> None:
         record = self.c.cfg["devices"].pop(self.z)
@@ -654,7 +731,6 @@ class BusinessTests(unittest.TestCase):
             )
             p = presets[0]
             p["name"] = "Read a book"
-            p["exclusive"] = False
             p["rooms"] = [{"device_id": self.r, "source": "cd"}]
             self.fake.calls.clear()
             live.dispatch({"action": "save_preset", "preset": p})
@@ -669,9 +745,11 @@ class BusinessTests(unittest.TestCase):
             recovered.setting(self.z, "source", "spotify")
             recovered.dispatch({"action": "activate_preset", "id": "preset_1"})
             self.assertEqual(recovered.ready(self.r)["status"]["input"], "cd")
-            self.assertEqual(recovered.ready(self.z)["status"]["power"], "on")
+            self.assertEqual(recovered.ready(self.z)["status"]["power"], "standby")
 
-    def test_configurable_separate_sources_and_optional_volume(self) -> None:
+    def test_legacy_separate_sources_migrate_to_one_source_and_optional_volume(
+        self,
+    ) -> None:
         self.c.state()
         self.fake.demo.devices[self.b]["inputs"].append("line_cd")
         self.c.meta.pop(self.b)
@@ -683,18 +761,19 @@ class BusinessTests(unittest.TestCase):
             "mode": "separate",
             "exclusive": True,
             "rooms": [
-                {"device_id": self.a, "source": "phono", "volume": 10},
+                {"device_id": self.a, "source": "spotify", "volume": 10},
                 {"device_id": self.b, "source": "cd"},
             ],
         }
         self.c.dispatch({"action": "save_preset", "preset": p})
         self.c.dispatch({"action": "activate_preset", "id": "preset_1"})
-        self.assertEqual(self.c.ready(self.a)["status"]["input"], "phono")
-        self.assertEqual(self.c.ready(self.b)["status"]["input"], "line_cd")
+        self.assertEqual(self.c.ready(self.a)["status"]["input"], "spotify")
+        self.assertEqual(self.c.ready(self.b)["status"]["input"], "mc_link")
         self.assertEqual(self.c.ready(self.a)["status"]["volume"], 10)
         self.assertEqual(self.c.ready(self.b)["status"]["volume"], 25)
         self.assertEqual(self.c.ready(self.z)["status"]["power"], "standby")
-        self.assertEqual(self.c.ready(self.a)["dist"]["role"], "none")
+        self.assertEqual(self.c.ready(self.a)["dist"]["role"], "server")
+        self.assertEqual(self.c.cfg.get("presets", [])[0]["rooms"][1]["source"], "")
 
     def test_invalid_editor_inputs_do_not_change_presets_or_hardware(self) -> None:
         self.c.state()
@@ -712,13 +791,15 @@ class BusinessTests(unittest.TestCase):
             {**valid, "id": "fourth"},
             {**valid, "name": ""},
             {**valid, "icon": "unknown"},
-            {**valid, "exclusive": "yes"},
-            {**valid, "mode": "linked"},
+            {**valid, "name": "Bad\x00name"},
+            {**valid, "rooms": None},
             {**valid, "rooms": []},
             {**valid, "rooms": [None]},
             {**valid, "rooms": valid["rooms"] * 2},
             {**valid, "rooms": [{"device_id": "missing", "source": "spotify"}]},
             {**valid, "rooms": [{"device_id": self.z, "source": "mc_link"}]},
+            {**valid, "rooms": [{"device_id": self.z, "source": "airplay"}]},
+            {**valid, "rooms": [{"device_id": self.z, "source": "napster"}]},
             {
                 **valid,
                 "rooms": [{"device_id": self.z, "source": "spotify", "volume": 101}],

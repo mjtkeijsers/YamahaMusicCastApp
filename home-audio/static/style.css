@@ -294,26 +294,35 @@
 
 .volume-group { display: none; }
 
-.mood-grid {
+.preset-grid, .mood-grid {
     display: grid;
-    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 9px;
-    margin-top: 9px;
 }
-.mood-grid.odd > :first-child {
-    grid-column: span 2;
+.mood-grid:not(:empty) { margin-bottom: 9px; }
+.preset-grid .preset, .mood-grid .preset {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    grid-template-rows: 22px 18px;
+    column-gap: 12px;
+    row-gap: 2px;
+    align-items: center;
+    min-height: 74px;
+    padding: 15px 16px;
+}
+.preset-grid .preset-icon, .mood-grid .preset-icon { grid-row: 1 / span 2; }
+.preset-grid .preset b, .mood-grid .preset b,
+.preset-grid .preset small, .mood-grid .preset small {
+    grid-column: 2;
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 .preset.mood.active {
     background: var(--selected-bg);
     border-color: var(--selected-border);
-}
-@media(min-width:560px) {
-    .mood-grid {
-        grid-template-columns: repeat(3,minmax(0,1fr));
-    }
-    .mood-grid.odd > :first-child {
-        grid-column: span 1;
-    }
 }
 
 #radioPanel[hidden] {
@@ -487,8 +496,6 @@ section:has(#sources) { display: none; }
 #presetForm > p {margin:12px 0}
 #presetEditor [hidden] {display:none}
 #vinyl[hidden] {display:none}
-.preset-grid.no-vinyl {grid-template-columns:repeat(3,minmax(0,1fr))}
-.preset-grid.no-vinyl .preset {padding:10px}
 
 /* Independent stereo receiver speaker outputs. */
 .speaker-outputs {

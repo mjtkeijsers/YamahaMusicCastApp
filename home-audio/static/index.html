@@ -27,7 +27,7 @@
     <small id="masterRooms"></small>
 </div>
 <div class="hero-bottom"><span id="active">0</span><span id="linkInfo" data-i18n="Niet gekoppeld">Niet gekoppeld</span></div></section>
-<section class="presets collapsible dashboard-card"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="presetsContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Presets">Presets</span></button></h2></div><div id="presetsContent" class="section-content"><div class="preset-grid"><button class="preset vinyl" id="vinyl">
+<section class="presets collapsible dashboard-card"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="presetsContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Presets">Presets</span></button></h2></div><div id="presetsContent" class="section-content"><div class="mood-grid" id="customPresets"></div><div class="preset-grid"><button class="preset vinyl" id="vinyl">
 <span class="preset-icon turntable-icon">
 <svg viewBox="0 0 42 32" width="32" height="25"
      fill="none" stroke="currentColor"
@@ -42,8 +42,8 @@
           stroke-linejoin="round"/>
 </svg>
 </span>
-<b data-i18n="Vinyl">Vinyl</b><small data-i18n="PHONO + CD via RCA">PHONO + CD via RCA</small></button><button class="preset" id="whole"><span class="preset-icon">⌂</span><b data-i18n="Hele huis">Hele huis</b><small>MusicCast Link</small></button><button class="preset" id="repair"><span class="preset-icon">↻</span><b data-i18n="Resync">Resync</b><small data-i18n="Herstel synchronisatie">Herstel synchronisatie</small></button><button class="preset" id="alloff"><span class="preset-icon">⏻</span><b data-i18n="Alles uit">Alles uit</b><small data-i18n="Standby">Standby</small></button></div>
-<div class="mood-grid" id="customPresets"></div></div>
+<b data-i18n="Vinyl">Vinyl</b><small id="vinylSubtitle" data-i18n="PHONO + CD via RCA">PHONO + CD via RCA</small></button><button class="preset" id="whole"><span class="preset-icon">⌂</span><b data-i18n="Hele huis">Hele huis</b><small>MusicCast Link</small></button><button class="preset" id="repair"><span class="preset-icon">↻</span><b data-i18n="Resync">Resync</b><small data-i18n="Herstel synchronisatie">Herstel synchronisatie</small></button><button class="preset" id="alloff"><span class="preset-icon">⏻</span><b data-i18n="Alles uit">Alles uit</b><small data-i18n="Standby">Standby</small></button></div>
+</div>
 </section>
 <section><div class="heading"><h2 data-i18n="Bron kiezen">Bron kiezen</h2><span id="sourceTarget"></span></div><div class="sources" id="sources"></div></section>
 
@@ -123,8 +123,6 @@
 <div id="presetForm" hidden>
 <label><span data-i18n="Naam">Naam</span><input id="presetName" maxlength="40"></label>
 <label><span data-i18n="Pictogram">Pictogram</span><select id="presetIcon"></select></label>
-<label><span data-i18n="Afspeelmodus">Afspeelmodus</span><select id="presetMode"><option value="separate" data-i18n="Afzonderlijke bronnen">Afzonderlijke bronnen</option><option value="linked">MusicCast Link</option></select></label>
-<label class="member"><input id="presetExclusive" type="checkbox"><span data-i18n="Overige ruimtes in standby">Overige ruimtes in standby</span></label>
 <p id="presetHint"></p>
 <div id="presetRoomFields"></div>
 <button id="addPresetRoom" type="button" data-i18n="+ Ruimte">+ Ruimte</button>

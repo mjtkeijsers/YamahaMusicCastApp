@@ -180,9 +180,7 @@ class DeviceController:
         return {
             "devices": devices,
             "presets": self.cfg.get("presets", []),
-            "show_vinyl": self.cfg.get(
-                "show_vinyl", bool(self.cfg["main"] and self.cfg["satellite"])
-            ),
+            "show_vinyl": self.cfg.get("show_vinyl", bool(self.cfg["main"])),
             "vinyl_art": art_revision(self.cfg),
             "main": self.cfg["main"],
             "satellite": self.cfg["satellite"],

@@ -42,7 +42,7 @@ class GroupController(DeviceController):
         named_presets = {
             fit_group_name(p["name"])
             for p in self.cfg.get("presets", [])
-            if p["mode"] == "linked"
+            if len(p["rooms"]) > 1
         }
         if set(peers) == set(self.cfg["devices"]) - {leader}:
             named_presets.add("Hele huis")

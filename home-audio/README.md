@@ -1,6 +1,6 @@
 # Home Audio — Installation and usage guide
 
-**Application version: v3.0.3** · [Project overview and screenshots](../README.md)
+**Development version: v4.0.0.dev1 (parity work in progress)** · [Project overview and screenshots](../README.md)
 
 Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
@@ -31,7 +31,7 @@ If necessary, install Python using `sudo apt install python3`. The server does n
 python3 server.py --demo --host 127.0.0.1
 ```
 
-Open http://127.0.0.1:8765 on the same computer. Demo mode simulates Yamaha devices and does not send commands to your real receivers or persist their configuration. Use Settings → Manage presets to create up to three listening presets in demo mode. Stop with Ctrl+C.
+Open http://127.0.0.1:8765 on the same computer. Demo mode simulates Yamaha devices and does not send commands to your real receivers or persist their configuration. Use Settings → Manage presets to create up to six listening presets in demo mode. Stop with Ctrl+C.
 
 ### Start the live service
 
@@ -124,7 +124,7 @@ Receivers that return boolean `speaker_a` and/or `speaker_b` status in `system/g
 
 | Preset | Behaviour |
 | --- | --- |
-| Vinyl | Detaches all known MusicCast groups, powers on the configured Main and Satellite if necessary, selects PHONO on Main and CD (`line_cd` where advertised, otherwise `cd`) on Satellite, and puts all other known rooms into standby. The RCA cable carries the sound; no digital Link is created between the pair. |
+| Vinyl | Detaches known MusicCast groups and puts unused rooms into confirmed standby before powering on Main and the optional Satellite, selecting PHONO on Main and CD (`line_cd` where advertised, otherwise `cd`) on Satellite. The RCA cable carries the sound; no digital Link is created between the pair. |
 | Whole house | Uses Main as leader and links all other configured rooms. |
 | Resync | Rebuilds the current MusicCast group to recover from synchronisation problems. It does not measure or change Yamaha's audio buffering or timing. |
 | All off | Places all known devices in standby. |
@@ -137,11 +137,11 @@ Example user-configured presets (not built-in defaults):
 | Daily Spots | Woonkamer Receiver RN602 as leader, linked to Woonkamer Receiver RN402 and Woonkamer Soundbar, with Spotify selected; all other configured rooms go into standby. |
 | Daily Net | Same three-room group, with Net Radio selected; all other configured rooms go into standby. |
 
-The three listening preset slots are editable under **Settings → Manage presets**. Set a name, icon, room list, MusicCast Link (first room is leader) or separate sources, optional starting volume (percentage of the advertised device volume range, subject to the receiver's current maximum), and whether unused rooms should go into standby. Leave volume blank to retain existing levels. Saving or deleting a preset does not send audio control commands. Activation is immediate; an exclusive preset detaches unrelated groups and places all other registered rooms in standby. An independent preset leaves unrelated groups alone, but detaches groups involving the selected rooms. A matching linked group is retained. A failure to put an unused room into standby is reported; the controller attempts the other unused rooms as well. MusicCast streaming sessions still depend on the receiver/service. The master control follows the active playback device or linked group, not every separate source in a preset.
+The six listening preset slots are editable under **Settings → Manage presets**. Set a name, icon, ordered room list, source for the first room and optional starting volume for each room (percentage of the advertised device volume range, subject to the receiver's current maximum). Leave volume blank to retain existing levels. The first room is the leader; other selected rooms join it through MusicCast Link. Saving or deleting a preset does not send audio control commands. Activation validates room identities and capabilities, detaches affected groups, and confirms unused rooms are in standby before starting the selected rooms. A matching active linked group is retained. If standby fails, every unused room receives an independent attempt, no write is retried, and the new playback is not started. MusicCast streaming sessions still depend on the receiver/service.
 
-New installations start with three empty slots; the application does not infer presets from room names. Existing saved presets are preserved, including labels, sources, volumes and device IDs. On upgrade from v2.0–v2.1.2 only the internal slot IDs are normalized to neutral IDs; the configuration is saved on the next normal save. If upgrading directly from a version before v2.0 without a saved `presets` list, upgrade via v2.1.2 first or configure the presets manually. Back up `config.json` before upgrading, especially if you might return to an older version. Device IDs rather than names or IP addresses are persisted in local `config.json`; rediscover devices after an IP change. Forgetting a device does not silently rebind its presets. Deleted presets are not recreated.
+New installations start with six empty slots; the application does not infer presets from room names. On upgrade, legacy slot IDs are normalized without changing the preset name, icon, room order, first source, device IDs or starting volumes. Older separate-source/non-exclusive presets are migrated to a single exclusive source: follower sources and the legacy mode and exclusive fields are discarded in memory. A legacy first source that is no longer selectable must be changed in the editor before activation. **Back up `config.json` before upgrading.** The migrated configuration is written on the next normal save; to roll back to an older version, restore the backup rather than loading the migrated file. Device IDs rather than names or IP addresses are persisted in local `config.json`; rediscover devices after an IP change. Forgetting a device does not silently rebind its presets. Deleted presets are not recreated.
 
-Vinyl is a separate, exclusive optional shortcut with the existing Main/Satellite RCA configuration. It does not change A/B speaker selection or volume. If any unused room fails to enter standby, the app reports the error and attempts to stop the other unused rooms as well. Hide or show it under **Settings → Advanced → Show Vinyl preset**, then save Settings. Hiding it does not change the receivers or delete their assignments. It defaults to visible when Main and Satellite are configured. All other fixed controls retain their existing behaviour.
+Vinyl is a separate, exclusive optional shortcut with Main alone or the optional Main/Satellite RCA configuration. It does not change A/B speaker selection or volume. If any unused room fails to enter standby, the controller attempts the other unused rooms and refuses to start new Vinyl playback. Hide or show it under **Settings → Advanced → Show Vinyl preset**, then save Settings. Hiding it does not change the receivers or delete their assignments. It defaults to visible when Main is configured. All other fixed controls retain their existing behaviour in this checkpoint.
 
 For a personal vinyl image, open **Settings → Advanced → Vinyl artwork**, choose a photo, and the app immediately saves it locally. A preview and remove button are available in the same section. The browser converts supported images to JPEG (up to 512 pixels on the longest side); no additional Python dependencies or external image services are needed. The image is stored in the local configuration and appears when the configured Main is on and using PHONO. Spotify and internet radio artwork remain unchanged. As with other local settings, keep your configuration file private.
 
