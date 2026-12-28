@@ -151,6 +151,18 @@ class BusinessTests(unittest.TestCase):
                 Controller(False, path)
             self.assertEqual(path.read_text(), original)
 
+    def group_shortcut(self, kind: str) -> str:
+        state = self.c.state()
+        plan = state["group_shortcuts"][kind]
+        return self.c.dispatch(
+            {
+                "action": kind,
+                "leader": plan["leader"],
+                "source": plan["source"],
+                "power_context": state["power_context"],
+            }
+        )
+
     def test_group_name_follows_manual_membership_and_resets(self) -> None:
         self.c.group(self.a, [self.b, self.b, self.y])
         self.assertEqual(
@@ -177,17 +189,13 @@ class BusinessTests(unittest.TestCase):
         activate_preset(self.c, "preset_3")
         self.assertEqual(self.c.topology()[self.a]["group_name"], "Radio session")
         self.assertEqual(self.c.topology()[self.a]["group_id"], gid)
-        self.c.dispatch(
-            {"action": "resync", "leader": self.a, "peers": [self.b, self.y]}
-        )
+        self.group_shortcut("resync")
         self.assertEqual(self.c.topology()[self.a]["group_name"], "Radio session")
         self.c.quick_link(self.a, self.z)
         self.assertEqual(
             self.c.topology()[self.a]["group_name"], "Living room +3 ruimtes"
         )
-        self.c.dispatch(
-            {"action": "resync", "leader": self.a, "peers": [self.b, self.y, self.z]}
-        )
+        self.group_shortcut("resync")
         self.assertEqual(
             self.c.topology()[self.a]["group_name"], "Living room +3 ruimtes"
         )
@@ -202,17 +210,16 @@ class BusinessTests(unittest.TestCase):
         self.c.group(self.r, [self.z])
         self.assertEqual(self.c.topology()[self.r]["group_name"], "Office +1 ruimte")
 
-    def test_whole_house_name_and_legacy_resync(self) -> None:
-        self.c.dispatch({"action": "whole", "leader": self.a})
+    def test_whole_house_and_resync_preserve_actual_group_name(self) -> None:
+        for ip in (self.b, self.r, self.y, self.z):
+            self.fake.demo.devices[ip]["status"]["power"] = "standby"
+        self.group_shortcut("whole")
         self.assertEqual(self.c.topology()[self.a]["group_name"], "Hele huis")
-        peers = [self.b, self.r, self.y, self.z]
-        self.c.dispatch({"action": "resync", "leader": self.a, "peers": peers})
+        self.group_shortcut("resync")
         self.assertEqual(self.c.topology()[self.a]["group_name"], "Hele huis")
-        self.fake.demo.devices[self.a]["dist"]["group_name"] = "Old name +5 rooms"
-        self.c.dispatch({"action": "resync", "leader": self.a, "peers": peers})
-        self.assertEqual(
-            self.c.topology()[self.a]["group_name"], "Living room +4 ruimtes"
-        )
+        self.fake.demo.devices[self.a]["dist"]["group_name"] = "Custom group"
+        self.group_shortcut("resync")
+        self.assertEqual(self.c.topology()[self.a]["group_name"], "Custom group")
 
     def test_naming_error_does_not_prevent_group_or_preset(self) -> None:
         self.fake.overrides[self.a, "dist/setGroupName"] = Error("unsupported")

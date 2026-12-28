@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-let state={devices:[],main:'',satellite:''}, token='', busy=false, loading=false, leader='', members=new Set(), initialized=false;
+let state={devices:[],main:'',satellite:''}, token='', busy=false, loading=false;
 const names={net_radio:'Internetradio',spotify:'Spotify',phono:'PHONO',cd:'CD',tv:'TV',bluetooth:'Bluetooth',server:'Muziekserver',mc_link:'MusicCast Link',airplay:'AirPlay',stereo:'Stereo',music:'Music',movie:'Movie',tv_program:'TV',optical1:'Optisch 1',line1:'LINE 1'};
 const rawTitle=(v,d)=>d?.labels?.[v]||names[v]||String(v||'—').replaceAll('_',' ');
 const title=(v,d)=>v==='phono'?'PHONO':localizeSource(v,rawTitle(v,d),d?.labels?.[v]);
@@ -8,6 +8,8 @@ const el=(tag,cls,text)=>{let x=document.createElement(tag);if(cls)x.className=c
 const device=ip=>state.devices.find(d=>d.ip===ip);
 const main=()=>device(state.main);
 const target=()=>{
+    const verified=device(state.group_shortcuts?.active_leader);
+    if(verified?.online&&verified.status?.power==='on')return verified;
     const m=main();
     const active=state.devices.filter(d=>
         d.online && d.status?.power==='on'
@@ -20,12 +22,12 @@ const target=()=>{
         }
         return m;
     }
-    return active.find(d=>d.dist?.role==='server')||active[0]||m||device(leader);
+    return active.find(d=>d.dist?.role==='server')||active[0]||m||state.devices[0];
 };
 const groupRole=d=>d?.dist?.role||'none';
 function toast(msg,error=false){if($('presetEditor')?.open){const notice=$('presetMessage');notice.textContent=msg;notice.hidden=false;notice.classList.toggle('error-line',error)}let t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true},error?13000:5500)}
 function sourceSignature(snapshot) {
-    return JSON.stringify([snapshot.power_context,snapshot.source_menus]);
+    return JSON.stringify([snapshot.power_context,snapshot.source_menus,snapshot.group_shortcuts]);
 }
 function shouldRenderAfterRefresh(previous,force) {
     // Keep an ordinary focused selector stable on volume-only polls, but a
@@ -42,8 +44,6 @@ async function refresh(force=false){
         if(!r.ok)throw Error(t('Server niet bereikbaar'));
         const previous=sourceSignature(state);
         state=await r.json();token=state.token;
-        if(!initialized){leader=state.main||state.devices[0]?.ip||'';initialized=true}
-        if(!device(leader))leader=state.main||state.devices[0]?.ip||'';
         if(!volumeDragging&&!volumePending.size&&shouldRenderAfterRefresh(previous,force))render();
     }catch(e){$('connection').textContent=t('Server niet bereikbaar');if(force)toast(e.message,true)}
     finally{loading=false}
@@ -973,7 +973,7 @@ function renderListeningPresets() {
     container.replaceChildren();
     for(const p of [...(state.presets||[])].sort((a,b)=>presetSlots.indexOf(a.id)-presetSlots.indexOf(b.id))) {
         const active=presetActive(p);
-        const b=btn('', 'preset mood'+(active?' active':''),()=>action({action:'activate_preset',id:p.id}));
+        const b=btn('', 'preset mood'+(active?' active':''),()=>action({action:'activate_preset',id:p.id},'/api/action',t('Preset {name} activeren…',{name:p.name})));
         b.setAttribute('aria-pressed',String(active));
         b.disabled=!p.rooms.every(r=>presetDevice(r.device_id)?.online);
         const description=presetDescription(p);
@@ -1127,6 +1127,29 @@ function collectSpeakerNames() {
     return result;
 }
 
+function renderGroupShortcuts() {
+    const shortcuts=state.group_shortcuts||{};
+    const observed=state.power_context;
+    const active=device(shortcuts.active_leader);
+    const description=active?.status?.input ? t('Alle spelers, {source}',{
+        source:title(active.status.input,active)
+    }) : t('Alle spelers');
+    $('wholeSubtitle').textContent=description;
+    $('whole').title=description;
+    $('whole').classList.toggle('active',Boolean(shortcuts.whole?.active));
+    $('whole').setAttribute('aria-pressed',String(Boolean(shortcuts.whole?.active)));
+    for(const [kind,id] of [['whole','whole'],['resync','repair']]){
+        const plan=shortcuts[kind];
+        const control=$(id);
+        control.disabled=!observed||!plan;
+        control.onclick=()=>{
+            if(!observed||!plan)return;
+            const progress=kind==='whole'?t('Preset {name} activeren…',{name:t('Hele huis')}):t('Synchronisatie herstellen…');
+            return action({action:kind,leader:plan.leader,source:plan.source,power_context:observed},'/api/action',progress);
+        };
+    }
+}
+
 function render(){
  if ($('settings').open) renderVinylArtSettings();
  $('vinyl').hidden=!state.show_vinyl;
@@ -1181,11 +1204,6 @@ sl.onchange=()=>{
   $('rooms').append(card)
  }
  if(!ds.length)$('rooms').append(el('div','empty',t('Nog geen Yamaha’s gevonden. Open Instellingen om apparaten te zoeken of een IP-adres toe te voegen.')));
- options($('leader'),ds.map(d=>[d.ip,d.name]),leader,t('Kies groepsleider'));$('members').replaceChildren();
- for(let d of ds.filter(d=>d.ip!==leader)){
-  let l=el('label','member'),c=el('input');c.type='checkbox';c.checked=members.has(d.ip);c.disabled=!d.online;c.onchange=()=>{c.checked?members.add(d.ip):members.delete(d.ip)};l.append(c,document.createTextNode(d.name),el('small',null,d.online?'':t('Offline')));$('members').append(l)
- }
- 
 const vinylMain = device(state.main);
 const vinylSat = device(state.satellite);
 
@@ -1204,31 +1222,10 @@ $('vinyl').classList.toggle('active',vinylActive);
 $('vinyl').setAttribute('aria-pressed',String(vinylActive));
 
 
-const wholeDevices = state.devices;
+renderGroupShortcuts();
+$('vinyl').disabled=!vinylMain?.online|| (Boolean(state.satellite) && !vinylSat?.online);
+$('vinyl').onclick=()=>action({action:'vinyl'},'/api/action',t('Preset {name} activeren…',{name:t('Vinyl')}));
 
-const wholeLeader = wholeDevices.find(d =>
-    d.online &&
-    d.status?.power === 'on' &&
-    d.dist?.role === 'server'
-);
-
-const wholeActive = Boolean(
-    wholeLeader &&
-    wholeDevices.length > 1 &&
-    wholeDevices.every(d =>
-        d.online &&
-        d.status?.power === 'on' &&
-        d.dist?.group_id === wholeLeader.dist.group_id &&
-        (d.ip === wholeLeader.ip ||
-         d.dist?.role === 'client')
-    )
-);
-
-$('whole').classList.toggle('active',wholeActive);
-$('whole').setAttribute('aria-pressed',String(wholeActive));
-
-$('vinyl').disabled=!vinylMain?.online|| (Boolean(state.satellite) && !vinylSat?.online);$('whole').disabled=!m||ds.length<2;$('repair').disabled=groupIPs(m).length<2;$('alloff').disabled=!ds.length;
- $('group').disabled=!leader||ds.length<2;$('unlink').disabled=!ds.length;
 }
 function vinylArtURL() {
     return state.vinyl_art ? '/api/vinyl-art?v='+encodeURIComponent(state.vinyl_art) : '';
@@ -1369,19 +1366,8 @@ $('importYamahaNames').onclick=async()=>{
     if(!confirm(t('Vervang alle lokale kamernamen door de actuele Yamaha-namen? Niet-opgeslagen wijzigingen vervallen.')))return;
     if(await action({action:'import_names'}))settings();
 };
-$('save').onclick=async()=>{let names={};for(let inp of $('nameFields').querySelectorAll('input'))names[inp.dataset.ip]=inp.value;if(await action({action:'settings',main:$('mainRole').value,satellite:$('satRole').value,names,speaker_names:collectSpeakerNames(),show_vinyl:$('showVinyl').checked,sync_yamaha:$('syncYamaha').checked})){leader=state.main||leader;render();$('settings').close()}};
-$('leader').onchange=()=>{leader=$('leader').value;members.delete(leader);render()};
+$('save').onclick=async()=>{let names={};for(let inp of $('nameFields').querySelectorAll('input'))names[inp.dataset.ip]=inp.value;if(await action({action:'settings',main:$('mainRole').value,satellite:$('satRole').value,names,speaker_names:collectSpeakerNames(),show_vinyl:$('showVinyl').checked,sync_yamaha:$('syncYamaha').checked})){render();$('settings').close()}};
 $('refresh').onclick=()=>refresh(true);
-
-const groupConfirm=()=>confirm(t('Bestaande groepen van de gekozen apparaten worden eerst ontkoppeld. Doorgaan?'));
-$('group').onclick=()=>{if(!members.size)return toast(t('Selecteer minstens één andere ruimte.'),true);if(groupConfirm())action({action:'group',leader,peers:[...members].filter(x=>x!==leader)})};
-$('whole').onclick=()=>{let m=main()||target();if(m)action({action:'whole',leader:m.ip})};
-$('repair').onclick=()=>{let m=target(),g=groupIPs(m),master=state.devices.find(d=>g.includes(d.ip)&&groupRole(d)==='server');if(master)action({action:'resync',leader:master.ip,peers:g.filter(x=>x!==master.ip)})};
-$('unlink').onclick=()=>{if(confirm(t('Ontkoppel alle MusicCast-groepen van de gekozen ruimtes?')))action({action:'unlink',ips:[leader,...members].filter(Boolean)})};
-$('vinyl').onclick=()=>{action({action:'vinyl'})};
-$('alloff').onclick=()=>{action({action:'alloff'})};
-function changeGroup(delta){let m=device(leader)||target(),ips=groupIPs(m);if(!ips.length)ips=[leader,...members].filter(Boolean);if(ips.length)action({action:'groupvol',ips,delta})}
-$('lower').onclick=()=>changeGroup(-.05);$('raise').onclick=()=>changeGroup(.05);
 // Dashboard disclosure preferences belong to the browser, not the server.
 function initDashboardSections() {
     function restore(id, fallback) {
@@ -1418,16 +1404,6 @@ function initDashboardSections() {
 initDashboardSections();
 initColourTheme();
 applyLanguage();refresh(true);setInterval(()=>refresh(),4500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
-
-// Move Home Audio header and settings to bottom
-{
-    const header = document.querySelector('main > header');
-    const footer = document.querySelector('main > footer');
-
-    if (header && footer) {
-        footer.before(header);
-    }
-}
 
 // Consistent playback icons on iPhone and desktop
 {

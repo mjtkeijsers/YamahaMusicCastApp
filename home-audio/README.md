@@ -110,21 +110,19 @@ retain their original language.
 
 **Editing radio favourites:** Long-press a favourite (or select **Edit favourites**) to enter edit mode without playing the station. The favourites wobble unless reduced motion is enabled. Drag a favourite to another tile and release to move it; the preview is local and only the drop sends a receiver command. On touch browsers that cancel dragging during the first long press, release to leave edit mode active and then drag. Keyboard and mouse users can also use the arrow buttons to move one position at a time. The grey minus button removes the favourite from its actual receiver slot. Tap **Done**, press Escape or tap outside the grid to leave edit mode; an outside tap is consumed rather than playing another station or operating a control. The receiver list is checked before every edit and read back afterwards. A move crossing a non-radio preset is rejected rather than shifting it; stale edits and unconfirmed writes are reported and the favourites are refreshed without retrying the write. Demo mode includes three simulated stations for safe testing.
 
-Tap a section heading or its chevron to expand or collapse Presets, Radio favourites, Media Players and Create group. Recently played radio stations have their own independent disclosure. Collapsed sections use compact themed cards. Expanded sections have no surrounding card, allowing their controls to use the full available width. Create group starts collapsed; the other sections start expanded. Now Playing and master volume always remain visible. Tap the always-visible Settings row (theme-coloured gear icon) to open the settings dialog directly. Each browser remembers its own layout locally, even after reloading or switching languages. Collapsing a section hides its controls without changing playback, device settings, or polling behaviour.
+Tap a section heading or its chevron to expand or collapse Presets, Radio favourites and Media Players. Recently played radio stations have their own independent disclosure. Collapsed sections use compact themed cards. Expanded sections have no surrounding card, allowing their controls to use the full available width. These sections start expanded. Now Playing and master volume always remain visible. Tap the always-visible Settings row at the bottom of the dashboard (theme-coloured gear icon) to open the settings dialog directly. Each browser remembers its own layout locally, even after reloading or switching languages. Collapsing a section hides its controls without changing playback, device settings, or polling behaviour.
 
 ## Everyday controls
 
 | Control | Behaviour |
 | --- | --- |
-| Now Playing | Prefers the powered-on Main receiver, otherwise the only active room when there is one. Shows track, artist, album and artwork when metadata is available. |
+| Now Playing | Uses the verified active leader when available. Shows track, artist, album and artwork when metadata is available. |
 | Playback | Previous, play/pause and next when the source reports support for the command. Spotify Connect can still be used to select music. |
 | Master volume | Adjusts the current linked group, the active RCA vinyl pair or the selected playback device. Relative per-room volume offsets are preserved where possible, within device limits. |
 | Media Players | Automatic power/group lifecycle, individual volume, mute and the verified active leader’s source list. Sliders send coalesced updates while being moved. Room cards keep the saved device order across power, grouping, and connectivity changes; rediscovery at a new IP preserves the same position. Capability-aware mute sits beside power and verifies the target identity and actual mute status. |
 | Sound Field | Choose firmware-reported modes when supported (for example Stereo on the YAS-306). |
 | Speakers A/B | Independently switch supported stereo receiver outputs. Highlighted buttons indicate the active speaker outputs; status is read from the receiver. Unavailable or standby controls are disabled. |
-
 | Radio favourites | When the playback target is on Net Radio, select one of up to nine saved or eight recent stations, or use **Search radio stations** to find new stations. Save the playing station in an available Yamaha preset slot. The display limit does not delete presets. |
-| Create group | Manually choose a group leader and members. Confirmations remain for manual regrouping and unlinking. |
 
 Long titles scroll only when necessary; short titles stay still. The interface respects the operating system's Reduce Motion preference. Now Playing and the active leader’s room card have separate source menus; followers and standby rooms have no source selector. The player card independently checks the reported distribution role, and a change of source or group replaces even a focused obsolete selector. After upgrading, fully reload any already-open home-screen app.
 
@@ -135,7 +133,7 @@ Long titles scroll only when necessary; short titles stay still. The interface r
 - With exactly one active MusicCast source, power on another room to link it to that leader at the leader’s current usable-range percentage. Power off a follower to unlink it before standby without adjusting volume; power off a leader to detach and stop only its own group.
 - Power acts on a fresh identity, power and distribution snapshot. A stale dashboard, missing device, incompatible link capability, external AirPlay source or competing active sources can prevent automatic linking before any write. When the house begins with multiple standalone sources (as in the demo), use a listening preset or turn off the other rooms first.
 - The individual player power button shows a localized progress notice with the player name while powering on. Volume updates do not show progress notices or move the player cards. The former manual Link/Unlink buttons are no longer in the player cards.
-- Dormant standalone client IDs are cleared only for the player explicitly being woken. Power and distribution writes are not retried automatically; if confirmation fails, inspect the actual state before trying again. Legacy manual grouping remains available pending dashboard parity.
+- Dormant standalone client IDs are cleared only for the player explicitly being woken. Power and distribution writes are not retried automatically; if confirmation fails, inspect the actual state before trying again. The manual Create group panel and All off shortcut are no longer displayed; use player power, presets or the explicit Now Playing power action.
 
 
 ### Verified Now Playing standby and resume
@@ -163,9 +161,10 @@ Receivers that return boolean `speaker_a` and/or `speaker_b` status in `system/g
 | Preset | Behaviour |
 | --- | --- |
 | Vinyl | Detaches known MusicCast groups and puts unused rooms into confirmed standby before powering on Main and the optional Satellite, selecting PHONO on Main and CD (`line_cd` where advertised, otherwise `cd`) on Satellite. The RCA cable carries the sound; no digital Link is created between the pair. |
-| Whole house | Uses Main as leader and links all other configured rooms. |
-| Resync | Rebuilds the current MusicCast group to recover from synchronisation problems. It does not measure or change Yamaha's audio buffering or timing. |
-| All off | Places all known devices in standby. |
+| Whole house | Links all configured compatible rooms to the verified active leader. From all standby, uses the first eligible saved player with a supported source. Its subtitle displays the active source. |
+| Resync | Rebuilds the verified active group only, preserving its source, membership, name and volumes. It does not measure or change Yamaha's audio buffering or timing. |
+
+Both group shortcuts require a fresh observed household context and verified identities, supported inputs and complete distribution topology. Unavailable, incompatible, ambiguous or externally changed sources are refused rather than silently switching the leader. A supported preset can resolve competing active sources. A complete Whole House group is retained; Resync deliberately rebuilds only its current group. Targeted stale standby client IDs are released with confirmation before wake. Neither shortcut writes volumes, changes the leader input or starts Spotify. A failed write is not automatically repeated or rolled back; inspect actual player state before retrying. Preset activation has a named progress notice throughout the command and refresh. The retired manual grouping API commands remain for isolated legacy compatibility but have no dashboard controls.
 
 Example user-configured presets (not built-in defaults):
 
@@ -243,7 +242,7 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 
 ## Spotify Connect group names
 
-Linked listening presets use their configured name, and Whole house uses its own label. Manual grouping and quick Link/Unlink use the leader name and actual number of additional rooms. Resync retains a recognized preset name for the same group; otherwise it recalculates the room count. Yamaha firmware must support `dist/setGroupName`. Naming errors are logged without interrupting playback or undoing grouping.
+Linked listening presets use their configured name, and Whole house uses its own label. Manual grouping and quick Link/Unlink use the leader name and actual number of additional rooms. Verified dashboard Resync retains its current confirmed non-empty group name; otherwise it recalculates the room count. Yamaha firmware must support `dist/setGroupName`. Naming errors are logged without interrupting playback or undoing grouping.
 
 ## Development and quality checks
 

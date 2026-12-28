@@ -33,7 +33,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Room cards remain in the saved device order across power, grouping and connectivity changes.
 - Independent speaker A/B switching on receivers that report those outputs, with customizable local labels (e.g. Inside and Terrace).
 - Local room aliases, optional Yamaha device renaming and on-demand name import; listening presets retain their device identities.
-- Up to six configurable one-tap listening presets, each using one source and an exclusive listening group, plus all-house grouping, standby and Resync. Vinyl supports a Main receiver alone or an optional RCA-connected Satellite.
+- Up to six configurable one-tap listening presets, each using one source and an exclusive listening group, plus verified Whole House and Resync, and explicit Now Playing standby/resume. Room power replaces the former manual grouping panel and All off shortcut. Vinyl supports a Main receiver alone or an optional RCA-connected Satellite.
 - Automatic MusicCast group names in Spotify Connect: configured preset names or the leader plus the actual linked-room count.
 - Internet radio favourites and recent stations (up to nine in each grid), plus searchable Yamaha Net Radio catalogue on compatible receivers and soundbars.
 - Radio favourites support long-press editing, wobble, drag reorder, keyboard-accessible move buttons and removal, using confirmed Yamaha preset slot operations.

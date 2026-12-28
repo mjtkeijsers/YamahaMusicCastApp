@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#131719"><link rel="apple-touch-icon" href="/classic-silver.png?v=2"><link rel="icon" type="image/png" href="/classic-silver.png?v=2"><link rel="stylesheet" href="/style.css"><title>Home Audio</title></head>
 <body><main>
-<header class="settings-section collapsible dashboard-card"><div class="heading"><h2><button id="settingsOpen" class="settings-toggle" type="button" aria-haspopup="dialog" aria-controls="settings"><svg class="settings-gear" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4l.6 3a8 8 0 0 1 1.8 1l2.9-1 2 3.5-2.3 2a8 8 0 0 1 0 2.9l2.3 2-2 3.5-2.9-1a8 8 0 0 1-1.8 1L14 22h-4l-.6-3a8 8 0 0 1-1.8-1l-2.9 1-2-3.5 2.3-2a8 8 0 0 1 0-2.9l-2.3-2 2-3.5 2.9 1a8 8 0 0 1 1.8-1Z"/><circle cx="12" cy="12" r="3.2"/></svg><span class="section-title" data-i18n="Instellingen">Instellingen</span></button></h2></div><p id="connection" data-i18n="Verbinding maken…">Verbinding maken…</p></header>
+
 <div id="demo" class="demo" hidden data-i18n="Demomodus · geen echte apparaten verbonden">Demomodus · geen echte apparaten verbonden</div>
 <div id="liveTest" class="live-test" hidden data-i18n="Live test · opdrachten bedienen echte spelers">Live test · opdrachten bedienen echte spelers</div>
 <section class="hero"><div class="hero-top"><div class="record">
@@ -72,13 +72,14 @@
           stroke-linejoin="round"/>
 </svg>
 </span>
-<b data-i18n="Vinyl">Vinyl</b><small id="vinylSubtitle" data-i18n="PHONO + CD via RCA">PHONO + CD via RCA</small></button><button class="preset" id="whole"><span class="preset-icon">⌂</span><b data-i18n="Hele huis">Hele huis</b><small>MusicCast Link</small></button><button class="preset" id="repair"><span class="preset-icon">↻</span><b data-i18n="Resync">Resync</b><small data-i18n="Herstel synchronisatie">Herstel synchronisatie</small></button><button class="preset" id="alloff"><span class="preset-icon">⏻</span><b data-i18n="Alles uit">Alles uit</b><small data-i18n="Standby">Standby</small></button></div>
+<b data-i18n="Vinyl">Vinyl</b><small id="vinylSubtitle" data-i18n="PHONO + CD via RCA">PHONO + CD via RCA</small></button><button class="preset" id="whole"><span class="preset-icon">⌂</span><b data-i18n="Hele huis">Hele huis</b><small id="wholeSubtitle" data-i18n="Alle spelers">Alle spelers</small></button><button class="preset" id="repair"><span class="preset-icon">↻</span><b data-i18n="Resync">Resync</b><small data-i18n="Herstel synchronisatie">Herstel synchronisatie</small></button></div>
 </div>
 </section>
 
 
 <section class="collapsible dashboard-card"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="playersContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Media Spelers">Media Spelers</span> <span id="count" class="count">0</span></button></h2><button class="text-btn" id="refresh" data-collapse-action data-i18n="Vernieuwen">Vernieuwen</button></div><div id="playersContent" class="section-content"><div id="rooms"></div></div></section>
-<section class="collapsible dashboard-card"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="false" aria-controls="groupContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Groep samenstellen">Groep samenstellen</span></button></h2></div><div id="groupContent" class="section-content group-panel" hidden><label><span data-i18n="Groepsleider">Groepsleider</span><select id="leader"></select></label><div id="members"></div><div class="group-actions"><button class="primary" id="group" data-i18n="Groeperen">Groeperen</button><button id="unlink" data-i18n="Ontkoppelen">Ontkoppelen</button></div><div class="volume-group"><span data-i18n="Groepsvolume">Groepsvolume</span><button id="lower" aria-label="Groepsvolume lager" data-i18n-aria-label="Groepsvolume lager">−</button><button id="raise" aria-label="Groepsvolume hoger" data-i18n-aria-label="Groepsvolume hoger">+</button></div></div></section>
+
+<header class="settings-section collapsible dashboard-card"><div class="heading"><h2><button id="settingsOpen" class="settings-toggle" type="button" aria-haspopup="dialog" aria-controls="settings"><svg class="settings-gear" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4l.6 3a8 8 0 0 1 1.8 1l2.9-1 2 3.5-2.3 2a8 8 0 0 1 0 2.9l2.3 2-2 3.5-2.9-1a8 8 0 0 1-1.8 1L14 22h-4l-.6-3a8 8 0 0 1-1.8-1l-2.9 1-2-3.5 2.3-2a8 8 0 0 1 0-2.9l-2.3-2 2-3.5 2.9 1a8 8 0 0 1 1.8-1Z"/><circle cx="12" cy="12" r="3.2"/></svg><span class="section-title" data-i18n="Instellingen">Instellingen</span></button></h2></div><p id="connection" data-i18n="Verbinding maken…">Verbinding maken…</p></header>
 <footer data-i18n="Home Audio · lokaal via je thuisnetwerk">Home Audio · lokaal via je thuisnetwerk</footer>
 </main>
 <dialog id="radioSearchDialog" aria-labelledby="radioSearchTitle">
@@ -133,5 +134,5 @@
 <div class="group-actions"><button id="cancelPreset" data-i18n="Annuleren">Annuleren</button><button id="savePreset" class="primary" data-i18n="Opslaan">Opslaan</button></div>
 </div>
 </dialog>
-<div id="operationProgress" role="status" aria-live="polite" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div><script src="/translations.js"></script><script src="/i18n.js"></script><script src="/room-order.js"></script><script src="/app.js?v=4.0.0.dev1-6a"></script></body></html>
+<div id="operationProgress" role="status" aria-live="polite" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div><script src="/translations.js"></script><script src="/i18n.js"></script><script src="/room-order.js"></script><script src="/app.js?v=4.0.0.dev1-6b"></script></body></html>
 

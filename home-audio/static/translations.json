@@ -1266,6 +1266,34 @@
       "de": "Mediaplayer {name} wird eingeschaltet…",
       "fr": "Mise en marche du lecteur {name}…",
       "zh-Hant": "正在開啟媒體播放器 {name}…"
+    },
+    "Alle spelers": {
+      "nl": "Alle spelers",
+      "en": "All players",
+      "de": "Alle Player",
+      "fr": "Tous les lecteurs",
+      "zh-Hant": "所有播放器"
+    },
+    "Alle spelers, {source}": {
+      "nl": "Alle spelers, {source}",
+      "en": "All players, {source}",
+      "de": "Alle Player, {source}",
+      "fr": "Tous les lecteurs, {source}",
+      "zh-Hant": "所有播放器，{source}"
+    },
+    "Preset {name} activeren…": {
+      "nl": "Preset {name} activeren…",
+      "en": "Activating preset {name}…",
+      "de": "Preset {name} wird aktiviert…",
+      "fr": "Activation du préréglage {name}…",
+      "zh-Hant": "正在啟用預設 {name}…"
+    },
+    "Synchronisatie herstellen…": {
+      "nl": "Synchronisatie herstellen…",
+      "en": "Restoring synchronization…",
+      "de": "Synchronisierung wird wiederhergestellt…",
+      "fr": "Rétablissement de la synchronisation…",
+      "zh-Hant": "正在恢復同步…"
     }
   },
   "server": {
@@ -2241,6 +2269,20 @@
       "de": "Stummschaltung nicht verfügbar.",
       "fr": "La mise en sourdine n’est pas disponible.",
       "zh-Hant": "無法使用靜音功能。"
+    },
+    "MusicCast-groep bevestigd.": {
+      "nl": "MusicCast-groep bevestigd.",
+      "en": "MusicCast group confirmed.",
+      "de": "MusicCast-Gruppe bestätigt.",
+      "fr": "Groupe MusicCast confirmé.",
+      "zh-Hant": "已確認 MusicCast 群組。"
+    },
+    "Geen actieve groep om te synchroniseren.": {
+      "nl": "Geen actieve groep om te synchroniseren.",
+      "en": "No active group to resynchronize.",
+      "de": "Keine aktive Gruppe zum Synchronisieren.",
+      "fr": "Aucun groupe actif à resynchroniser.",
+      "zh-Hant": "沒有可重新同步的使用中群組。"
     }
   }
 }

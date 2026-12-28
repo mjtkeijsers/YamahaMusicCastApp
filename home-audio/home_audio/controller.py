@@ -2,6 +2,7 @@ import concurrent.futures
 from copy import deepcopy
 from typing import cast
 
+from .dashboard_groups import activate_group_shortcut, group_shortcuts
 from .demo import Demo
 from .groups import GroupController
 from .media import playback, radio_action
@@ -30,6 +31,7 @@ class Controller(GroupController):
         state["dashboard_context"] = dashboard_context(self, state["power_context"])
         state["dashboard_power_available"] = dashboard_available(self, state["devices"])
         state["source_menus"] = source_menus(self, state["devices"])
+        state["group_shortcuts"] = group_shortcuts(self, state["devices"])
         return state
 
     def vinyl(self) -> str:
@@ -123,15 +125,13 @@ class Controller(GroupController):
             return "Opdracht verzonden."
         if action == "group":
             return self.group(b["leader"], b["peers"])
-        if action == "whole":
-            leader = self.known(b["leader"])
-            return self.group(
-                leader,
-                [ip for ip in self.cfg["devices"] if ip != leader],
-                name="Hele huis",
+        if action in ("whole", "resync"):
+            result = activate_group_shortcut(
+                self, action, b.get("power_context"), b.get("leader"), b.get("source")
             )
-        if action == "resync":
-            return self.resync(b["leader"], b["peers"])
+            if action == "whole":
+                self.last_activated_preset = None
+            return result
         if action == "unlink":
             self.detach([self.known(x) for x in b["ips"]], self.topology())
             return "Betrokken groepen ontkoppeld."
