@@ -13,6 +13,7 @@ from .player_power import (
     _identity,
     _range,
     _remove,
+    _wake,
     _write,
 )
 from .sources import start_spotify
@@ -68,8 +69,9 @@ def activate_listening(
         raise Error("Spelerstatus gewijzigd; probeer opnieuw.")
     for ip, source, volume in plan.rooms:
         if ip not in active:
-            _write(controller, ip, "main/setPower", {"power": "on"})
-        _confirm_status(controller, ip, power="on")
+            _wake(controller, ip)
+        else:
+            _confirm_status(controller, ip, power="on")
         active.add(ip)
         fresh = _confirm_groups(controller, house.groups, ids)
         if {i for i in fresh.devices if fresh.powered(i)} != active:
@@ -83,7 +85,8 @@ def activate_listening(
                 round((min(hi, requested) - lo) / step), math.floor((hi - lo) / step)
             )
             target = round(lo + ticks * step, 10)
-            _write(controller, ip, "main/setVolume", {"volume": target})
+            if d["status"].get("volume") != target:
+                _write(controller, ip, "main/setVolume", {"volume": target})
             _confirm_status(controller, ip, power="on", volume=target)
         if source and fresh.devices[ip]["status"].get("input") != source:
             _write(controller, ip, "main/setInput", {"input": source})

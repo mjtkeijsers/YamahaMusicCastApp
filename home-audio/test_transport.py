@@ -33,6 +33,21 @@ class TransportTests(unittest.TestCase):
             self.assertIsNone(req.data)
             self.assertEqual(opener.call_args.kwargs["timeout"], 3)
 
+    def test_volume_query_preserves_integer_and_fractional_steps(self) -> None:
+        for volume, expected in ((35.0, "35"), (-6.0, "-6"), (23.5, "23.5")):
+            with (
+                self.subTest(volume=volume),
+                patch("home_audio.transport.OPENER.open") as opener,
+            ):
+                opener.return_value.__enter__.return_value = BytesIO(
+                    b'{"response_code":0}'
+                )
+                call("192.168.1.2", "main/setVolume", {"volume": volume})
+                self.assertEqual(
+                    opener.call_args.args[0].full_url.split("?")[1],
+                    f"volume={expected}",
+                )
+
     def test_post_serializes_group_payload(self) -> None:
         body = {"group_id": "ABC", "client_list": ["192.168.1.3"]}
         with patch("home_audio.transport.OPENER.open") as opener:

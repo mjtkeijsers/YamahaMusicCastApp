@@ -8,6 +8,7 @@ from typing import cast
 from .groups import GroupController
 from .listening import ListeningPlan, activate_listening
 from .player_power import (
+    AmbiguousSource,
     House,
     _confirm_status,
     _house,
@@ -60,7 +61,11 @@ def _capture(
     vinyl = _vinyl_scope(controller, house)
     if len(vinyl) == 2:
         return {"kind": "vinyl", "ids": _vinyl_ids(controller)}
-    leader = house.active_leader()
+    try:
+        leader = house.active_leader()
+    except AmbiguousSource:
+        # Explicit all-off is safe, but independent sources have no single resume selection.
+        return None
     if not leader:
         return None
     d = house.devices[leader]
@@ -214,6 +219,11 @@ def dashboard_context(controller: GroupController, observed: str | None) -> str 
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
+def _shutdown_scopes(house: House) -> list[str]:
+    """Every active room's verified group or standalone scope, including stale MC Link input."""
+    return sorted({house.leader(ip) for ip in house.devices if house.powered(ip)})
+
+
 def dashboard_available(controller: GroupController, devices: list[JsonObject]) -> bool:
     if not devices or context(devices) is None:
         return False
@@ -229,13 +239,11 @@ def dashboard_available(controller: GroupController, devices: list[JsonObject]) 
         house = _validate({d["ip"]: d for d in devices})
         if any(d["status"].get("power") not in ("on", "standby") for d in devices):
             return False
-        vinyl = _vinyl_scope(controller, house)
-        if vinyl:
-            return all("power" in house.devices[ip]["functions"] for ip in vinyl)
-        leader = house.active_leader()
-        if leader:
+        scopes = _shutdown_scopes(house)
+        if scopes:
             return all(
                 "power" in house.devices[ip]["functions"]
+                for leader in scopes
                 for ip in {leader} | house.groups.get(leader, set())
             )
         _plan(controller, house)
@@ -261,19 +269,32 @@ def dashboard_power(
     if not any(house.powered(ip) for ip in house.devices):
         activate_listening(controller, house, _plan(controller, house))
         return "Luisterselectie hervat."
+    scopes = _shutdown_scopes(house)
+    if any(
+        "power" not in house.devices[ip]["functions"]
+        for leader in scopes
+        for ip in {leader} | house.groups.get(leader, set())
+    ):
+        raise Error("Stroomregeling niet beschikbaar.")
     selection = _capture(controller, house, preferred)
     vinyl = _vinyl_scope(controller, house)
     if vinyl:
-        if any("power" not in house.devices[ip]["functions"] for ip in vinyl):
-            raise Error("Stroomregeling niet beschikbaar.")
         for ip in reversed(vinyl):
             _write(controller, ip, "main/setPower", {"power": "standby"})
             _confirm_status(controller, ip, power="standby")
     else:
-        leader = house.active_leader()
-        if not leader:
-            raise Error(INVALID)
-        _switch_off(controller, house, leader)
+        current = house
+        for leader in scopes:
+            targets = {leader} | current.groups.get(leader, set())
+            before = current
+            current = _switch_off(controller, current, leader)
+            # Do not silently stop newly activated rooms after a physical control change.
+            if any(
+                before.powered(ip) != current.powered(ip)
+                for ip in before.devices
+                if ip not in targets
+            ):
+                raise Error("Spelerstatus gewijzigd; probeer opnieuw.")
     final = _house(controller)
     if vinyl and (
         final.groups != house.groups

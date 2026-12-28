@@ -156,6 +156,30 @@ test('dashboard power is explicit and distinct from room power; standby transpor
     assert.deepEqual(received,[{action:'dashboard_power',dashboard_context:'rendered-resume-id'}]);
 });
 
+test('Now Playing power remains an explicit all-off recovery control for multiple active scopes',()=>{
+    const source=fs.readFileSync(require.resolve('./static/app.js'),'utf8');
+    const helpers=source.slice(source.indexOf('function allStandby('),source.indexOf('function options('));
+    const received=[], attributes={};
+    const button={classList:{toggle(){}},setAttribute:(key,value)=>attributes[key]=value};
+    const state={
+        devices:[{online:true,status:{power:'on'}},{online:true,status:{power:'on'}}],
+        dashboard_context:'all-off-observed',dashboard_power_available:true,source_menus:null
+    };
+    const context=vm.createContext({state,$:()=>button,t:key=>key,action:data=>received.push(JSON.parse(JSON.stringify(data)))});
+    vm.runInContext(helpers,context);
+    context.renderDashboardPower(true);
+    assert.equal(button.disabled,false);
+    assert.equal(attributes['aria-label'],'Alles uit');
+    state.dashboard_context='new-observation';
+    button.onclick();
+    assert.deepEqual(received,[{action:'dashboard_power',dashboard_context:'all-off-observed'}]);
+    for(const device of state.devices) device.status.power='standby';
+    state.dashboard_power_available=false;
+    context.renderDashboardPower(false);
+    assert.equal(button.disabled,true);
+    assert.equal(attributes['aria-label'],'Luisterselectie hervatten');
+});
+
 test('Whole House and Resync send only server-selected leader, source and rendered context',()=>{
     const source=fs.readFileSync(require.resolve('./static/app.js'),'utf8');
     const code=source.slice(source.indexOf('function renderGroupShortcuts('),source.indexOf('function render(){'));

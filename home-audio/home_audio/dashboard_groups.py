@@ -8,11 +8,11 @@ from .player_power import (
     House,
     _clear_client,
     _confirm_groups,
-    _confirm_status,
     _house,
     _identity,
     _remove,
     _validate,
+    _wake,
     _write,
     context,
 )
@@ -177,8 +177,7 @@ def activate_group_shortcut(
                 raise Error(
                     "Stroomregeling niet beschikbaar: " + house.devices[ip]["name"]
                 )
-            _write(controller, ip, "main/setPower", {"power": "on"})
-            _confirm_status(controller, ip, power="on")
+            _wake(controller, ip)
             active.add(ip)
             house = _confirm_groups(controller, house.groups, ids)
             _check(house, active, plan)

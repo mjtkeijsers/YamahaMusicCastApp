@@ -253,6 +253,96 @@ class StandbyTests(unittest.TestCase):
             self.toggle()
         self.assertEqual(self.writes(), [])
 
+    def test_failed_soundbar_volume_leaves_all_off_available_without_guessing_resume(
+        self,
+    ) -> None:
+        self.power(self.a, "on")
+        self.power(self.b, "on")
+        self.toggle()  # A previous valid selection must not be resumed after ambiguous shutdown.
+        self.toggle()
+        self.status(self.z)["input"] = "mc_link"
+        self.fake.overrides[self.z, "main/setVolume"] = Error("Yamaha-code 4")
+        # Make the target distinct from the current soundbar volume.
+        self.status(self.z)["volume"] = 35
+        with self.assertRaisesRegex(Error, "Yamaha-code 4"):
+            self.power(self.z, "on")
+        self.assertEqual(self.status(self.z)["power"], "on")
+        self.assertEqual(self.dist(self.z)["group_id"], ZERO)
+        self.assertTrue(self.state()["dashboard_power_available"])
+        self.fake.calls.clear()
+        with self.assertRaisesRegex(Error, "Meerdere actieve bronnen"):
+            self.power(self.r, "on")
+        self.assertEqual(self.writes(), [])
+        self.toggle()
+        self.assertEqual(
+            {
+                ip
+                for ip, d in self.fake.demo.devices.items()
+                if d["status"]["power"] == "on"
+            },
+            set(),
+        )
+        self.assertEqual(self.dist(self.a)["group_id"], ZERO)
+        self.assertEqual(self.dist(self.b)["group_id"], ZERO)
+        self.assertEqual(
+            self.fake.mutations("main/setPower"),
+            [
+                (self.b, {"power": "standby"}, None),
+                (self.a, {"power": "standby"}, None),
+                (self.z, {"power": "standby"}, None),
+            ],
+        )
+        self.assertNotIn("standby_selection", self.c.cfg)
+        self.assertFalse(self.state()["dashboard_power_available"])
+        self.assertFalse(self.fake.mutations("main/setVolume"))
+        # A fresh exclusive preset restores the one-source rule and allows joining again.
+        del self.fake.overrides[self.z, "main/setVolume"]
+        self.save_preset("preset_1")
+        self.c.dispatch({"action": "activate_preset", "id": "preset_1"})
+        self.power(self.r, "on")
+        self.assertEqual(self.dist(self.r)["group_id"], self.dist(self.a)["group_id"])
+        self.assertEqual(self.status(self.z)["power"], "standby")
+
+    def test_exclusive_preset_reconciles_physically_activated_independent_source(
+        self,
+    ) -> None:
+        self.power(self.a, "on")
+        self.power(self.b, "on")
+        self.status(self.z).update(power="on", input="tv")
+        self.assertIsNone(self.state()["source_menus"])
+        self.assertTrue(self.state()["dashboard_power_available"])
+        self.save_preset("preset_1")
+        self.fake.calls.clear()
+        self.c.dispatch({"action": "activate_preset", "id": "preset_1"})
+        self.assertEqual(
+            self.fake.mutations("main/setPower"), [(self.z, {"power": "standby"}, None)]
+        )
+        self.assertEqual(self.state()["source_menus"]["ip"], self.a)
+        self.power(self.r, "on")
+        self.assertEqual(self.dist(self.r)["group_id"], self.dist(self.a)["group_id"])
+        self.assertEqual(self.status(self.z)["power"], "standby")
+
+    def test_all_off_multiple_scopes_preflights_every_active_scope(self) -> None:
+        self.power(self.a, "on")
+        self.power(self.b, "on")
+        self.status(self.r)["power"] = "on"
+        features = self.fake.demo(self.r, "system/getFeatures")
+        features["zone"][0]["func_list"].remove("power")
+        self.fake.overrides[self.r, "system/getFeatures"] = features
+        self.c.meta[self.r] = self.c.probe(self.r)
+        self.fake.calls.clear()
+        self.assertFalse(self.state()["dashboard_power_available"])
+        with self.assertRaisesRegex(Error, "Stroomregeling niet beschikbaar"):
+            self.toggle()
+        self.assertEqual(self.writes(), [])
+        del self.fake.overrides[self.r, "system/getFeatures"]
+        self.c.meta[self.r] = self.c.probe(self.r)
+        self.assertTrue(self.state()["dashboard_power_available"])
+        self.toggle()
+        self.assertTrue(
+            all(self.status(ip)["power"] == "standby" for ip in self.fake.demo.devices)
+        )
+
     def test_unconfirmed_shutdown_does_not_store_selection(self) -> None:
         self.power(self.a, "on")
         self.fake.overrides[self.a, "main/setPower"] = {"response_code": 0}

@@ -38,6 +38,10 @@ def context(devices: list[JsonObject]) -> str | None:
     return hashlib.sha256(json.dumps(sorted(rows)).encode()).hexdigest()
 
 
+class AmbiguousSource(Error):
+    """Several independently powered scopes; never guess which to extend or resume."""
+
+
 @dataclass
 class House:
     devices: dict[str, JsonObject]
@@ -66,7 +70,9 @@ class House:
             return None
         leaders = {self.leader(ip) for ip in active}
         if len(leaders) != 1 or not self.powered(next(iter(leaders))):
-            raise Error("Meerdere actieve bronnen; gebruik eerst een luisterpreset.")
+            raise AmbiguousSource(
+                "Meerdere actieve bronnen; gebruik eerst een luisterpreset."
+            )
         return next(iter(leaders))
 
 
@@ -163,9 +169,13 @@ def _write(
 
 
 def _confirm_status(
-    controller: GroupController, ip: str, **expected: str | float | bool
+    controller: GroupController,
+    ip: str,
+    *,
+    attempts: int = 5,
+    **expected: str | float | bool,
 ) -> JsonObject:
-    for attempt in range(5):
+    for attempt in range(attempts):
         _identity(controller, ip)
         status = controller.api(ip, "main/getStatus")
         if all(
@@ -175,9 +185,17 @@ def _confirm_status(
             for key, value in expected.items()
         ):
             return status
-        if attempt < 4:
+        if attempt < attempts - 1:
             time.sleep(0.3)
     raise Error("Opdracht niet bevestigd: " + controller.cfg["devices"][ip]["name"])
+
+
+def _wake(controller: GroupController, ip: str) -> None:
+    """One wake write, bounded readback, then the native client's startup grace."""
+    _write(controller, ip, "main/setPower", {"power": "on"})
+    _confirm_status(controller, ip, power="on", attempts=21)
+    # Yamaha can report power=on before accepting volume, input or link commands.
+    time.sleep(2)
 
 
 def change_mute(
@@ -302,7 +320,7 @@ def _remove(
     return confirmed
 
 
-def _switch_off(controller: GroupController, house: House, ip: str) -> None:
+def _switch_off(controller: GroupController, house: House, ip: str) -> House:
     leader = house.leader(ip)
     peers = house.groups.get(ip, set())
     targets = [*sorted(peers), ip]
@@ -312,7 +330,7 @@ def _switch_off(controller: GroupController, house: House, ip: str) -> None:
     if leader in house.groups:
         detached = _remove(controller, house, leader, peers if leader == ip else {ip})
     for target in targets:
-        if house.powered(target):
+        if detached.powered(target):
             _write(controller, target, "main/setPower", {"power": "standby"})
         _confirm_status(controller, target, power="standby")
     final = _confirm_groups(
@@ -321,6 +339,21 @@ def _switch_off(controller: GroupController, house: House, ip: str) -> None:
         {ip: detached.group_id(ip) for ip in detached.devices},
     )
     if any(final.powered(target) for target in targets):
+        raise Error("MusicCast-topologie niet bevestigd.")
+    return final
+
+
+def _verify_wake(house: House, current: House, ip: str) -> None:
+    if not current.powered(ip) or any(
+        current.powered(other) != house.powered(other)
+        or (
+            current.powered(other)
+            and current.devices[other]["status"].get("input")
+            != house.devices[other]["status"].get("input")
+        )
+        for other in house.devices
+        if other != ip
+    ):
         raise Error("MusicCast-topologie niet bevestigd.")
 
 
@@ -350,36 +383,22 @@ def _switch_on(controller: GroupController, house: House, ip: str) -> None:
     if not leader and house.leader(ip) in house.groups:
         old_leader = house.leader(ip)
         detached = _remove(controller, house, old_leader, house.groups[old_leader])
-    _write(controller, ip, "main/setPower", {"power": "on"})
-    _confirm_status(controller, ip, power="on")
+    _wake(controller, ip)
     expected = detached.groups
     ids = {other: detached.group_id(other) for other in detached.devices}
     current = _confirm_groups(controller, expected, ids)
-    for other in house.devices:
-        if other != ip and (
-            current.powered(other) != house.powered(other)
-            or (
-                current.powered(other)
-                and current.devices[other]["status"].get("input")
-                != house.devices[other]["status"].get("input")
-            )
-        ):
-            raise Error("MusicCast-topologie niet bevestigd.")
+    _verify_wake(house, current, ip)
     percent = 25.0
     if leader:
         lo, hi, _, volume = _range(current.devices[leader])
         percent = 100 * (volume - lo) / (hi - lo)
     volume = _volume_at(current.devices[ip], percent)
-    _write(controller, ip, "main/setVolume", {"volume": volume})
+    if current.devices[ip]["status"].get("volume") != volume:
+        _write(controller, ip, "main/setVolume", {"volume": volume})
     _confirm_status(controller, ip, power="on", volume=volume)
     # Check again after the volume readback, before any distribution mutation.
     current = _confirm_groups(controller, expected, ids)
-    if leader and (
-        not current.powered(leader)
-        or current.devices[leader]["status"].get("input")
-        != house.devices[leader]["status"].get("input")
-    ):
-        raise Error("MusicCast-topologie niet bevestigd.")
+    _verify_wake(house, current, ip)
     if leader and ip not in expected.get(leader, set()):
         existing = expected.get(leader, set())
         gid = current.group_id(leader) if existing else uuid.uuid4().hex.upper()

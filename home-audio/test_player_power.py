@@ -165,6 +165,7 @@ class PlayerPowerTests(unittest.TestCase):
     ) -> None:
         for ip, gid in ((self.b, "A" * 32), (self.r, "B" * 32)):
             self.dist(ip).update(role="client", group_id=gid)
+        self.status(self.b)["volume"] = 20
         self.power(self.b, "on")
         self.assertEqual(
             self.writes()[:3],
@@ -220,6 +221,73 @@ class PlayerPowerTests(unittest.TestCase):
             self.power(self.b, "on")
         self.assertEqual(self.writes(), [])
 
+    def test_slow_soundbar_wake_waits_before_volume_and_link(self) -> None:
+        self.status(self.a).update(power="on", volume=40)
+        polls = 0
+        ready = False
+
+        def sleep(seconds: float) -> None:
+            nonlocal ready
+            if seconds == 2:
+                self.assertGreaterEqual(polls, 7)
+                ready = True
+
+        def delayed(
+            ip: str,
+            path: str,
+            params: JsonObject | None = None,
+            body: JsonObject | None = None,
+        ) -> JsonObject:
+            nonlocal polls
+            result = self.fake(ip, path, params, body)
+            if ip == self.y and path == "main/getStatus" and result["power"] == "on":
+                polls += 1
+                if polls <= 6:
+                    return {**result, "power": "standby"}
+            if path in ("main/setVolume", "dist/setClientInfo"):
+                self.assertTrue(ready, "command before soundbar startup grace")
+            return result
+
+        self.c.api = delayed
+        with patch("home_audio.player_power.time.sleep", side_effect=sleep):
+            self.power(self.y, "on")
+        self.assertTrue(ready)
+        self.assertEqual(
+            self.fake.mutations("main/setPower"), [(self.y, {"power": "on"}, None)]
+        )
+        self.assertEqual(self.status(self.y)["volume"], 20)
+        self.assertEqual(self.dist(self.y)["group_id"], self.dist(self.a)["group_id"])
+        self.assertEqual(self.status(self.a)["volume"], 40)
+
+    def test_already_matching_volume_does_not_send_redundant_write(self) -> None:
+        self.status(self.a).update(power="on", volume=50)
+        self.status(self.y)["volume"] = 25
+        self.power(self.y, "on")
+        self.assertEqual(self.fake.mutations("main/setVolume"), [])
+        self.assertNotEqual(self.dist(self.y)["group_id"], ZERO)
+
+    def test_physical_activation_during_volume_write_prevents_link(self) -> None:
+        self.status(self.a).update(power="on", volume=40)
+
+        def changed(
+            ip: str,
+            path: str,
+            params: JsonObject | None = None,
+            body: JsonObject | None = None,
+        ) -> JsonObject:
+            result = self.fake(ip, path, params, body)
+            if ip == self.y and path == "main/setVolume":
+                self.status(self.z).update(power="on", input="tv")
+            return result
+
+        self.c.api = changed
+        with self.assertRaisesRegex(Error, "topologie niet bevestigd"):
+            self.power(self.y, "on")
+        self.assertEqual(
+            self.writes(), [(self.y, "main/setPower"), (self.y, "main/setVolume")]
+        )
+        self.assertEqual(self.status(self.z)["power"], "on")
+
     def test_unconfirmed_wake_stops_before_volume_and_link(self) -> None:
         self.status(self.a)["power"] = "on"
         self.fake.overrides[self.b, "main/setPower"] = {"response_code": 0}
@@ -243,6 +311,7 @@ class PlayerPowerTests(unittest.TestCase):
     def test_rejected_link_not_retried_and_no_unrelated_write(self) -> None:
         self.power(self.a, "on")
         self.fake.calls.clear()
+        self.status(self.b)["volume"] = 20
         self.fake.overrides[self.b, "dist/setClientInfo"] = Error("synthetic failure")
         with self.assertRaisesRegex(Error, "synthetic failure"):
             self.power(self.b, "on")

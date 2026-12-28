@@ -121,6 +121,15 @@ async function flushVolume() {
 
 function allStandby(){return state.devices.length>0&&state.devices.every(d=>d.online&&d.status?.power==='standby')}
 function dashboardPower(observed=state.dashboard_context){return action({action:'dashboard_power',dashboard_context:observed})}
+function renderDashboardPower(active){
+    const button=$('mainPower'), observed=state.dashboard_context;
+    button.disabled=!state.dashboard_power_available;
+    button.classList.toggle('on',active);
+    const label=allStandby()?t('Luisterselectie hervatten'):t('Alles uit');
+    button.setAttribute('aria-label',label);
+    button.title=label;
+    button.onclick=()=>dashboardPower(observed);
+}
 function cmd(ip,kind,value,observed=state.power_context){return action({action:'device',ip,kind,value,...(kind==='power'?{power_context:observed}:{})})}
 function options(select,values,value,label){select.replaceChildren();if(label)select.append(new Option(label,''));for(const [v,t] of values)select.append(new Option(t,v));select.value=value||''}
 function btn(label,cls,fn){let b=el('button',cls,label);b.onclick=fn;return b}
@@ -1159,10 +1168,8 @@ function render(){
  let ds=state.devices,m=target(),on=ds.filter(d=>d.online&&d.status?.power==='on');
  $('demo').hidden=!state.demo;$('connection').textContent=ds.length?t('{active} actief · {online} bereikbaar',{active:on.length,online:ds.filter(d=>d.online).length}):t('Nog geen apparaten');
  renderNowPlaying(m);
- $('active').textContent=(on.length===1?t('1 actieve zone'):t('{n} actieve zones',{n:on.length}));$('linkInfo').textContent=groupIPs(m).length?t('{n} gekoppeld',{n:groupIPs(m).length}):t('Niet gekoppeld');$('mainPower').disabled=!state.dashboard_power_available;$('mainPower').classList.toggle('on',on.length>0);
- const dashboardObserved=state.dashboard_context;
- $('mainPower').onclick=()=>dashboardPower(dashboardObserved);
- $('mainPower').setAttribute('aria-label',allStandby()?t('Luisterselectie hervatten'):t('Luisteren stoppen'));
+ $('active').textContent=(on.length===1?t('1 actieve zone'):t('{n} actieve zones',{n:on.length}));$('linkInfo').textContent=groupIPs(m).length?t('{n} gekoppeld',{n:groupIPs(m).length}):t('Niet gekoppeld');
+ renderDashboardPower(on.length>0);
  $('count').textContent=ds.length;
 
  const sourceSelect=$('nowSourceSelect');
