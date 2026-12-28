@@ -12,8 +12,11 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 
 *Live iPhone screenshots in Dutch, taken from the owner's installation.*
 
+
+
+
 <p align="center">
-  <img width="260" alt="Dutch interface, screenshot 1 of 6" src="https://github.com/user-attachments/assets/551c4bed-86b9-4aa7-8ac9-ba17ba5580f9" />
+  <img width="260" alt="Dutch interface, screenshot 1 of 6" src="https://github.com/user-attachments/assets/d70a68c6-b862-4956-9884-fef81e858255" />
   <img width="260" alt="Dutch interface, screenshot 2 of 6" src="https://github.com/user-attachments/assets/0ee359cf-4e38-4004-a409-78bcf0fb2608" />
   <img width="260" alt="Dutch interface, screenshot 3 of 6" src="https://github.com/user-attachments/assets/e1bd2239-04d6-469b-82b7-e52df133c196" />
 </p>
