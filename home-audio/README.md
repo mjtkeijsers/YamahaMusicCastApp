@@ -134,8 +134,16 @@ Long titles scroll only when necessary; short titles stay still. The interface r
 - From all standby, power on one room: its verified usable volume range starts at 25%, rounded to its advertised step and current maximum.
 - With exactly one active MusicCast source, power on another room to link it to that leader at the leader’s current usable-range percentage. Power off a follower to unlink it before standby without adjusting volume; power off a leader to detach and stop only its own group.
 - Power acts on a fresh identity, power and distribution snapshot. A stale dashboard, missing device, incompatible link capability, external AirPlay source or competing active sources can prevent automatic linking before any write. When the house begins with multiple standalone sources (as in the demo), use a listening preset or turn off the other rooms first.
-- Dormant standalone client IDs are cleared only for the player explicitly being woken. Power and distribution writes are not retried automatically; if confirmation fails, inspect the actual state before trying again. Legacy manual grouping, Vinyl standby/resume and source controls retain their existing behaviour in this checkpoint.
+- Dormant standalone client IDs are cleared only for the player explicitly being woken. Power and distribution writes are not retried automatically; if confirmation fails, inspect the actual state before trying again. Legacy manual grouping and source controls retain their existing behaviour in this checkpoint.
 
+
+### Verified Now Playing standby and resume
+
+The Now Playing power button shuts down the one verified active listening group (or configured RCA Vinyl pair), then remembers its selection in the server configuration. It is not the same as an individual room power button. If there are multiple independent active sources, the button is disabled rather than guessing which to stop. A last leader's individual power-off also remembers a verified selection when the entire household enters standby.
+
+The server remembers a matching saved preset (including the selected preset's starting volumes), an unsaved manual group and source without guessed starting volumes, or the original Main/optional Satellite Vinyl identities. Presets that have been edited or deleted, unknown/replaced devices, changed Vinyl assignments and incompatible capabilities prevent resume. The button restores only by explicit request; reloading the browser, starting the server or polling devices never wakes players. Spotify autoplay readiness is a separate pending checkpoint.
+
+The optional `standby_selection` field is stored in the worktree's own `config.json` only after a confirmed shutdown. Keep this file private and retain a backup before using the development version. A failed write/readback is reported and never retried automatically: check the real devices and refresh before retrying. Older versions ignore the new field; restore the pre-upgrade backup if rolling back the configuration.
 
 ## Speaker A/B outputs
 

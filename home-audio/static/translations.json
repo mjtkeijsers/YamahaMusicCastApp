@@ -1217,6 +1217,41 @@
       "de": "Live-Test · Befehle steuern echte Geräte",
       "fr": "Test réel · les commandes agissent sur les appareils",
       "zh-Hant": "實機測試 · 指令會控制真實播放器"
+    },
+    "Hervat vorige luisterselectie": {
+      "nl": "Hervat vorige luisterselectie",
+      "en": "Resume previous listening selection",
+      "de": "Vorherige Hörauswahl fortsetzen",
+      "fr": "Reprendre la sélection d’écoute précédente",
+      "zh-Hant": "恢復上次聆聽選擇"
+    },
+    "Kies een luisterpreset of speler.": {
+      "nl": "Kies een luisterpreset of speler.",
+      "en": "Choose a listening preset or player.",
+      "de": "Wählen Sie eine Hörvoreinstellung oder einen Player.",
+      "fr": "Choisissez un préréglage d’écoute ou un lecteur.",
+      "zh-Hant": "請選擇聆聽預設或播放器。"
+    },
+    "Luisterselectie hervatten": {
+      "nl": "Luisterselectie hervatten",
+      "en": "Resume listening selection",
+      "de": "Hörauswahl fortsetzen",
+      "fr": "Reprendre la sélection d’écoute",
+      "zh-Hant": "恢復聆聽選擇"
+    },
+    "Luisteren stoppen": {
+      "nl": "Luisteren stoppen",
+      "en": "Stop listening",
+      "de": "Wiedergabe beenden",
+      "fr": "Arrêter l’écoute",
+      "zh-Hant": "停止聆聽"
+    },
+    "NU AAN HET SPELEN": {
+      "nl": "NU AAN HET SPELEN",
+      "en": "NOW PLAYING",
+      "de": "AKTUELLE WIEDERGABE",
+      "fr": "LECTURE EN COURS",
+      "zh-Hant": "正在播放"
     }
   },
   "server": {
@@ -2143,6 +2178,27 @@
       "de": "Playerstatus geändert; versuchen Sie es erneut.",
       "fr": "L’état du lecteur a changé ; réessayez.",
       "zh-Hant": "播放器狀態已變更；請再試一次。"
+    },
+    "Geen geldige luisterselectie om te hervatten.": {
+      "nl": "Geen geldige luisterselectie om te hervatten.",
+      "en": "No valid listening selection to resume.",
+      "de": "Keine gültige Hörauswahl zum Fortsetzen.",
+      "fr": "Aucune sélection d’écoute valide à reprendre.",
+      "zh-Hant": "沒有可恢復的有效聆聽選擇。"
+    },
+    "Luisterselectie kon niet worden opgeslagen.": {
+      "nl": "Luisterselectie kon niet worden opgeslagen.",
+      "en": "Listening selection could not be saved.",
+      "de": "Hörauswahl konnte nicht gespeichert werden.",
+      "fr": "Impossible d’enregistrer la sélection d’écoute.",
+      "zh-Hant": "無法儲存聆聽選擇。"
+    },
+    "Luisterselectie hervat.": {
+      "nl": "Luisterselectie hervat.",
+      "en": "Listening selection resumed.",
+      "de": "Hörauswahl fortgesetzt.",
+      "fr": "Sélection d’écoute reprise.",
+      "zh-Hant": "已恢復聆聽選擇。"
     }
   }
 }

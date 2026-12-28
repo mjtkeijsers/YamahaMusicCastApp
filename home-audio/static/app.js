@@ -78,6 +78,8 @@ async function flushVolume() {
     }
 }
 
+function allStandby(){return state.devices.length>0&&state.devices.every(d=>d.online&&d.status?.power==='standby')}
+function dashboardPower(observed=state.dashboard_context){return action({action:'dashboard_power',dashboard_context:observed})}
 function cmd(ip,kind,value,observed=state.power_context){return action({action:'device',ip,kind,value,...(kind==='power'?{power_context:observed}:{})})}
 function options(select,values,value,label){select.replaceChildren();if(label)select.append(new Option(label,''));for(const [v,t] of values)select.append(new Option(t,v));select.value=value||''}
 function btn(label,cls,fn){let b=el('button',cls,label);b.onclick=fn;return b}
@@ -230,7 +232,7 @@ function renderTransport(m) {
     const flags = valid ? Number(p.attribute || 0) : 0;
     const playing = valid && p.playback === 'play';
 
-    $('transport').hidden = !(flags & 29);
+    $('transport').hidden = !allStandby() && !(flags & 29);
     $('previousTrack').disabled =
         playbackSending || !(flags & 8);
     $('nextTrack').disabled =
@@ -772,14 +774,17 @@ renderTransport(m);
         m.status?.power === 'on' &&
         ['play','pause'].includes(p.playback);
 
-    renderScrollingTitle(valid && p.track
+    const idle=allStandby();
+    renderScrollingTitle(idle ? t('Standby') : valid && p.track
         ? p.track
         : m ? title(m.status?.input,m) : t('Geen apparaat'));
 
     $('npArtist').textContent = valid ? p.artist || '' : '';
     $('npAlbum').textContent = valid ? p.album || '' : '';
 
-    $('mainName').textContent = m
+    $('mainName').textContent = idle
+        ? (state.dashboard_power_available?t('Hervat vorige luisterselectie'):t('Kies een luisterpreset of speler.'))
+        : m
         ? title(m.status?.input,m)+' · '+m.name
         : t('Kies je hoofdversterker in Instellingen');
 
@@ -1111,7 +1116,10 @@ function render(){
  let ds=state.devices,m=target(),on=ds.filter(d=>d.online&&d.status?.power==='on');
  $('demo').hidden=!state.demo;$('connection').textContent=ds.length?t('{active} actief · {online} bereikbaar',{active:on.length,online:ds.filter(d=>d.online).length}):t('Nog geen apparaten');
  renderNowPlaying(m);
- $('active').textContent=(on.length===1?t('1 actieve zone'):t('{n} actieve zones',{n:on.length}));$('linkInfo').textContent=groupIPs(m).length?t('{n} gekoppeld',{n:groupIPs(m).length}):t('Niet gekoppeld');$('mainPower').disabled=!m?.online||!state.power_context||!m.functions?.includes('power');$('mainPower').classList.toggle('on',m?.status?.power==='on');
+ $('active').textContent=(on.length===1?t('1 actieve zone'):t('{n} actieve zones',{n:on.length}));$('linkInfo').textContent=groupIPs(m).length?t('{n} gekoppeld',{n:groupIPs(m).length}):t('Niet gekoppeld');$('mainPower').disabled=!state.dashboard_power_available;$('mainPower').classList.toggle('on',on.length>0);
+ const dashboardObserved=state.dashboard_context;
+ $('mainPower').onclick=()=>dashboardPower(dashboardObserved);
+ $('mainPower').setAttribute('aria-label',allStandby()?t('Luisterselectie hervatten'):t('Luisteren stoppen'));
  $('count').textContent=ds.length;
 
  let sourceRoomSelect=$('sourceRoomSelect');
@@ -1376,7 +1384,7 @@ $('importYamahaNames').onclick=async()=>{
 $('save').onclick=async()=>{let names={};for(let inp of $('nameFields').querySelectorAll('input'))names[inp.dataset.ip]=inp.value;if(await action({action:'settings',main:$('mainRole').value,satellite:$('satRole').value,names,speaker_names:collectSpeakerNames(),show_vinyl:$('showVinyl').checked,sync_yamaha:$('syncYamaha').checked})){leader=state.main||leader;render();$('settings').close()}};
 $('leader').onchange=()=>{leader=$('leader').value;members.delete(leader);render()};
 $('refresh').onclick=()=>refresh(true);
-$('mainPower').onclick=()=>{let m=target();if(m)cmd(m.ip,'power',m.status?.power==='on'?'standby':'on')};
+
 const groupConfirm=()=>confirm(t('Bestaande groepen van de gekozen apparaten worden eerst ontkoppeld. Doorgaan?'));
 $('group').onclick=()=>{if(!members.size)return toast(t('Selecteer minstens één andere ruimte.'),true);if(groupConfirm())action({action:'group',leader,peers:[...members].filter(x=>x!==leader)})};
 $('whole').onclick=()=>{let m=main()||target();if(m)action({action:'whole',leader:m.ip})};

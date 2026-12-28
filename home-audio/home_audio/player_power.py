@@ -5,6 +5,7 @@ import json
 import math
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from .devices import clients
@@ -385,7 +386,11 @@ def _switch_on(controller: GroupController, house: House, ip: str) -> None:
 
 
 def change_power(
-    controller: GroupController, ip: str, value: object, observed: object
+    controller: GroupController,
+    ip: str,
+    value: object,
+    observed: object,
+    on_standby: Callable[[House, str], None] | None = None,
 ) -> str:
     """Preflight before any write. The HTTP handler serializes house mutations."""
     controller.known(ip)
@@ -405,4 +410,6 @@ def change_power(
         _switch_on(controller, house, ip)
     else:
         _switch_off(controller, house, ip)
+        if on_standby is not None:
+            on_standby(house, ip)
     return "Opdracht verzonden."

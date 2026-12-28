@@ -137,3 +137,23 @@ test('power commands carry the observed server context, volume commands do not',
         {action:'device',ip:'room',kind:'power',value:'standby',power_context:'rendered-id'},
     ]);
 });
+
+test('dashboard power is explicit and distinct from room power; standby transport is inert',()=>{
+    const source=fs.readFileSync(require.resolve('./static/app.js'),'utf8');
+    const helpers=source.slice(source.indexOf('function allStandby('),source.indexOf('function options('));
+    const transport=source.slice(source.indexOf('function renderTransport('),source.indexOf('async function sendPlayback('));
+    const received=[], elements={};
+    const context=vm.createContext({
+        state:{devices:[{ip:'a',online:true,status:{power:'standby',input:'spotify'}}],dashboard_context:'resume-id'},
+        action:data=>received.push(JSON.parse(JSON.stringify(data))),
+        nowPlaying:{ip:'a',input:'spotify',playback:'play',attribute:29}, playbackSending:false,
+        $:id=>elements[id]??=( {setAttribute(){}} ),t:key=>key,
+    });
+    vm.runInContext(helpers+'\n'+transport,context);
+    vm.runInContext("renderTransport(state.devices[0])",context);
+    assert.equal(elements.transport.hidden,false);
+    for(const id of ['previousTrack','nextTrack','playPause'])assert.equal(elements[id].disabled,true);
+    assert.deepEqual(received,[]);
+    vm.runInContext("dashboardPower('rendered-resume-id')",context);
+    assert.deepEqual(received,[{action:'dashboard_power',dashboard_context:'rendered-resume-id'}]);
+});

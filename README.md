@@ -25,7 +25,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Five interface languages: Dutch, English, German, French and Traditional Chinese. Choose the language at the top of Settings; changes take effect immediately and are saved per browser or installed web app. See the [language section in the user manual](home-audio/README.md#interface-language).
 
 - Discover and control MusicCast receivers and soundbars on the local network.
-- Now Playing with album artwork, artist and album metadata, compact scrolling track titles and playback controls where supported.
+- Now Playing with album artwork, artist and album metadata, compact scrolling track titles and playback controls where supported. In standby, Now Playing remains visible with idle controls disabled; its power button explicitly restores the last verified listening selection, persisted on the server.
 - Four colour themes (Classic Green, Ice Blue, Soft Red and Classic Silver), selected only in Settings and saved per browser.
 - Collapsible dashboard sections with compact themed cards when closed and a full-width layout when open; preferences are browser-local and Now Playing always remains visible.
 - Responsive individual volume and mute controls, plus a master volume that follows the current group or vinyl pair. Explicit player power now automatically joins the verified active MusicCast leader, matching its usable volume percentage, or starts the first player at 25%. A follower is unlinked before standby; a leader stops only its own group.
