@@ -1274,6 +1274,20 @@
       "fr": "Mise en marche du lecteur {name}…",
       "zh-Hant": "正在開啟媒體播放器 {name}…"
     },
+    "Mediaspeler {name} uitschakelen…": {
+      "nl": "Mediaspeler {name} uitschakelen…",
+      "en": "Switching off media player {name}…",
+      "de": "Mediaplayer {name} wird ausgeschaltet…",
+      "fr": "Mise en veille du lecteur {name}…",
+      "zh-Hant": "正在關閉媒體播放器 {name}…"
+    },
+    "Alle mediaspelers uitschakelen…": {
+      "nl": "Alle mediaspelers uitschakelen…",
+      "en": "Switching off all media players…",
+      "de": "Alle Mediaplayer werden ausgeschaltet…",
+      "fr": "Mise en veille de tous les lecteurs…",
+      "zh-Hant": "正在關閉所有媒體播放器…"
+    },
     "Alle spelers": {
       "nl": "Alle spelers",
       "en": "All players",

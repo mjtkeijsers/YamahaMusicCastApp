@@ -709,20 +709,20 @@ header.settings-section.dashboard-card #connection {margin-bottom:4px}
     .room-top .device-icon {display:none}
 }
 #operationProgress {
-    position:fixed;inset:0;margin:auto;width:min(calc(100% - 32px),440px);
-    padding:20px;max-height:calc(100% - 32px);overflow:auto;
+    position:fixed;inset:0;margin:auto;width:min(calc(100% - 32px),360px);
+    padding:24px;max-height:calc(100% - 32px);overflow:auto;
     background:var(--panel2);border:1px solid var(--accent-border);color:var(--text);
     border-radius:16px;box-shadow:0 12px 40px #0008;
 }
 #operationProgress:not([open]) {display:none}
 #operationProgress::backdrop {background:rgb(0 0 0 / 65%)}
-.operation-progress-content {display:flex;align-items:center;gap:12px}
+.operation-progress-content {display:flex;flex-direction:column;align-items:center;gap:14px}
 #operationProgressMessage {
     color:var(--text);font-size:16px;font-weight:600;line-height:1.45;
-    min-width:0;overflow-wrap:anywhere;margin:0;
+    min-width:0;text-align:center;overflow-wrap:anywhere;margin:0;
 }
 .operation-spinner {
-    flex:none;width:24px;height:24px;border:3px solid var(--line);
+    flex:none;width:32px;height:32px;border:3px solid var(--line);
     border-top-color:var(--green);border-right-color:var(--green);
     border-radius:50%;animation:operation-spin .85s linear infinite;
 }

@@ -165,14 +165,14 @@ test('Now Playing power remains an explicit all-off recovery control for multipl
         devices:[{online:true,status:{power:'on'}},{online:true,status:{power:'on'}}],
         dashboard_context:'all-off-observed',dashboard_power_available:true,source_menus:null
     };
-    const context=vm.createContext({state,$:()=>button,t:key=>key,action:data=>received.push(JSON.parse(JSON.stringify(data)))});
+    const context=vm.createContext({state,$:()=>button,t:key=>key,action:(...args)=>received.push(JSON.parse(JSON.stringify(args)))});
     vm.runInContext(helpers,context);
     context.renderDashboardPower(true);
     assert.equal(button.disabled,false);
     assert.equal(attributes['aria-label'],'Alles uit');
     state.dashboard_context='new-observation';
     button.onclick();
-    assert.deepEqual(received,[{action:'dashboard_power',dashboard_context:'all-off-observed'}]);
+    assert.deepEqual(received,[[{action:'dashboard_power',dashboard_context:'all-off-observed'},'/api/action','Alle mediaspelers uitschakelen…']]);
     for(const device of state.devices) device.status.power='standby';
     state.dashboard_power_available=false;
     context.renderDashboardPower(false);

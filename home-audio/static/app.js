@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-let state={devices:[],main:'',satellite:''}, token='', busy=false, loading=false;
+let state={devices:[],main:'',satellite:''}, token='', busy=false, refreshTask=null;
 const names={net_radio:'Internetradio',spotify:'Spotify',phono:'PHONO',cd:'CD',tv:'TV',bluetooth:'Bluetooth',server:'Muziekserver',mc_link:'MusicCast Link',airplay:'AirPlay',stereo:'Stereo',music:'Music',movie:'Movie',tv_program:'TV',optical1:'Optisch 1',line1:'LINE 1'};
 const rawTitle=(v,d)=>d?.labels?.[v]||names[v]||String(v||'—').replaceAll('_',' ');
 const title=(v,d)=>v==='phono'?'PHONO':localizeSource(v,rawTitle(v,d),d?.labels?.[v]);
@@ -37,21 +37,28 @@ function shouldRenderAfterRefresh(previous,force) {
         !document.querySelector('.room select:focus, #nowSourceSelect:focus'));
 }
 async function refresh(force=false){
-    if(volumeDragging||volumePending.size||loading||busy&&!force||document.hidden&&!force)return;
-    loading=true;
-    try{
-        let r=await apiFetch('/api/state',{cache:'no-store'});
-        if(!r.ok)throw Error(t('Server niet bereikbaar'));
-        const previous=sourceSignature(state);
-        state=await r.json();token=state.token;
-        if(!volumeDragging&&!volumePending.size&&shouldRenderAfterRefresh(previous,force))render();
-    }catch(e){$('connection').textContent=t('Server niet bereikbaar');if(force)toast(e.message,true)}
-    finally{loading=false}
+    // A forced post-command read must not be discarded because a poll was in flight.
+    // Wait for that older snapshot, then request a new one.
+    if(force)while(refreshTask)await refreshTask;
+    if(refreshTask||(!force&&(volumeDragging||volumePending.size||busy||document.hidden)))return;
+    const task=(async()=>{
+        try{
+            let r=await apiFetch('/api/state',{cache:'no-store'});
+            if(!r.ok)throw Error(t('Server niet bereikbaar'));
+            const previous=sourceSignature(state);
+            state=await r.json();token=state.token;
+            if(!volumeDragging&&!volumePending.size&&shouldRenderAfterRefresh(previous,force))render();
+        }catch(e){$('connection').textContent=t('Server niet bereikbaar');if(force)toast(e.message,true)}
+    })();
+    refreshTask=task;
+    try{await task}finally{if(refreshTask===task)refreshTask=null}
 }
 function showOperationProgress(message='') {
     const dialog=$('operationProgress');
     $('operationProgressMessage').textContent=message;
     if(message){
+        // Clear stale feedback from the previous command before opening the dialog.
+        $('toast').hidden=true;
         // Escape must not dismiss a live device operation; the request owns its lifetime.
         dialog.oncancel=event=>event.preventDefault();
         if(!dialog.open)dialog.showModal();
@@ -64,15 +71,16 @@ async function action(data,path='/api/action',progress=''){
     busy=true;
     // Keep the live dialog outside the busy region so its message can be announced.
     const busyRegion=progress?document.querySelector('main'):document.body;
+    const powerAction=data.action==='dashboard_power'||(data.action==='device'&&data.kind==='power');
     busyRegion.setAttribute('aria-busy','true');
     try{
         showOperationProgress(progress);
         let r=await apiFetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Home-Token':token},body:JSON.stringify(data)});
         let j=await r.json();if(!r.ok)throw Error(j.error||t('Opdracht mislukt'));
-        if(!progress)toast(j.message);
+        if(!progress&&!powerAction)toast(j.message);
         if(path==='/api/vinyl-art'){state.vinyl_art=j.revision;renderNowPlaying(target())}
         await refresh(true);
-        if(progress)toast(j.message);
+        if(progress&&!powerAction)toast(j.message);
         return true;
     }catch(e){if(!progress)toast(e.message,true);await refresh(true);if(progress)toast(e.message,true);return false}
     finally{busy=false;busyRegion.removeAttribute('aria-busy');showOperationProgress()}
@@ -131,7 +139,7 @@ async function flushVolume() {
 
 function allStandby(){return state.devices.length>0&&state.devices.every(d=>d.online&&d.status?.power==='standby')}
 function dashboardPower(observed=state.dashboard_context,resuming=allStandby()){
-    return action({action:'dashboard_power',dashboard_context:observed},'/api/action',resuming?t('Luisterselectie hervatten…'):'');
+    return action({action:'dashboard_power',dashboard_context:observed},'/api/action',resuming?t('Luisterselectie hervatten…'):t('Alle mediaspelers uitschakelen…'));
 }
 function renderDashboardPower(active){
     const button=$('mainPower'), observed=state.dashboard_context;
@@ -941,7 +949,7 @@ setTimeout(refreshNowPlaying,1500);
 
 function roomPower(d,active,observed) {
     return action({action:'device',ip:d.ip,kind:'power',value:active?'standby':'on',power_context:observed},
-        '/api/action',active?'':t('Mediaspeler {name} inschakelen…',{name:d.name}));
+        '/api/action',t(active?'Mediaspeler {name} uitschakelen…':'Mediaspeler {name} inschakelen…',{name:d.name}));
 }
 
 function roomMuteButton(d,active) {
