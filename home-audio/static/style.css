@@ -294,26 +294,35 @@
 
 .volume-group { display: none; }
 
-.mood-grid {
+.preset-grid, .mood-grid {
     display: grid;
-    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 9px;
-    margin-top: 9px;
 }
-.mood-grid.odd > :first-child {
-    grid-column: span 2;
+.mood-grid:not(:empty) { margin-bottom: 9px; }
+.preset-grid .preset, .mood-grid .preset {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    grid-template-rows: 22px 18px;
+    column-gap: 12px;
+    row-gap: 2px;
+    align-items: center;
+    min-height: 74px;
+    padding: 15px 16px;
+}
+.preset-grid .preset-icon, .mood-grid .preset-icon { grid-row: 1 / span 2; }
+.preset-grid .preset b, .mood-grid .preset b,
+.preset-grid .preset small, .mood-grid .preset small {
+    grid-column: 2;
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 .preset.mood.active {
     background: var(--selected-bg);
     border-color: var(--selected-border);
-}
-@media(min-width:560px) {
-    .mood-grid {
-        grid-template-columns: repeat(3,minmax(0,1fr));
-    }
-    .mood-grid.odd > :first-child {
-        grid-column: span 1;
-    }
 }
 
 #radioPanel[hidden] {
@@ -332,6 +341,31 @@
     background: var(--panel);
     padding: 11px;
     min-width: 0;
+}
+.radio-favourite {position:relative;min-width:0;}
+.radio-favourite > .radio-station {width:100%;height:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+.radio-remove,.radio-edit-controls {display:none;}
+.radio-grid.editing .radio-favourite > .radio-station {
+    touch-action:none;
+    animation:radio-wobble .26s ease-in-out infinite alternate;
+    padding-top:16px;
+}
+.radio-grid.editing .radio-favourite:nth-child(even) > .radio-station {
+    animation-direction:alternate-reverse;
+}
+.radio-grid.editing .radio-remove {
+    display:grid;place-items:center;position:absolute;z-index:1;
+    top:-6px;left:-6px;width:36px;height:36px;min-height:36px;padding:0;
+    border-radius:50%;background:#68717a;color:white;font-size:23px;
+}
+.radio-grid.editing .radio-edit-controls {display:flex;gap:4px;margin-top:3px;}
+.radio-grid.editing .radio-move {flex:1;min-width:0;padding:3px;min-height:44px;}
+.radio-grid.editing .radio-favourite > .radio-station {height:auto;min-height:65px;}
+.radio-grid.editing .radio-favourite.dragging > .radio-station {animation:none;opacity:.65;}
+.radio-grid.saving {pointer-events:none;opacity:.65;}
+@keyframes radio-wobble {from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+@media(prefers-reduced-motion:reduce) {
+    .radio-grid.editing .radio-favourite > .radio-station {animation:none;}
 }
 .radio-station.active {
     background: var(--selected-bg);
@@ -383,19 +417,17 @@
     border-radius: 50%;
 }
 
-/* v1.9 Room source selector */
-#sourceTarget {
-    min-width: 0;
-    max-width: 60%;
-}
-#sourceRoomSelect {
+/* Verified Now Playing source menu */
+.now-source { min-width: 0; margin: 12px 0 0; }
+.now-source select {
     width: 100%;
+    min-width: 0;
     min-height: 44px;
-    padding: 8px 12px;
-    border-radius: 12px;
-    font-size: 14px;
+    font-size: 16px;
+    text-overflow: ellipsis;
 }
-section:has(#sources) { display: none; }
+.now-source span { display: block; overflow-wrap: anywhere; }
+.now-source [hidden], .now-source[hidden] { display: none; }
 
 /* v1.9.2 Compact Now Playing */
 
@@ -487,8 +519,6 @@ section:has(#sources) { display: none; }
 #presetForm > p {margin:12px 0}
 #presetEditor [hidden] {display:none}
 #vinyl[hidden] {display:none}
-.preset-grid.no-vinyl {grid-template-columns:repeat(3,minmax(0,1fr))}
-.preset-grid.no-vinyl .preset {padding:10px}
 
 /* Independent stereo receiver speaker outputs. */
 .speaker-outputs {
@@ -653,3 +683,75 @@ header.settings-section.dashboard-card {
 .dashboard-card:has(> .section-content[hidden]) > .heading,
 header.settings-section.dashboard-card > .heading {margin-bottom:0}
 header.settings-section.dashboard-card #connection {margin-bottom:4px}
+
+#editFavourites[hidden] {display:none;}
+
+#radioPanel .heading {flex-wrap:wrap;}
+#radioPanel .heading h2 {flex:1 1 150px;min-width:0;}
+#radioPanel .heading .text-btn {white-space:normal;overflow-wrap:anywhere;}
+
+.live-test {background:#164b91;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:650;overflow-wrap:anywhere;}
+.live-test[hidden] {display:none;}
+
+
+/* Player layout: keep the two independent controls together, with no row
+   reserved for a follower's nonexistent source selector. */
+.room-power-controls {display:flex;align-items:center;gap:6px;flex-shrink:0}
+.room-mute {display:grid;place-items:center;flex-shrink:0;min-width:44px;width:44px;height:44px;padding:0}
+.room-mute svg {width:23px;height:23px;display:block}
+.room-mute.muted {background:var(--green-d);border-color:var(--active-border);color:var(--active-text)}
+.room-source select {width:100%;min-height:44px;font-size:16px;text-overflow:ellipsis}
+@media(max-width:400px) {
+    .room-top {gap:6px}
+    .room-top .device-icon {width:34px;height:34px;font-size:19px}
+}
+@media(max-width:360px) {
+    .room-top .device-icon {display:none}
+}
+#operationProgress {
+    position:fixed;inset:0;margin:auto;width:min(calc(100% - 32px),360px);
+    padding:24px;max-height:calc(100% - 32px);overflow:auto;
+    background:var(--panel2);border:1px solid var(--accent-border);color:var(--text);
+    border-radius:16px;box-shadow:0 12px 40px #0008;
+}
+#operationProgress:not([open]) {display:none}
+#operationProgress::backdrop {background:rgb(0 0 0 / 65%)}
+.operation-progress-content {display:flex;flex-direction:column;align-items:center;gap:14px}
+#operationProgressMessage {
+    color:var(--text);font-size:16px;font-weight:600;line-height:1.45;
+    min-width:0;text-align:center;overflow-wrap:anywhere;margin:0;
+}
+.operation-spinner {
+    flex:none;width:32px;height:32px;border:3px solid var(--line);
+    border-top-color:var(--green);border-right-color:var(--green);
+    border-radius:50%;animation:operation-spin .85s linear infinite;
+}
+@keyframes operation-spin {to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce) {
+    .operation-spinner {animation:none}
+}
+
+/* Focused Settings sections; retain the existing dashboard and radio layout. */
+#settings {width:min(calc(100% - 24px),520px)}
+#settings .settings-group {
+    margin:0 0 14px;padding:14px;border:1px solid var(--line);border-radius:14px;
+    background:var(--panel2);min-width:0;
+}
+.settings-group h3 {margin:0 0 10px;color:var(--green);font-size:15px}
+.settings-group p {line-height:1.45;overflow-wrap:anywhere}
+.settings-group #discover {width:100%;margin:10px 0}
+.settings-group .settings-add,.settings-group .settings-name-row {gap:8px;align-items:center}
+.settings-group input:not([type="checkbox"]),.settings-group select {min-width:0;font-size:16px}
+.settings-add input,.settings-name-row input {flex:1;width:0}
+.settings-group .preset-slot > :first-child {min-width:0;overflow-wrap:anywhere}
+.settings-group button {white-space:normal;overflow-wrap:anywhere}
+.settings-group details {margin-top:12px}
+#settingsMessage:not([hidden]) {padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow-wrap:anywhere}
+#settings #diagnostics {max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.empty-setup {display:grid;gap:12px;justify-items:center;text-align:center}
+@media(max-width:360px) {
+    #settings {padding:12px}
+    #settings .settings-group {padding:10px}
+    .settings-group .settings-name-row {flex-wrap:wrap}
+    .settings-name-row input {flex-basis:100%}
+}

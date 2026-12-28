@@ -37,10 +37,15 @@ class Demo:
                     "sound_program": "stereo",
                 },
                 "dist": {"role": "none", "group_id": ZERO, "client_list": []},
+                "spotify_playback": "stop",
                 "radio_layer": 0,
                 "radio_results": [],
                 "radio_station": "Demo Lounge",
-                "radio_presets": [],
+                "radio_presets": [
+                    {"input": "net_radio", "text": name}
+                    for name in ("Demo Lounge", "Demo Jazz", "Demo News")
+                ]
+                + [{"input": "unknown", "text": ""} for _ in range(37)],
                 "radio_recent": ["Demo Lounge"],
             }
 
@@ -114,6 +119,8 @@ class Demo:
         elif path == "main/setMute":
             s["mute"] = p["enable"] == "true"
         elif path == "main/setInput":
+            if p["input"] == "spotify" and s["input"] != "spotify":
+                d["spotify_playback"] = "stop"
             s["input"] = p["input"]
         elif path == "main/setSoundProgram":
             s["sound_program"] = p["program"]
@@ -192,12 +199,7 @@ class Demo:
                 d["radio_station"] = name
                 d["radio_recent"] = list(dict.fromkeys([name, *d["radio_recent"]]))
         elif path == "netusb/getPresetInfo":
-            out = {
-                "preset_info": [
-                    {"input": "net_radio", "text": name} for name in d["radio_presets"]
-                ]
-                + [{"input": "unknown", "text": ""}] * (40 - len(d["radio_presets"]))
-            }
+            out = {"preset_info": d["radio_presets"]}
         elif path == "netusb/getRecentInfo":
             out = {
                 "recent_info": [
@@ -205,19 +207,32 @@ class Demo:
                 ]
             }
         elif path == "netusb/storePreset":
-            d["radio_presets"].append(d["radio_station"])
-        elif path in ("netusb/recallPreset", "netusb/recallRecentItem"):
-            key = "radio_presets" if path.endswith("Preset") else "radio_recent"
-            d["radio_station"] = d[key][p["num"] - 1]
+            d["radio_presets"][p["num"] - 1] = {
+                "input": "net_radio",
+                "text": d["radio_station"],
+            }
+        elif path == "netusb/clearPreset":
+            d["radio_presets"][p["num"] - 1] = {"input": "unknown", "text": ""}
+        elif path == "netusb/movePreset":
+            slots = d["radio_presets"]
+            slots.insert(p["to"] - 1, slots.pop(p["from"] - 1))
+        elif path == "netusb/recallPreset":
+            d["radio_station"] = d["radio_presets"][p["num"] - 1]["text"]
+        elif path == "netusb/recallRecentItem":
+            d["radio_station"] = d["radio_recent"][p["num"] - 1]
         elif path == "netusb/getPlayInfo":
             out = {
                 "input": s["input"],
                 "artist": d["radio_station"],
                 "track": "Demo internetradio",
-                "playback": "play",
+                "playback": d["spotify_playback"]
+                if s["input"] == "spotify"
+                else "play",
+                "attribute": 29,
             }
         elif path == "netusb/setPlayback":
-            pass
+            if s["input"] == "spotify" and p["playback"] in ("play", "pause"):
+                d["spotify_playback"] = p["playback"]
         else:
             raise Error("Onbekend demo-eindpunt: " + path)
         return json.loads(json.dumps({"response_code": 0, **out}))

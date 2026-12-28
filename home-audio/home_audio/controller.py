@@ -1,20 +1,44 @@
 import concurrent.futures
+from copy import deepcopy
 from typing import cast
 
+from .dashboard_groups import activate_group_shortcut, group_shortcuts
 from .demo import Demo
 from .groups import GroupController
 from .media import playback, radio_action
+from .player_power import change_mute, change_power, context
 from .preset_config import delete_preset, save_preset
 from .presets import activate_preset, vinyl
-from .room_names import import_names, save_settings
+from .room_names import import_names, save_settings, settings_context
+from .sources import select_leader_input, source_menus
 from .speakers import switch_speaker
+from .standby import (
+    dashboard_available,
+    dashboard_context,
+    dashboard_power,
+    remember_player_off,
+)
 from .transport import discover
-from .types import Error, JsonObject
+from .types import Error, JsonObject, Preset
 
 
 class Controller(GroupController):
+    last_activated_preset: Preset | None = None
+
+    def state(self) -> JsonObject:
+        state = super().state()
+        state["settings_context"] = settings_context(self)
+        state["power_context"] = context(state["devices"])
+        state["dashboard_context"] = dashboard_context(self, state["power_context"])
+        state["dashboard_power_available"] = dashboard_available(self, state["devices"])
+        state["source_menus"] = source_menus(self, state["devices"])
+        state["group_shortcuts"] = group_shortcuts(self, state["devices"])
+        return state
+
     def vinyl(self) -> str:
-        return vinyl(self)
+        result = vinyl(self)
+        self.last_activated_preset = None
+        return result
 
     def dispatch(self, b: JsonObject) -> str:
         action = b.get("action")
@@ -54,27 +78,61 @@ class Controller(GroupController):
         if action == "delete_preset":
             return delete_preset(self, b.get("id"))
         if action == "activate_preset":
-            return activate_preset(self, b["id"])
+            result = activate_preset(self, b["id"])
+            self.last_activated_preset = deepcopy(
+                next(p for p in self.cfg.get("presets", []) if p["id"] == b["id"])
+            )
+            return result
 
-        if action in ("radio_select", "radio_save"):
+        if action in ("radio_select", "radio_save", "radio_move", "radio_remove"):
             return radio_action(self, action, b)
 
         if action == "speaker":
             return switch_speaker(self, b)
+        if action == "dashboard_power":
+            result = dashboard_power(
+                self, b.get("dashboard_context"), self.last_activated_preset
+            )
+            if result == "Luisterselectie hervat.":
+                selection = self.cfg.get("standby_selection", {})
+                self.last_activated_preset = (
+                    deepcopy(cast(Preset, selection["preset"]))
+                    if selection.get("kind") == "preset"
+                    else None
+                )
+            return result
         if action == "device":
+            if b["kind"] == "mute":
+                return change_mute(self, b["ip"], b["value"], b.get("device_id"))
+            if b["kind"] == "source":
+                return select_leader_input(
+                    self,
+                    b["ip"],
+                    b["value"],
+                    b.get("power_context"),
+                    b.get("menu", "player"),
+                )
+            if b["kind"] == "power":
+                return change_power(
+                    self,
+                    b["ip"],
+                    b["value"],
+                    b.get("power_context"),
+                    lambda house, ip: remember_player_off(
+                        self, house, ip, self.last_activated_preset
+                    ),
+                )
             self.setting(b["ip"], b["kind"], b["value"])
             return "Opdracht verzonden."
         if action == "group":
             return self.group(b["leader"], b["peers"])
-        if action == "whole":
-            leader = self.known(b["leader"])
-            return self.group(
-                leader,
-                [ip for ip in self.cfg["devices"] if ip != leader],
-                name="Hele huis",
+        if action in ("whole", "resync"):
+            result = activate_group_shortcut(
+                self, action, b.get("power_context"), b.get("leader"), b.get("source")
             )
-        if action == "resync":
-            return self.resync(b["leader"], b["peers"])
+            if action == "whole":
+                self.last_activated_preset = None
+            return result
         if action == "unlink":
             self.detach([self.known(x) for x in b["ips"]], self.topology())
             return "Betrokken groepen ontkoppeld."

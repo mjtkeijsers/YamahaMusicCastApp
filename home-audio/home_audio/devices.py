@@ -113,7 +113,7 @@ class DeviceController:
             "functions": z.get("func_list", []),
             "volume_range": rng,
             "link_server": "main"
-            in f.get("distribution", {}).get("server_zone_list", ["main"]),
+            in f.get("distribution", {}).get("server_zone_list", []),
         }
         return meta
 
@@ -124,12 +124,30 @@ class DeviceController:
         if old_id:
             for prev, record in list(self.cfg["devices"].items()):
                 if prev != ip and record.get("device_id") == old_id:
-                    self.cfg["devices"][ip] = self.cfg["devices"].pop(prev)
+                    # A rediscovered identity keeps its saved card position.
+                    self.cfg["devices"] = {
+                        (ip if key == prev else key): value
+                        for key, value in self.cfg["devices"].items()
+                        if key != ip
+                    }
                     self.meta.pop(prev, None)
                     for key in ("main", "satellite"):
                         if self.cfg[key] == prev:
                             self.cfg[key] = ip
-        self.cfg["devices"].setdefault(ip, {"name": m["room"]})
+        if ip not in self.cfg["devices"]:
+            # New installations read the same explicit main-zone name as iOS.
+            # Known devices keep deliberate local aliases until explicit import.
+            try:
+                current = self.api(ip, "system/getNameText", {"id": "main"})
+                if (
+                    current.get("id") == "main"
+                    and isinstance(current.get("text"), str)
+                    and current["text"].strip()
+                ):
+                    m["room"] = current["text"]
+            except Error:
+                pass  # Older firmware may only expose the aggregate name list.
+            self.cfg["devices"][ip] = {"name": m["room"]}
         self.cfg["devices"][ip]["device_id"] = old_id
         self.meta[ip] = m
         self.save()
@@ -180,9 +198,7 @@ class DeviceController:
         return {
             "devices": devices,
             "presets": self.cfg.get("presets", []),
-            "show_vinyl": self.cfg.get(
-                "show_vinyl", bool(self.cfg["main"] and self.cfg["satellite"])
-            ),
+            "show_vinyl": self.cfg.get("show_vinyl", bool(self.cfg["main"])),
             "vinyl_art": art_revision(self.cfg),
             "main": self.cfg["main"],
             "satellite": self.cfg["satellite"],

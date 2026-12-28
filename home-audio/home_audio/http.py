@@ -6,14 +6,18 @@ from urllib.parse import parse_qs, urlsplit
 
 from .controller import Controller
 from .i18n import browser_catalogue, localize_response
-from .radio_search import radio_search
+from .radio_artwork import RadioArtworkCache
+from .radio_search import verified_radio_search
 from .transport import local_ip
 from .types import ROOT, Error, JsonObject
 from .vinyl_art import MAX_ART_REQUEST, art_revision, read_art, set_art
 
 
-def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
+def make_handler(
+    controller: Controller, *, live_test: bool = False
+) -> type[BaseHTTPRequestHandler]:
     token = secrets.token_urlsafe(32)
+    radio_art = RadioArtworkCache()
 
     class Handler(BaseHTTPRequestHandler):
         def send(
@@ -72,6 +76,13 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
                     return self.send({"recent": recent, "presets": presets})
                 except Exception as e:
                     return self.send({"error": str(e)}, 400)
+            if path == "/api/radio-artwork":
+                try:
+                    query = parse_qs(urlsplit(self.path).query)
+                    image, mime = radio_art.get(query.get("url", [""])[0])
+                    return self.send(image, ctype=mime)
+                except Error as exc:
+                    return self.send({"error": str(exc)}, 404)
             if path == "/api/vinyl-art":
                 with controller.lock:
                     art = read_art(controller.cfg)
@@ -85,9 +96,22 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
                 return self.send(
                     browser_catalogue(), ctype="application/javascript; charset=utf-8"
                 )
+            if path == "/":
+                page = (ROOT / "static" / "index.html").read_bytes()
+                if controller.demo or live_test:
+                    # Select both icons before any JavaScript runs, including
+                    # Safari's Add to Home Screen flow.
+                    page = page.replace(
+                        b"/classic-linux.png?v=1", b"/classic-blue.png?v=1"
+                    )
+                if live_test and not controller.demo:
+                    page = page.replace(
+                        b'id="liveTest" class="live-test" hidden',
+                        b'id="liveTest" class="live-test"',
+                    )
+                return self.send(page, ctype="text/html; charset=utf-8")
             files = {
                 "/i18n.js": ("i18n.js", "application/javascript; charset=utf-8"),
-                "/": ("index.html", "text/html; charset=utf-8"),
                 "/app.js": ("app.js", "application/javascript; charset=utf-8"),
                 "/room-order.js": (
                     "room-order.js",
@@ -95,7 +119,9 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
                 ),
                 "/style.css": ("style.css", "text/css; charset=utf-8"),
                 "/icon.svg": ("icon.svg", "image/svg+xml"),
+                "/classic-linux.png": ("classic-linux.png", "image/png"),
                 "/classic-silver.png": ("classic-silver.png", "image/png"),
+                "/classic-blue.png": ("classic-blue.png", "image/png"),
             }
             if path in files:
                 name, ctype = files[path]
@@ -143,7 +169,7 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
                     elif self.path == "/api/radio-search":
                         if not isinstance(b, dict):
                             raise Error("Ongeldige aanvraag.")
-                        result = radio_search(controller, b)
+                        result = verified_radio_search(controller, b)
                     else:
                         result = {"message": controller.dispatch(b)}
                 self.send(result)
@@ -155,7 +181,13 @@ def make_handler(controller: Controller) -> type[BaseHTTPRequestHandler]:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--demo", action="store_true")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--demo", action="store_true")
+    mode.add_argument(
+        "--live-test",
+        action="store_true",
+        help="Blue test icon and warning; commands affect real Yamaha players.",
+    )
     p.add_argument("--host", default="0.0.0.0")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--config", default=str(ROOT / "config.json"))
@@ -163,11 +195,19 @@ def main() -> None:
     c = Controller(args.demo, args.config)
     print(
         f"Home Audio: http://127.0.0.1:{args.port} | "
-        + ("DEMO" if args.demo else "LIVE"),
+        + (
+            "DEMO"
+            if args.demo
+            else "LIVE TEST — REAL PLAYERS"
+            if args.live_test
+            else "LIVE"
+        ),
         flush=True,
     )
     print(
         "Op iPhone: gebruik het LAN IPv4-adres van deze computer. Alleen vertrouwd thuisnetwerk.",
         flush=True,
     )
-    ThreadingHTTPServer((args.host, args.port), make_handler(c)).serve_forever()
+    ThreadingHTTPServer(
+        (args.host, args.port), make_handler(c, live_test=args.live_test)
+    ).serve_forever()

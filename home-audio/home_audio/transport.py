@@ -35,6 +35,14 @@ def call(
 ) -> JsonObject:
     url = "http://" + local_ip(ip) + "/YamahaExtendedControl/v1/" + path
     if params:
+        # Match the native client: integer volume steps must not be sent as "25.0".
+        volume = params.get("volume")
+        if (
+            path == "main/setVolume"
+            and isinstance(volume, float)
+            and volume.is_integer()
+        ):
+            params = {**params, "volume": int(volume)}
         url += "?" + urlencode(params)
     req = Request(
         url,

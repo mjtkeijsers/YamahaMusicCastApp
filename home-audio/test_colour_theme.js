@@ -80,7 +80,7 @@ test('every theme defines the full palette, with readable text and accent button
 test('theme selector only appears in Settings, after Language, with all translations',()=>{
     const html=fs.readFileSync(require.resolve('./static/index.html'),'utf8');
     assert.equal((html.match(/id="themeSelect"/g)||[]).length,1);
-    const settings=html.split('<dialog id="settings">')[1].split('</dialog>')[0];
+    const settings=html.match(/<dialog id="settings"[^>]*>([\s\S]*?)<\/dialog>/)[1];
     assert.match(settings,/id="languageSelect"[\s\S]*id="themeSelect"[\s\S]*id="discover"/);
     const selector=settings.match(/<select id="themeSelect">([\s\S]*?)<\/select>/)[1];
     const catalogue=require('./static/translations.json').ui;

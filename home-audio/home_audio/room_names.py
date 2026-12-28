@@ -1,5 +1,7 @@
 """Names are display labels; listening presets bind to Yamaha device IDs."""
 
+import hashlib
+import json
 from typing import TYPE_CHECKING
 
 from .speakers import validate_speaker_names
@@ -9,24 +11,22 @@ if TYPE_CHECKING:
     from .devices import DeviceController
 
 
-def _read_yamaha_name(controller: "DeviceController", ip: str) -> str:
+def _check_identity(controller: "DeviceController", ip: str) -> str:
     controller.known(ip)
-    # Check the physical identity before trusting or writing a name at this IP.
-    info = controller.api(ip, "system/getDeviceInfo")
-    identity = info.get("device_id")
-    record = controller.cfg["devices"][ip]
-    expected = record.get("device_id") or controller.meta.get(ip, {}).get("device_id")
-    if (
-        not isinstance(identity, str)
-        or not identity
-        or (expected and expected != identity)
-    ):
+    identity = controller.api(ip, "system/getDeviceInfo").get("device_id")
+    expected = controller.cfg["devices"][ip].get("device_id")
+    if not isinstance(identity, str) or not identity or identity != expected:
         raise Error(f"{ip}: apparaat-ID gewijzigd of onbekend; zoek apparaten opnieuw.")
+    return identity
+
+
+def _read_yamaha_name(controller: "DeviceController", ip: str) -> str:
+    # Validate the saved physical identity before trusting the receiver name.
+    _check_identity(controller, ip)
     info = controller.api(ip, "system/getNameText", {"id": "main"})
     name = info.get("text")
     if info.get("id") != "main" or not isinstance(name, str) or not name.strip():
         raise Error(f"{ip}: Yamaha-naam ontbreekt.")
-    record["device_id"] = identity
     return name
 
 
@@ -36,8 +36,26 @@ def _remember_name(controller: "DeviceController", ip: str, name: str) -> None:
         controller.meta[ip]["room"] = name
 
 
+def settings_context(controller: "DeviceController") -> str:
+    """Bind the settings form to shared saved settings, not live power or volume."""
+    cfg = controller.cfg
+    values = [
+        cfg["devices"],
+        cfg["main"],
+        cfg["satellite"],
+        cfg.get("show_vinyl"),
+        cfg.get("speaker_names", {}),
+    ]
+    return hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()
+
+
 def save_settings(controller: "DeviceController", b: JsonObject) -> str:
-    main, sat = b.get("main", ""), b.get("satellite", "")
+    if "settings_context" in b and b["settings_context"] != settings_context(
+        controller
+    ):
+        raise Error("Instellingen gewijzigd; open Instellingen opnieuw.")
+    main = b.get("main", controller.cfg["main"])
+    sat = b.get("satellite", controller.cfg["satellite"])
     for ip in (main, sat):
         if ip:
             controller.known(ip)
@@ -58,33 +76,43 @@ def save_settings(controller: "DeviceController", b: JsonObject) -> str:
         if not isinstance(raw, str):
             raise Error("Ongeldige naam.")
         value = raw.strip()
-        if value == controller.cfg["devices"][ip]["name"]:
-            names[ip] = value
-        elif sync:
-            if not value or len(value.encode("utf-8")) > 64:
-                raise Error(f"{ip}: gebruik 1 tot 64 UTF-8 bytes voor de Yamaha-naam.")
-            names[ip] = value
-        else:
-            names[ip] = value[:60] or ip
+        names[ip] = (
+            value
+            if sync or value == controller.cfg["devices"][ip]["name"]
+            else value[:60] or ip
+        )
     speaker_names = validate_speaker_names(controller, b.get("speaker_names", {}))
 
     if sync:
-        changed = {
-            ip: value
-            for ip, value in names.items()
-            if value != controller.cfg["devices"][ip]["name"]
+        # Compare *every* configured room, even when its local field was untouched.
+        names = {
+            ip: names.get(ip, record["name"].strip())
+            for ip, record in controller.cfg["devices"].items()
         }
+        identities = [
+            record.get("device_id") for record in controller.cfg["devices"].values()
+        ]
+        if any(not identity for identity in identities) or len(set(identities)) != len(
+            identities
+        ):
+            raise Error("Apparaat-ID gewijzigd; zoek apparaten opnieuw.")
+        for ip, value in names.items():
+            if not value or len(value.encode("utf-8")) > 64:
+                raise Error(f"{ip}: gebruik 1 tot 64 UTF-8 bytes voor de Yamaha-naam.")
         # Complete all read-only validation before doing any hardware writes.
-        existing = {ip: _read_yamaha_name(controller, ip) for ip in changed}
+        existing = {ip: _read_yamaha_name(controller, ip) for ip in names}
         saved = []
-        for ip, value in changed.items():
+        for ip, value in names.items():
+            if existing[ip] == value:
+                continue
             try:
-                if existing[ip] != value:
-                    controller.api(
-                        ip, "system/setNameText", body={"id": "main", "text": value}
-                    )
-                    if _read_yamaha_name(controller, ip) != value:
-                        raise Error("Yamaha-naam niet bevestigd.")
+                _check_identity(controller, ip)
+                controller.api(
+                    ip, "system/setNameText", body={"id": "main", "text": value}
+                )
+                if _read_yamaha_name(controller, ip) != value:
+                    raise Error("Yamaha-naam niet bevestigd.")
+                # Persist only confirmed hardware changes if a later receiver fails.
                 _remember_name(controller, ip, value)
                 controller.save()
                 saved.append(value)
@@ -94,9 +122,8 @@ def save_settings(controller: "DeviceController", b: JsonObject) -> str:
                     f"Naamwijziging niet voltooid voor {ip}. Bevestigd: {done}. "
                     f"Haal namen opnieuw op als de Yamaha mogelijk is gewijzigd. {exc}"
                 ) from exc
-    else:
-        for ip, value in names.items():
-            controller.cfg["devices"][ip]["name"] = value
+    for ip, value in names.items():
+        _remember_name(controller, ip, value)
 
     controller.cfg.update(main=main, satellite=sat)
     if show_vinyl is not None:
@@ -106,6 +133,8 @@ def save_settings(controller: "DeviceController", b: JsonObject) -> str:
             labels
         )
     controller.save()
+    if sync:
+        return "Instellingen opgeslagen; Yamaha-namen bevestigd."
     return "Instellingen opgeslagen."
 
 

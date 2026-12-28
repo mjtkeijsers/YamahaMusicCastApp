@@ -1,6 +1,6 @@
 # Home Audio — Installation and usage guide
 
-**Application version: v3.0.3** · [Project overview and screenshots](../README.md)
+**Version: v4.0.0** · [Project overview and screenshots](../README.md)
 
 Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
@@ -15,6 +15,8 @@ Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Ya
 The original installation uses two R-N602 receivers, one R-N402D receiver and two YAS-306 soundbars on a seven-node Deco M9 Plus mesh. The general controls use reported device capabilities; other MusicCast models have not been tested.
 
 ## Installation on Ubuntu
+
+Upgrading an existing installation? Read the [4.0.0 release notes and backup/rollback instructions](../docs/4.0.0-release-notes.md) first.
 
 Clone the repository, then enter the application directory (authenticate if required):
 
@@ -31,7 +33,7 @@ If necessary, install Python using `sudo apt install python3`. The server does n
 python3 server.py --demo --host 127.0.0.1
 ```
 
-Open http://127.0.0.1:8765 on the same computer. Demo mode simulates Yamaha devices and does not send commands to your real receivers or persist their configuration. Use Settings → Manage presets to create up to three listening presets in demo mode. Stop with Ctrl+C.
+Open http://127.0.0.1:8765 on the same computer. Demo mode simulates Yamaha devices and does not send commands to your real receivers or persist their configuration. Use Settings → Presets to create up to six listening presets in demo mode. Stop with Ctrl+C.
 
 ### Start the live service
 
@@ -55,12 +57,22 @@ For manual operation, `python3 server.py --host 192.168.1.63 --port 8765` starts
 
 Use a local firewall rule restricted to the actual trusted subnet if needed. Do not forward the port to the internet.
 
+### Parallel live testing
+
+To test a development worktree with real Yamaha players, copy the production `home-audio/config.json` into that worktree's own `home-audio/config.json` (do not overwrite an existing test configuration), then launch the development server on another LAN port:
+
+```bash
+python3 home-audio/server.py --live-test --host 192.168.1.63 --port 8766
+```
+
+The blue icon and a persistent live-test banner distinguish the development server from the production silver icon with a small penguin badge. Unlike demo mode, this sends real receiver commands. Although local configurations are independent, both servers control the same physical players and stored Yamaha radio presets. Avoid simultaneous commands from production and test; deleting or moving receiver favourites changes them for both servers.
+
 ## iPhone setup
 
 1. Connect the iPhone to the same normal home Wi-Fi (not an isolated guest network).
 2. Open `http://192.168.1.63:8765` in Safari, replacing the IP address as appropriate.
 3. Use Share → Add to Home Screen; choose Open as Web App if offered.
-4. Open Home Audio from its Classic Silver Hi-Fi icon.
+4. Open Home Audio from its Classic Silver Hi-Fi icon with the small penguin badge. In demo and live-test modes the receiver icon has a blue background, both on the Home Screen and in browser tabs. If the Home Screen icon is cached, remove only that shortcut and add it again.
 
 The server must remain available. This is a local web app, not an offline or native iOS application. Music continues playing on Yamaha devices even if the web app closes.
 
@@ -72,15 +84,17 @@ The server must remain available. This is a local web app, not an offline or nat
 4. Give each device a unique, recognisable room name.
 5. Assign Main (turntable input) and Satellite (RCA cable to the second receiver), and save the settings.
 
-Room names are local aliases by default. Edit them in Settings; select **Save changed names on Yamaha devices too** to write only the edited names to the devices as well (maximum 64 UTF-8 bytes, non-empty). The app checks device identity and reads each name back before saving it locally. If a batch fails after some successful writes, already confirmed names are retained; the error identifies the failed device. Use **Import Yamaha names** to explicitly replace local aliases with the actual Yamaha names. Import is read-only on the hardware and only applies locally if all names can be read. An unreachable device is not automatically powered on.
+Settings groups Appearance, Rooms, Vinyl, and all six Presets. Room/Vinyl/speaker edits are saved with **Save settings**; browser language and colour theme, preset edits and Vinyl artwork keep their existing immediate-save behavior. Draft room and Vinyl fields are retained when discovering, adding or forgetting devices or visiting the preset editor. A stale shared settings form must be reopened before saving. An empty player list links directly to the discovery/manual-IP setup.
 
-The Yamaha API changes the main-zone and network names together; MusicCast and Spotify may need to refresh. The checkbox defaults to off each time Settings opens.
+Room names are local aliases by default. Select **Save all room names to Yamaha devices** to compare every configured receiver, even unedited fields, and write only actual differences (maximum 64 UTF-8 bytes, non-empty). All identities, desired names and actual names are validated before the first write; each changed receiver's identity is checked again and its name is read back before saving it locally. If a batch fails after some successful writes, already confirmed names are retained; the error identifies the failed device. Use **Import Yamaha names** to explicitly replace local aliases with the actual Yamaha names. Import is read-only on the hardware and only applies locally if all names can be read. An unreachable device is not automatically powered on.
+
+The Yamaha API changes the main-zone and network names together; MusicCast and Spotify may need to refresh. A successful synchronized save explicitly confirms Yamaha names. Other browsers of the same running server receive its saved names on refresh. Separate server installations and the native iOS app retain their locally configured aliases during rediscovery; use their explicit **Import Yamaha names** action to refresh them. A newly added device reads the explicit main-zone name, matching the native client, with aggregate-name/model fallback when unavailable. The checkbox defaults to off each time Settings opens.
 
 Reserve the server and device IP addresses in your router, especially on a mesh network. The local `config.json` stores the device list and assignments; it is intentionally excluded from Git. Back it up separately; never commit your runtime configuration. Device controls and available inputs depend on firmware capabilities.
 
 ## Searching Internet radio
 
-When the active receiver or soundbar is playing Net Radio, tap **Search radio stations** in its own row below the favourites grid. The compact search dialog dismisses the keyboard on submission and leaves margins on small screens. Enter a station name or keyword, such as `christmas` or `lounge`. Results come from the device’s Net Radio catalogue, not the saved or recently played stations. Station thumbnails are displayed when supplied by the device. Use **More results** to browse the next page, and select a station to start playback without altering the current group. The query is case-insensitive; results depend on the Yamaha firmware and catalogue service. If the device does not advertise a search entry, the app reports that search is unsupported. Saved favourites and recent history remain available in separate grids of up to nine stations each. To store the currently playing station, use **+ Save current** above the favourites grid. No presets are removed by the nine-item display limit.
+When the active receiver or soundbar is playing Net Radio, tap **Search radio stations** in its own row below the favourites grid. The compact search dialog dismisses the keyboard on submission and leaves margins on small screens. Enter a station name or keyword, such as `christmas` or `lounge`. Results come from the device’s Net Radio catalogue, not the saved or recently played stations. Station thumbnails are displayed when supplied by the device. Use **More results** to browse the next page, and select a station to start playback without altering the current group. The query is case-insensitive; results depend on the Yamaha firmware and catalogue service. If the device does not advertise a search entry, the app reports that search is unsupported. Saved favourites and recent history remain available in separate grids of up to eight favourites and eight recent stations. To store the currently playing station, use **+ Save current** above the favourites grid. After eight radio favourites, saving another station is refused with a localized message; delete an unwanted radio favourite first. Non-radio slots do not count toward the radio limit, and no existing preset is removed automatically.
 
 ## Colour theme
 
@@ -93,28 +107,55 @@ Français or 繁體中文 (Traditional Chinese). The change is immediate, no Sav
 browser storage. Dutch remains the default; each browser or installed web app can use its
 own language without changing shared device settings. User-defined names, preset names,
 music metadata, station names, protocol identifiers, and custom input labels are not
-translated. Native operating-system dialogs and unrecognized technical device errors
+translated (PHONO uses a fixed label). Native operating-system dialogs and unrecognized technical device errors
 retain their original language.
 
 ## Dashboard layout
 
-Tap a section heading or its chevron to expand or collapse Presets, Radio favourites, Media Players and Create group. Recently played radio stations have their own independent disclosure. Collapsed sections use compact themed cards. Expanded sections have no surrounding card, allowing their controls to use the full available width. Create group starts collapsed; the other sections start expanded. Now Playing and master volume always remain visible. Tap the always-visible Settings row (theme-coloured gear icon) to open the settings dialog directly. Each browser remembers its own layout locally, even after reloading or switching languages. Collapsing a section hides its controls without changing playback, device settings, or polling behaviour.
+**Editing radio favourites:** Long-press a favourite (or select **Edit favourites**) to enter edit mode without playing the station. The favourites wobble unless reduced motion is enabled. Drag a favourite to another tile and release to move it; the preview is local and only the drop sends a receiver command. On touch browsers that cancel dragging during the first long press, release to leave edit mode active and then drag. Keyboard and mouse users can also use the arrow buttons to move one position at a time. The grey minus button removes the favourite from its actual receiver slot. Tap **Done**, press Escape or tap outside the grid to leave edit mode; an outside tap is consumed rather than playing another station or operating a control. The receiver list is checked before every edit and read back afterwards. A move crossing a non-radio preset is rejected rather than shifting it; stale edits and unconfirmed writes are reported and the favourites are refreshed without retrying the write. Demo mode includes three simulated stations for safe testing.
+
+Tap a section heading or its chevron to expand or collapse Presets, Radio favourites and Media Players. Recently played radio stations have their own independent disclosure. Collapsed sections use compact themed cards. Expanded sections have no surrounding card, allowing their controls to use the full available width. These sections start expanded. Now Playing and master volume always remain visible. Tap the always-visible Settings row at the bottom of the dashboard (theme-coloured gear icon) to open the settings dialog directly. Each browser remembers its own layout locally, even after reloading or switching languages. Collapsing a section hides its controls without changing playback, device settings, or polling behaviour.
 
 ## Everyday controls
 
 | Control | Behaviour |
 | --- | --- |
-| Now Playing | Prefers the powered-on Main receiver, otherwise the only active room when there is one. Shows track, artist, album and artwork when metadata is available. |
+| Now Playing | Uses the verified active leader when available. Shows track, artist, album and artwork when metadata is available. |
 | Playback | Previous, play/pause and next when the source reports support for the command. Spotify Connect can still be used to select music. |
 | Master volume | Adjusts the current linked group, the active RCA vinyl pair or the selected playback device. Relative per-room volume offsets are preserved where possible, within device limits. |
-| Media Players | Per-device power, volume, mute and source list. Sliders send coalesced updates while being moved. Room cards dynamically prioritize the current group leader, linked receivers and soundbars, other active rooms, then standby and offline devices. Saved device order is unchanged. |
+| Media Players | Automatic power/group lifecycle, individual volume, mute and the verified active leader’s source list. Sliders send coalesced updates while being moved. Room cards keep the saved device order across power, grouping, and connectivity changes; rediscovery at a new IP preserves the same position. Capability-aware mute sits beside power and verifies the target identity and actual mute status. |
 | Sound Field | Choose firmware-reported modes when supported (for example Stereo on the YAS-306). |
 | Speakers A/B | Independently switch supported stereo receiver outputs. Highlighted buttons indicate the active speaker outputs; status is read from the receiver. Unavailable or standby controls are disabled. |
-| Quick Link / Unlink | Add or remove individual rooms from the current MusicCast group. A warning is retained for PHONO over MusicCast. |
-| Radio favourites | When the playback target is on Net Radio, select one of up to nine recent or saved stations per grid, or use **Search radio stations** to find new stations. Save the playing station in an available Yamaha preset slot. The display limit does not delete presets. |
-| Create group | Manually choose a group leader and members. Confirmations remain for manual regrouping and unlinking. |
+| Radio favourites | When the playback target is on Net Radio, select one of up to eight saved or eight recent stations, or use **Search radio stations** to find new stations. Save the playing station in an available Yamaha preset slot, up to eight radio favourites. No existing preset is overwritten. |
 
-Long titles scroll only when necessary; short titles stay still. The interface respects the operating system's Reduce Motion preference. The central source selector is intentionally hidden because every room has its own source dropdown.
+Long titles scroll only when necessary; short titles stay still. The interface respects the operating system's Reduce Motion preference. Now Playing and the active leader’s room card have separate source menus; followers and standby rooms have no source selector. The player card independently checks the reported distribution role, and a change of source or group replaces even a focused obsolete selector. After upgrading, fully reload any already-open home-screen app.
+
+
+### Automatic player power
+
+- From all standby, power on one room: its verified usable volume range starts at 25%, rounded to its advertised step and current maximum.
+- With exactly one active MusicCast source, power on another room to link it to that leader at the leader’s current usable-range percentage. Power off a follower to unlink it before standby without adjusting volume; power off a leader to detach and stop only its own group.
+- Power acts on a fresh identity, power and distribution snapshot. A stale dashboard, missing device, incompatible link capability, external AirPlay source or competing active sources can prevent automatic linking before any write. When the house begins with competing standalone sources (for example after a physical control or failed join), select an exclusive listening preset, use Now Playing all-off, or turn off the extra rooms before joining another player.
+- On wake, the server confirms power with up to 21 read attempts and waits two seconds for Yamaha control readiness, matching the native RC1. Whole-number volume settings are encoded as integers; fractional steps are preserved. No volume command is sent if the receiver already has the desired volume. The same wake grace is used by exclusive presets, explicit resume, Whole House and Resync.
+- The individual player power button opens a centered, localized dialog with the player name immediately for both wake and standby; the spinner is above the message. Now Playing all-off and explicit resume, preset activation, Vinyl, Whole House and Resync also use a dialog with dimmed background. Power progress stays visible through the command and a fresh status read (including when an older poll is in flight), then closes without an additional generic success toast. The dialog prevents conflicting interaction while the request is in flight, supports reduced motion, and leaves errors visible. Mute and volume updates do not open a dialog or move the player cards. The former manual Link/Unlink buttons are no longer in the player cards.
+- Dormant standalone client IDs are cleared only for the player explicitly being woken. Power and distribution writes are not retried automatically; if confirmation fails, inspect the actual state before trying again. The manual Create group panel and All off shortcut are no longer displayed; use player power, presets or the explicit Now Playing power action.
+
+
+### Verified Now Playing standby and resume
+
+The Now Playing power button switches all verified active scopes to standby, including a configured RCA Vinyl pair or independent players activated by physical controls. The app follows the one-source simplicity paradigm: app room power joins the single verified active source rather than creating independent playback, a room can leave the group, and an exclusive preset restores the one-source configuration by putting unselected rooms in standby. Competing sources block automatic joining, source selection and radio/transport commands, not the explicit whole-house standby action. Unknown identities, inconsistent topology or unsupported required power controls still block unsafe operations. Only a single valid listening selection is remembered when all players are confirmed off; when independent sources were active, no selection is guessed and any previous resume selection is cleared. A last leader's individual power-off also remembers a verified selection when the entire household enters standby.
+
+The server remembers a matching saved preset (including the selected preset's starting volumes), an unsaved manual group and source without guessed starting volumes, or the original Main/optional Satellite Vinyl identities. Presets that have been edited or deleted, unknown/replaced devices, changed Vinyl assignments and incompatible capabilities prevent resume. The button restores only by explicit request; reloading the browser, starting the server or polling devices never wakes players.
+
+The optional `standby_selection` field is stored in the worktree's own `config.json` only after a confirmed shutdown. Keep this file private and retain a backup before using the development version. A failed write/readback is reported and never retried automatically: check the real devices and refresh before retrying. Older versions ignore the new field; restore the pre-upgrade backup if rolling back the configuration.
+
+### Verified source selection and Spotify
+
+Source changes are available only for the verified active leader. Now Playing offers radio and Spotify first; in a linked group it additionally offers only the supported network/media inputs (Juke, Qobuz, Tidal, Deezer, server, Bluetooth and USB). A standalone player and the leader’s room card offer all supported selectable inputs; AirPlay, Napster and MusicCast Link are never offered. PHONO is a fixed label in Now Playing, while the leader's room card can select a different supported source. Current external AirPlay is still displayed, and an explicit supported preset may replace it. The radio panels sit directly below Now Playing.
+
+The observed household context and freshly read capabilities must still match when a source selection is submitted. Selecting a different source explicitly, activating a Spotify preset or explicitly resuming a Spotify selection waits for the selected input and Spotify play-info readiness. Already playing Spotify needs no play command. Otherwise the server sends at most one play command after readiness and verifies readback; a timeout or changed topology is reported, not silently retried. Selecting the already active source is a no-op, so paused Spotify is not restarted by selecting the same input, polling, refresh or an external source change. Use play/pause for an intentional playback change. An explicit preset or resume may start paused Spotify.
+
+Vinyl, saved presets and standby resume share the verified exclusive activation path: matching active linked groups are retained, affected distributions are detached and only targeted dormant clients have stale IDs cleared. All unused rooms must be confirmed in standby before new playback. The receiver/service can still decline or fail to confirm playback; check actual state before retrying.
 
 ## Speaker A/B outputs
 
@@ -124,10 +165,11 @@ Receivers that return boolean `speaker_a` and/or `speaker_b` status in `system/g
 
 | Preset | Behaviour |
 | --- | --- |
-| Vinyl | Detaches all known MusicCast groups, powers on the configured Main and Satellite if necessary, selects PHONO on Main and CD (`line_cd` where advertised, otherwise `cd`) on Satellite, and puts all other known rooms into standby. The RCA cable carries the sound; no digital Link is created between the pair. |
-| Whole house | Uses Main as leader and links all other configured rooms. |
-| Resync | Rebuilds the current MusicCast group to recover from synchronisation problems. It does not measure or change Yamaha's audio buffering or timing. |
-| All off | Places all known devices in standby. |
+| Vinyl | Detaches known MusicCast groups and puts unused rooms into confirmed standby before powering on Main and the optional Satellite, selecting PHONO on Main and CD (`line_cd` where advertised, otherwise `cd`) on Satellite. The RCA cable carries the sound; no digital Link is created between the pair. |
+| Whole house | Links all configured compatible rooms to the verified active leader. From all standby, uses the first eligible saved player with a supported source. Its subtitle displays the active source. |
+| Resync | Rebuilds the verified active group only, preserving its source, membership, name and volumes. It does not measure or change Yamaha's audio buffering or timing. |
+
+Both group shortcuts require a fresh observed household context and verified identities, supported inputs and complete distribution topology. Unavailable, incompatible, ambiguous or externally changed sources are refused rather than silently switching the leader. A supported preset can resolve competing active sources. A complete Whole House group is retained; Resync deliberately rebuilds only its current group. Targeted stale standby client IDs are released with confirmation before wake. Neither shortcut writes volumes, changes the leader input or starts Spotify. A failed write is not automatically repeated or rolled back; inspect actual player state before retrying. Preset activation has a named progress notice throughout the command and refresh. The retired manual grouping API commands remain for isolated legacy compatibility but have no dashboard controls.
 
 Example user-configured presets (not built-in defaults):
 
@@ -137,13 +179,13 @@ Example user-configured presets (not built-in defaults):
 | Daily Spots | Woonkamer Receiver RN602 as leader, linked to Woonkamer Receiver RN402 and Woonkamer Soundbar, with Spotify selected; all other configured rooms go into standby. |
 | Daily Net | Same three-room group, with Net Radio selected; all other configured rooms go into standby. |
 
-The three listening preset slots are editable under **Settings → Manage presets**. Set a name, icon, room list, MusicCast Link (first room is leader) or separate sources, optional starting volume (percentage of the advertised device volume range, subject to the receiver's current maximum), and whether unused rooms should go into standby. Leave volume blank to retain existing levels. Saving or deleting a preset does not send audio control commands. Activation is immediate; an exclusive preset detaches unrelated groups and places all other registered rooms in standby. An independent preset leaves unrelated groups alone, but detaches groups involving the selected rooms. A matching linked group is retained. A failure to put an unused room into standby is reported; the controller attempts the other unused rooms as well. MusicCast streaming sessions still depend on the receiver/service. The master control follows the active playback device or linked group, not every separate source in a preset.
+The six listening preset slots are editable under **Settings → Presets**. Set a name, icon, ordered room list, source for the first room and optional starting volume for each room (percentage of the advertised device volume range, subject to the receiver's current maximum). Leave volume blank to retain existing levels. The first room is the leader; other selected rooms join it through MusicCast Link. Saving or deleting a preset does not send audio control commands. Activation validates room identities and capabilities, detaches affected groups, and confirms unused rooms are in standby before starting the selected rooms. A matching active linked group is retained. If standby fails, every unused room receives an independent attempt, no write is retried, and the new playback is not started. MusicCast streaming sessions still depend on the receiver/service.
 
-New installations start with three empty slots; the application does not infer presets from room names. Existing saved presets are preserved, including labels, sources, volumes and device IDs. On upgrade from v2.0–v2.1.2 only the internal slot IDs are normalized to neutral IDs; the configuration is saved on the next normal save. If upgrading directly from a version before v2.0 without a saved `presets` list, upgrade via v2.1.2 first or configure the presets manually. Back up `config.json` before upgrading, especially if you might return to an older version. Device IDs rather than names or IP addresses are persisted in local `config.json`; rediscover devices after an IP change. Forgetting a device does not silently rebind its presets. Deleted presets are not recreated.
+New installations start with six empty slots; the application does not infer presets from room names. On upgrade, legacy slot IDs are normalized without changing the preset name, icon, room order, first source, device IDs or starting volumes. Older separate-source/non-exclusive presets are migrated to a single exclusive source: follower sources and the legacy mode and exclusive fields are discarded in memory. A legacy first source that is no longer selectable must be changed in the editor before activation. **Back up `config.json` before upgrading.** The migrated configuration is written on the next normal save; to roll back to an older version, restore the backup rather than loading the migrated file. Device IDs rather than names or IP addresses are persisted in local `config.json`; rediscover devices after an IP change. Forgetting a device does not silently rebind its presets. Deleted presets are not recreated.
 
-Vinyl is a separate, exclusive optional shortcut with the existing Main/Satellite RCA configuration. It does not change A/B speaker selection or volume. If any unused room fails to enter standby, the app reports the error and attempts to stop the other unused rooms as well. Hide or show it under **Settings → Advanced → Show Vinyl preset**, then save Settings. Hiding it does not change the receivers or delete their assignments. It defaults to visible when Main and Satellite are configured. All other fixed controls retain their existing behaviour.
+Vinyl is a separate, exclusive optional shortcut with Main alone or the optional Main/Satellite RCA configuration. It does not change A/B speaker selection or volume. If any unused room fails to enter standby, the controller attempts the other unused rooms and refuses to start new Vinyl playback. Hide or show it under **Settings → Vinyl → Show Vinyl preset**, then save Settings. Hiding it does not change the receivers or delete their assignments. It defaults to visible when Main is configured. Whole House and Resync use the verified active leader.
 
-For a personal vinyl image, open **Settings → Advanced → Vinyl artwork**, choose a photo, and the app immediately saves it locally. A preview and remove button are available in the same section. The browser converts supported images to JPEG (up to 512 pixels on the longest side); no additional Python dependencies or external image services are needed. The image is stored in the local configuration and appears when the configured Main is on and using PHONO. Spotify and internet radio artwork remain unchanged. As with other local settings, keep your configuration file private.
+For a personal vinyl image, open **Settings → Vinyl → Vinyl artwork**, choose a photo, and the app immediately saves it locally. A preview and remove button are available in the same section. The browser converts supported images to JPEG (up to 512 pixels on the longest side); no additional Python dependencies or external image services are needed. The image is stored in the local configuration and appears when the configured Main is on and using PHONO. Spotify and internet radio artwork remain unchanged. As with other local settings, keep your configuration file private.
 
 ## API and implementation
 
@@ -166,7 +208,7 @@ Reference documentation used during development:
 
 ## Security and privacy
 
-The app is intended for a trusted private LAN only. It has no user login, no TLS and no cloud application backend. A request token and Host/Origin checks provide limited protection against ordinary cross-site requests, not against other users on the same LAN. Do not use public Wi-Fi, port forwarding or a public tunnel to expose this service. Spotify and internet radio still rely on their respective online services; radio artwork may load from an external provider.
+The app is intended for a trusted private LAN only. It has no user login, no TLS and no cloud application backend. A request token and Host/Origin checks provide limited protection against ordinary cross-site requests, not against other users on the same LAN. Do not use public Wi-Fi, port forwarding or a public tunnel to expose this service. Spotify and internet radio still rely on their respective online services; radio tile and search artwork is fetched by the local server from static.airable.io over HTTPS only, with no redirects, a 512 KiB image limit, raster checks and a bounded in-memory cache. Unavailable logos retain station text; receiver-served Now Playing artwork is unchanged.
 
 ## Troubleshooting
 
@@ -185,7 +227,9 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 | `home_audio/transport.py` | HTTP requests, local IP validation and SSDP discovery. |
 | `home_audio/devices.py` | Device capabilities, configuration, status and controls. |
 | `home_audio/groups.py` | Group topology, linking, unlinking and rollback. |
-| `home_audio/presets.py` | Vinyl and generic listening preset execution. |
+| `home_audio/presets.py` | Vinyl and generic listening preset preparation. |
+| `home_audio/listening.py` | Verified exclusive listening activation shared by presets, Vinyl and resume. |
+| `home_audio/sources.py` | Leader-only source selection and explicit Spotify readiness. |
 | `home_audio/speakers.py` | Speaker A/B capability detection, switching and local label validation. |
 | `home_audio/preset_config.py` | Preset validation, persistence and neutral slot-ID normalization. |
 | `home_audio/room_names.py` | Stable preset assignments, local and Yamaha names, read-back verification. |
@@ -197,13 +241,13 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 | `static/index.html` | Application structure. |
 | `static/app.js` | Interface, state refresh, live controls and interaction. |
 | `static/style.css` | Responsive visual design. |
-| `static/classic-silver.svg` / `.png` | Custom app icon. |
+| `static/classic-linux.svg` / `.png`, `static/classic-blue.svg` / `.png` | Production Linux and demo/live-test app icons; the original silver asset is retained. |
 | `install-ubuntu.sh` | User systemd installation. |
 | `test_home_audio.py`, `test_business.py`, `test_transport.py` | Automated regression tests using simulated Yamaha devices and local HTTP requests. |
 
 ## Spotify Connect group names
 
-Linked listening presets use their configured name, and Whole house uses its own label. Manual grouping and quick Link/Unlink use the leader name and actual number of additional rooms. Resync retains a recognized preset name for the same group; otherwise it recalculates the room count. Yamaha firmware must support `dist/setGroupName`. Naming errors are logged without interrupting playback or undoing grouping.
+Linked listening presets use their configured name, and Whole house uses its own label. Manual grouping and quick Link/Unlink use the leader name and actual number of additional rooms. Verified dashboard Resync retains its current confirmed non-empty group name; otherwise it recalculates the room count. Yamaha firmware must support `dist/setGroupName`. Naming errors are logged without interrupting playback or undoing grouping.
 
 ## Development and quality checks
 

@@ -4,7 +4,7 @@
 
 Home Audio was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
 
-**Current application version: v3.0.3 — Classic Silver Edition**
+**Version: v4.0.0** · [Release notes and upgrade guidance](docs/4.0.0-release-notes.md)
 
 ## Screenshots — v3.0.1
 
@@ -25,18 +25,19 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 - Five interface languages: Dutch, English, German, French and Traditional Chinese. Choose the language at the top of Settings; changes take effect immediately and are saved per browser or installed web app. See the [language section in the user manual](home-audio/README.md#interface-language).
 
 - Discover and control MusicCast receivers and soundbars on the local network.
-- Now Playing with album artwork, artist and album metadata, compact scrolling track titles and playback controls where supported.
+- Now Playing with album artwork, artist and album metadata, compact scrolling track titles and playback controls where supported. In standby, Now Playing remains visible with idle controls disabled; its power button explicitly restores the last verified listening selection, persisted on the server.
 - Four colour themes (Classic Green, Ice Blue, Soft Red and Classic Silver), selected only in Settings and saved per browser.
 - Collapsible dashboard sections with compact themed cards when closed and a full-width layout when open; preferences are browser-local and Now Playing always remains visible.
-- Responsive individual volume and mute controls, plus a master volume that follows the current group or vinyl pair.
-- Individual source selection, sound-field control and quick Link / Unlink.
-- Room cards ordered by playback activity: group leader, linked receivers, linked soundbars, other active rooms, standby and offline rooms.
+- Responsive individual volume and mute controls, plus a master volume that follows the current group or vinyl pair. Explicit player power now automatically joins the verified active MusicCast leader, matching its usable volume percentage, or starts the first player at 25%. A follower is unlinked before standby; a leader stops only its own group.
+- Verified active-leader source selection (radio and Spotify first), sound-field control and independent receiver mute beside power. Explicit Spotify selection, presets and resume wait for confirmed playback readiness; polling never starts playback.
+- Room cards remain in the saved device order across power, grouping and connectivity changes.
 - Independent speaker A/B switching on receivers that report those outputs, with customizable local labels (e.g. Inside and Terrace).
 - Local room aliases, optional Yamaha device renaming and on-demand name import; listening presets retain their device identities.
-- Up to three configurable one-tap listening presets, optional exclusive playback, all-house grouping, standby and Resync. The optional RCA Vinyl shortcut is exclusive: all other rooms go into standby.
+- Up to six configurable one-tap listening presets, each using one source and an exclusive listening group, plus verified Whole House and Resync, and explicit Now Playing standby/resume. Room power replaces the former manual grouping panel; the Now Playing power button switches every active scope to standby, including externally activated rooms with verified topology. Vinyl supports a Main receiver alone or an optional RCA-connected Satellite.
 - Automatic MusicCast group names in Spotify Connect: configured preset names or the leader plus the actual linked-room count.
-- Internet radio favourites and recent stations (up to nine in each grid), plus searchable Yamaha Net Radio catalogue on compatible receivers and soundbars.
-- iPhone Home Screen icon inspired by classic silver Hi-Fi equipment.
+- Internet radio favourites and recent stations (up to eight favourites and eight recent stations), plus searchable Yamaha Net Radio catalogue on compatible receivers and soundbars.
+- Radio favourites support long-press editing, wobble, drag reorder, keyboard-accessible move buttons and removal, using confirmed Yamaha preset slot operations. Radio and playback controls target only a freshly verified active leader; station logos use a bounded HTTPS artwork proxy with text fallback. Saving a ninth radio favourite is refused without overwriting any Yamaha preset.
+- iPhone Home Screen and browser icon inspired by classic silver Hi-Fi equipment with a small penguin badge for the Linux server, and a blue background in demo or explicit live-test mode to distinguish the test environment from production.
 - Local, dependency-free Python backend with HTML, CSS and JavaScript; no application framework or cloud backend.
 
 ## Architecture
@@ -71,7 +72,7 @@ Use Settings in the web interface to:
 
 - Discover your own supported MusicCast devices or add them by IP address.
 - Name rooms according to your preferences, and give supported speaker A/B outputs meaningful labels.
-- Create up to three listening presets (initially empty on new installations) with your own names, icons, rooms, sources, group leader, optional starting volumes and exclusive playback behaviour.
+- Create up to six listening presets (initially empty on new installations) with your own names, icons, ordered rooms, one source from the first room and optional per-room starting volumes. Other rooms must enter standby before playback starts.
 - Optionally configure the RCA Vinyl shortcut, or hide it entirely if you do not use it. You can also upload a personal image for vinyl playback.
 
 Settings are saved locally; no source-code changes are needed to configure a different household. Available sources and controls depend on each Yamaha model and its firmware. The models below have been tested on real hardware; other MusicCast models may expose different capabilities.
@@ -110,3 +111,5 @@ Use only on a trusted local network. There is no user login or TLS, and the web 
 
 
 
+
+For the 4.0.0 manual acceptance record, targeted retest procedure and 4.0.1 backlog, see [the test plan](docs/4.0.0-test-plan.md).

@@ -1,5 +1,96 @@
 {
   "ui": {
+    "Spelerstatus gewijzigd; probeer opnieuw.": {
+      "nl": "Spelerstatus gewijzigd; probeer opnieuw.",
+      "en": "Player state changed; try again.",
+      "de": "Playerstatus geändert; versuchen Sie es erneut.",
+      "fr": "L’état du lecteur a changé ; réessayez.",
+      "zh-Hant": "播放器狀態已變更；請再試一次。"
+    },
+    "Vormgeving": {
+      "nl": "Vormgeving",
+      "en": "Appearance",
+      "de": "Erscheinungsbild",
+      "fr": "Apparence",
+      "zh-Hant": "外觀"
+    },
+    "Ruimtes": {
+      "nl": "Ruimtes",
+      "en": "Rooms",
+      "de": "Räume",
+      "fr": "Pièces",
+      "zh-Hant": "房間"
+    },
+    "Taal en kleurthema worden direct op dit apparaat opgeslagen.": {
+      "nl": "Taal en kleurthema worden direct op dit apparaat opgeslagen.",
+      "en": "Language and colour theme are saved immediately on this device.",
+      "de": "Sprache und Farbthema werden sofort auf diesem Gerät gespeichert.",
+      "fr": "La langue et le thème sont enregistrés immédiatement sur cet appareil.",
+      "zh-Hant": "語言和色彩主題會立即儲存在此裝置。"
+    },
+    "Andere apps behouden lokale namen. Haal daar de Yamaha-namen opnieuw op.": {
+      "nl": "Andere apps behouden lokale namen. Haal daar de Yamaha-namen opnieuw op.",
+      "en": "Other apps keep local names. Import Yamaha names there to update them.",
+      "de": "Andere Apps behalten lokale Namen. Importiere dort die Yamaha-Namen erneut.",
+      "fr": "Les autres apps conservent leurs noms locaux. Importez-y les noms Yamaha pour les actualiser.",
+      "zh-Hant": "其他 App 會保留本機名稱，請在該 App 重新匯入 Yamaha 名稱以更新。"
+    },
+    "Alle kamernamen op Yamaha-apparaten opslaan": {
+      "nl": "Alle kamernamen op Yamaha-apparaten opslaan",
+      "en": "Save all room names to Yamaha devices",
+      "de": "Alle Raumnamen auf Yamaha-Geräten speichern",
+      "fr": "Enregistrer tous les noms de pièces sur les appareils Yamaha",
+      "zh-Hant": "將所有房間名稱儲存至 Yamaha 裝置"
+    },
+    "Presets worden direct opgeslagen.": {
+      "nl": "Presets worden direct opgeslagen.",
+      "en": "Presets are saved immediately.",
+      "de": "Presets werden sofort gespeichert.",
+      "fr": "Les préréglages sont enregistrés immédiatement.",
+      "zh-Hant": "預設會立即儲存。"
+    },
+    "Instellingen openen": {
+      "nl": "Instellingen openen",
+      "en": "Open Settings",
+      "de": "Einstellungen öffnen",
+      "fr": "Ouvrir les réglages",
+      "zh-Hant": "開啟設定"
+    },
+    "Vervang lokale kamernamen door actuele Yamaha-namen? Andere instellingen blijven behouden.": {
+      "nl": "Vervang lokale kamernamen door actuele Yamaha-namen? Andere instellingen blijven behouden.",
+      "en": "Replace local room names with current Yamaha names? Other settings are kept.",
+      "de": "Lokale Raumnamen durch aktuelle Yamaha-Namen ersetzen? Andere Einstellungen bleiben erhalten.",
+      "fr": "Remplacer les noms locaux par les noms Yamaha actuels ? Les autres réglages sont conservés.",
+      "zh-Hant": "以目前的 Yamaha 名稱取代本機房間名稱？其他設定將保留。"
+    },
+    "Apparaten zoeken…": {
+      "nl": "Apparaten zoeken…",
+      "en": "Discovering devices…",
+      "de": "Geräte werden gesucht…",
+      "fr": "Recherche d’appareils…",
+      "zh-Hant": "正在搜尋裝置…"
+    },
+    "Apparaat toevoegen…": {
+      "nl": "Apparaat toevoegen…",
+      "en": "Adding device…",
+      "de": "Gerät wird hinzugefügt…",
+      "fr": "Ajout de l’appareil…",
+      "zh-Hant": "正在新增裝置…"
+    },
+    "Yamaha-namen ophalen…": {
+      "nl": "Yamaha-namen ophalen…",
+      "en": "Importing Yamaha names…",
+      "de": "Yamaha-Namen werden abgerufen…",
+      "fr": "Importation des noms Yamaha…",
+      "zh-Hant": "正在匯入 Yamaha 名稱…"
+    },
+    "Instellingen opslaan…": {
+      "nl": "Instellingen opslaan…",
+      "en": "Saving settings…",
+      "de": "Einstellungen werden gespeichert…",
+      "fr": "Enregistrement des réglages…",
+      "zh-Hant": "正在儲存設定…"
+    },
     "Kleurthema": {
       "nl": "Kleurthema",
       "en": "Colour theme",
@@ -1161,9 +1252,177 @@
       "de": "Sender wird gestartet…",
       "fr": "Démarrage de la station…",
       "zh-Hant": "正在播放電台…"
+    },
+    "De eerste ruimte levert de bron. Andere ruimtes worden gekoppeld; niet gekozen ruimtes gaan in standby.": {
+      "nl": "De eerste ruimte levert de bron. Andere ruimtes worden gekoppeld; niet gekozen ruimtes gaan in standby.",
+      "en": "The first room provides the source. Other selected rooms join it; unselected rooms go into standby.",
+      "de": "Der erste Raum liefert die Quelle. Weitere ausgewählte Räume werden gekoppelt; nicht ausgewählte Räume gehen in Standby.",
+      "fr": "La première pièce fournit la source. Les autres pièces sélectionnées sont liées ; les pièces non sélectionnées passent en veille.",
+      "zh-Hant": "第一個房間提供音源。其他已選房間會加入群組；未選房間進入待機。"
+    },
+    "Verwijder ruimte {n}": {
+      "nl": "Verwijder ruimte {n}",
+      "en": "Remove room {n}",
+      "de": "Raum {n} entfernen",
+      "fr": "Retirer la pièce {n}",
+      "zh-Hant": "移除房間 {n}"
+    },
+    "Bewerk favorieten": {
+      "nl": "Bewerk favorieten",
+      "en": "Edit favourites",
+      "de": "Favoriten bearbeiten",
+      "fr": "Modifier les favoris",
+      "zh-Hant": "編輯收藏"
+    },
+    "Gereed": {
+      "nl": "Gereed",
+      "en": "Done",
+      "de": "Fertig",
+      "fr": "Terminé",
+      "zh-Hant": "完成"
+    },
+    "Verwijder favoriet {name}": {
+      "nl": "Verwijder favoriet {name}",
+      "en": "Remove favourite {name}",
+      "de": "Favorit {name} entfernen",
+      "fr": "Retirer le favori {name}",
+      "zh-Hant": "移除收藏 {name}"
+    },
+    "Verplaats {name} naar voren": {
+      "nl": "Verplaats {name} naar voren",
+      "en": "Move {name} earlier",
+      "de": "{name} nach vorne verschieben",
+      "fr": "Déplacer {name} avant",
+      "zh-Hant": "向前移動 {name}"
+    },
+    "Verplaats {name} naar achteren": {
+      "nl": "Verplaats {name} naar achteren",
+      "en": "Move {name} later",
+      "de": "{name} nach hinten verschieben",
+      "fr": "Déplacer {name} après",
+      "zh-Hant": "向後移動 {name}"
+    },
+    "Live test · opdrachten bedienen echte spelers": {
+      "nl": "Live test · opdrachten bedienen echte spelers",
+      "en": "Live test · commands control real players",
+      "de": "Live-Test · Befehle steuern echte Geräte",
+      "fr": "Test réel · les commandes agissent sur les appareils",
+      "zh-Hant": "實機測試 · 指令會控制真實播放器"
+    },
+    "Hervat vorige luisterselectie": {
+      "nl": "Hervat vorige luisterselectie",
+      "en": "Resume previous listening selection",
+      "de": "Vorherige Hörauswahl fortsetzen",
+      "fr": "Reprendre la sélection d’écoute précédente",
+      "zh-Hant": "恢復上次聆聽選擇"
+    },
+    "Kies een luisterpreset of speler.": {
+      "nl": "Kies een luisterpreset of speler.",
+      "en": "Choose a listening preset or player.",
+      "de": "Wählen Sie eine Hörvoreinstellung oder einen Player.",
+      "fr": "Choisissez un préréglage d’écoute ou un lecteur.",
+      "zh-Hant": "請選擇聆聽預設或播放器。"
+    },
+    "Luisterselectie hervatten": {
+      "nl": "Luisterselectie hervatten",
+      "en": "Resume listening selection",
+      "de": "Hörauswahl fortsetzen",
+      "fr": "Reprendre la sélection d’écoute",
+      "zh-Hant": "恢復聆聽選擇"
+    },
+    "Luisterselectie hervatten…": {
+      "nl": "Luisterselectie hervatten…",
+      "en": "Resuming listening selection…",
+      "de": "Hörauswahl wird fortgesetzt…",
+      "fr": "Reprise de la sélection d’écoute…",
+      "zh-Hant": "正在恢復聆聽選擇…"
+    },
+    "Luisteren stoppen": {
+      "nl": "Luisteren stoppen",
+      "en": "Stop listening",
+      "de": "Wiedergabe beenden",
+      "fr": "Arrêter l’écoute",
+      "zh-Hant": "停止聆聽"
+    },
+    "NU AAN HET SPELEN": {
+      "nl": "NU AAN HET SPELEN",
+      "en": "NOW PLAYING",
+      "de": "AKTUELLE WIEDERGABE",
+      "fr": "LECTURE EN COURS",
+      "zh-Hant": "正在播放"
+    },
+    "Dempen {name}": {
+      "nl": "Dempen {name}",
+      "en": "Mute {name}",
+      "de": "{name} stummschalten",
+      "fr": "Couper le son de {name}",
+      "zh-Hant": "將 {name} 靜音"
+    },
+    "Mediaspeler {name} inschakelen…": {
+      "nl": "Mediaspeler {name} inschakelen…",
+      "en": "Switching on media player {name}…",
+      "de": "Mediaplayer {name} wird eingeschaltet…",
+      "fr": "Mise en marche du lecteur {name}…",
+      "zh-Hant": "正在開啟媒體播放器 {name}…"
+    },
+    "Mediaspeler {name} uitschakelen…": {
+      "nl": "Mediaspeler {name} uitschakelen…",
+      "en": "Switching off media player {name}…",
+      "de": "Mediaplayer {name} wird ausgeschaltet…",
+      "fr": "Mise en veille du lecteur {name}…",
+      "zh-Hant": "正在關閉媒體播放器 {name}…"
+    },
+    "Alle mediaspelers uitschakelen…": {
+      "nl": "Alle mediaspelers uitschakelen…",
+      "en": "Switching off all media players…",
+      "de": "Alle Mediaplayer werden ausgeschaltet…",
+      "fr": "Mise en veille de tous les lecteurs…",
+      "zh-Hant": "正在關閉所有媒體播放器…"
+    },
+    "Alle spelers": {
+      "nl": "Alle spelers",
+      "en": "All players",
+      "de": "Alle Player",
+      "fr": "Tous les lecteurs",
+      "zh-Hant": "所有播放器"
+    },
+    "Alle spelers, {source}": {
+      "nl": "Alle spelers, {source}",
+      "en": "All players, {source}",
+      "de": "Alle Player, {source}",
+      "fr": "Tous les lecteurs, {source}",
+      "zh-Hant": "所有播放器，{source}"
+    },
+    "Preset {name} activeren…": {
+      "nl": "Preset {name} activeren…",
+      "en": "Activating preset {name}…",
+      "de": "Preset {name} wird aktiviert…",
+      "fr": "Activation du préréglage {name}…",
+      "zh-Hant": "正在啟用預設 {name}…"
+    },
+    "Synchronisatie herstellen…": {
+      "nl": "Synchronisatie herstellen…",
+      "en": "Restoring synchronization…",
+      "de": "Synchronisierung wird wiederhergestellt…",
+      "fr": "Rétablissement de la synchronisation…",
+      "zh-Hant": "正在恢復同步…"
     }
   },
   "server": {
+    "Radio-afbeelding niet beschikbaar.": {
+      "nl": "Radio-afbeelding niet beschikbaar.",
+      "en": "Radio artwork unavailable.",
+      "de": "Radio-Bild nicht verfügbar.",
+      "fr": "Image radio indisponible.",
+      "zh-Hant": "無法取得電台圖片。"
+    },
+    "Instellingen gewijzigd; open Instellingen opnieuw.": {
+      "nl": "Instellingen gewijzigd; open Instellingen opnieuw.",
+      "en": "Settings have changed; reopen Settings.",
+      "de": "Die Einstellungen wurden geändert; öffnen Sie die Einstellungen erneut.",
+      "fr": "Les réglages ont changé ; ouvrez à nouveau les réglages.",
+      "zh-Hant": "設定已變更；請重新開啟設定。"
+    },
     "Apparaat toegevoegd.": {
       "nl": "Apparaat toegevoegd.",
       "en": "Device added.",
@@ -1563,6 +1822,13 @@
       "fr": "Cette station est déjà enregistrée.",
       "zh-Hant": "此電台已收藏。"
     },
+    "Maximaal 8 radiofavorieten; verwijder eerst een oude.": {
+      "nl": "Maximaal 8 radiofavorieten; verwijder eerst een oude.",
+      "en": "Max 8 presets used, delete an older one first.",
+      "de": "Maximal 8 Radiofavoriten; lösche zuerst einen alten.",
+      "fr": "8 favoris radio maximum ; supprimez-en d’abord un ancien.",
+      "zh-Hant": "最多儲存 8 個電台收藏，請先刪除一個舊收藏。"
+    },
     "Geen vrije Yamaha-preset beschikbaar.": {
       "nl": "Geen vrije Yamaha-preset beschikbaar.",
       "en": "No free Yamaha preset slot available.",
@@ -1801,6 +2067,13 @@
       "fr": "Renommage non terminé pour {ip}. Confirmé : {done}. Réimportez les noms si Yamaha a pu être modifié. {detail}",
       "zh-Hant": "未完成 {ip} 的名稱變更。已確認：{done}。若 Yamaha 可能已變更，請重新匯入名稱。{detail}"
     },
+    "Instellingen opgeslagen; Yamaha-namen bevestigd.": {
+      "nl": "Instellingen opgeslagen; Yamaha-namen bevestigd.",
+      "en": "Settings saved; Yamaha names confirmed.",
+      "de": "Einstellungen gespeichert; Yamaha-Namen bestätigt.",
+      "fr": "Réglages enregistrés ; noms Yamaha confirmés.",
+      "zh-Hant": "設定已儲存，並已確認 Yamaha 名稱。"
+    },
     "Instellingen opgeslagen.": {
       "nl": "Instellingen opgeslagen.",
       "en": "Settings saved.",
@@ -1968,6 +2241,188 @@
       "de": "Yamaha hat keine Suchergebnisliste geöffnet.",
       "fr": "Yamaha n’a pas ouvert de liste de résultats.",
       "zh-Hant": "Yamaha 未開啟搜尋結果清單。"
+    },
+    "Ongeldig pictogram.": {
+      "nl": "Ongeldig pictogram.",
+      "en": "Invalid icon.",
+      "de": "Ungültiges Symbol.",
+      "fr": "Icône non valide.",
+      "zh-Hant": "圖示無效。"
+    },
+    "Kies 1 tot 10 ruimtes.": {
+      "nl": "Kies 1 tot 10 ruimtes.",
+      "en": "Choose 1 to 10 rooms.",
+      "de": "Wählen Sie 1 bis 10 Räume.",
+      "fr": "Choisissez 1 à 10 pièces.",
+      "zh-Hant": "請選擇 1 至 10 個房間。"
+    },
+    "Wijs eerst Main toe bij Instellingen.": {
+      "nl": "Wijs eerst Main toe bij Instellingen.",
+      "en": "Assign Main in Settings first.",
+      "de": "Weisen Sie zuerst das Hauptgerät in den Einstellungen zu.",
+      "fr": "Attribuez d’abord l’appareil principal dans les réglages.",
+      "zh-Hant": "請先在設定中指定主裝置。"
+    },
+    "Vinyl: Main PHONO. Overige ruimtes in standby.": {
+      "nl": "Vinyl: Main PHONO. Overige ruimtes in standby.",
+      "en": "Vinyl: Main PHONO. Other rooms in standby.",
+      "de": "Vinyl: Hauptgerät PHONO. Andere Räume in Standby.",
+      "fr": "Vinyle : appareil principal PHONO. Autres pièces en veille.",
+      "zh-Hant": "黑膠：主裝置 PHONO。其他房間待機。"
+    },
+    "Opdracht niet bevestigd: {name}": {
+      "nl": "Opdracht niet bevestigd: {name}",
+      "en": "Command not confirmed: {name}",
+      "de": "Befehl nicht bestätigt: {name}",
+      "fr": "Commande non confirmée : {name}",
+      "zh-Hant": "命令未確認：{name}"
+    },
+    "Stroomregeling niet beschikbaar: {name}": {
+      "nl": "Stroomregeling niet beschikbaar: {name}",
+      "en": "Power control unavailable: {name}",
+      "de": "Ein-/Ausschalten nicht verfügbar: {name}",
+      "fr": "Commande d’alimentation indisponible : {name}",
+      "zh-Hant": "無法控制電源：{name}"
+    },
+    "Ongeldige favorietenlijst.": {
+      "nl": "Ongeldige favorietenlijst.",
+      "en": "Invalid favourites list.",
+      "de": "Ungültige Favoritenliste.",
+      "fr": "Liste de favoris non valide.",
+      "zh-Hant": "收藏清單無效。"
+    },
+    "Favorieten gewijzigd. Vernieuw de lijst.": {
+      "nl": "Favorieten gewijzigd. Vernieuw de lijst.",
+      "en": "Favourites changed. Refresh the list.",
+      "de": "Favoriten geändert. Liste aktualisieren.",
+      "fr": "Les favoris ont changé. Actualisez la liste.",
+      "zh-Hant": "收藏已變更。請重新整理清單。"
+    },
+    "Ongeldige favoriet.": {
+      "nl": "Ongeldige favoriet.",
+      "en": "Invalid favourite.",
+      "de": "Ungültiger Favorit.",
+      "fr": "Favori non valide.",
+      "zh-Hant": "收藏無效。"
+    },
+    "Verplaatsen kan geen andere Yamaha-presets passeren.": {
+      "nl": "Verplaatsen kan geen andere Yamaha-presets passeren.",
+      "en": "A move cannot cross other Yamaha presets.",
+      "de": "Beim Verschieben dürfen keine anderen Yamaha-Speicherplätze übersprungen werden.",
+      "fr": "Le déplacement ne peut pas traverser d’autres présélections Yamaha.",
+      "zh-Hant": "移動不能跨越其他 Yamaha 預設。"
+    },
+    "Wijziging van favorieten niet bevestigd. Vernieuw de lijst.": {
+      "nl": "Wijziging van favorieten niet bevestigd. Vernieuw de lijst.",
+      "en": "Favourite change not confirmed. Refresh the list.",
+      "de": "Favoritenänderung nicht bestätigt. Liste aktualisieren.",
+      "fr": "Modification des favoris non confirmée. Actualisez la liste.",
+      "zh-Hant": "收藏變更未確認。請重新整理清單。"
+    },
+    "Favorieten bijgewerkt.": {
+      "nl": "Favorieten bijgewerkt.",
+      "en": "Favourites updated.",
+      "de": "Favoriten aktualisiert.",
+      "fr": "Favoris mis à jour.",
+      "zh-Hant": "收藏已更新。"
+    },
+    "MusicCast-topologie niet bevestigd.": {
+      "nl": "MusicCast-topologie niet bevestigd.",
+      "en": "MusicCast topology could not be confirmed.",
+      "de": "MusicCast-Topologie konnte nicht bestätigt werden.",
+      "fr": "Impossible de confirmer la topologie MusicCast.",
+      "zh-Hant": "無法確認 MusicCast 群組拓撲。"
+    },
+    "Meerdere actieve bronnen; gebruik eerst een luisterpreset.": {
+      "nl": "Meerdere actieve bronnen; gebruik eerst een luisterpreset.",
+      "en": "Multiple active sources; use a listening preset first.",
+      "de": "Mehrere aktive Quellen; verwenden Sie zuerst eine Hörvoreinstellung.",
+      "fr": "Plusieurs sources actives ; utilisez d’abord un préréglage d’écoute.",
+      "zh-Hant": "有多個使用中的音源；請先使用聆聽預設。"
+    },
+    "Stroomregeling niet beschikbaar.": {
+      "nl": "Stroomregeling niet beschikbaar.",
+      "en": "Power control unavailable.",
+      "de": "Ein-/Ausschalten nicht verfügbar.",
+      "fr": "Commande d’alimentation indisponible.",
+      "zh-Hant": "無法控制電源。"
+    },
+    "Automatisch koppelen niet beschikbaar.": {
+      "nl": "Automatisch koppelen niet beschikbaar.",
+      "en": "Automatic linking unavailable.",
+      "de": "Automatisches Verbinden nicht verfügbar.",
+      "fr": "Liaison automatique indisponible.",
+      "zh-Hant": "無法自動連結。"
+    },
+    "Spelerstatus gewijzigd; probeer opnieuw.": {
+      "nl": "Spelerstatus gewijzigd; probeer opnieuw.",
+      "en": "Player state changed; try again.",
+      "de": "Playerstatus geändert; versuchen Sie es erneut.",
+      "fr": "L’état du lecteur a changé ; réessayez.",
+      "zh-Hant": "播放器狀態已變更；請再試一次。"
+    },
+    "Geen geldige luisterselectie om te hervatten.": {
+      "nl": "Geen geldige luisterselectie om te hervatten.",
+      "en": "No valid listening selection to resume.",
+      "de": "Keine gültige Hörauswahl zum Fortsetzen.",
+      "fr": "Aucune sélection d’écoute valide à reprendre.",
+      "zh-Hant": "沒有可恢復的有效聆聽選擇。"
+    },
+    "Luisterselectie kon niet worden opgeslagen.": {
+      "nl": "Luisterselectie kon niet worden opgeslagen.",
+      "en": "Listening selection could not be saved.",
+      "de": "Hörauswahl konnte nicht gespeichert werden.",
+      "fr": "Impossible d’enregistrer la sélection d’écoute.",
+      "zh-Hant": "無法儲存聆聽選擇。"
+    },
+    "Luisterselectie hervat.": {
+      "nl": "Luisterselectie hervat.",
+      "en": "Listening selection resumed.",
+      "de": "Hörauswahl fortgesetzt.",
+      "fr": "Sélection d’écoute reprise.",
+      "zh-Hant": "已恢復聆聽選擇。"
+    },
+    "Alleen de actieve groepsleider kan een bron kiezen.": {
+      "nl": "Alleen de actieve groepsleider kan een bron kiezen.",
+      "en": "Only the active group leader can select a source.",
+      "de": "Nur der aktive Gruppenleiter kann eine Quelle wählen.",
+      "fr": "Seul le responsable actif du groupe peut choisir une source.",
+      "zh-Hant": "只有使用中的群組主機可以選擇音源。"
+    },
+    "Spotify-afspelen niet bevestigd.": {
+      "nl": "Spotify-afspelen niet bevestigd.",
+      "en": "Spotify playback was not confirmed.",
+      "de": "Spotify-Wiedergabe wurde nicht bestätigt.",
+      "fr": "La lecture Spotify n’a pas été confirmée.",
+      "zh-Hant": "未能確認 Spotify 播放。"
+    },
+    "Spotify is nog niet klaar om af te spelen.": {
+      "nl": "Spotify is nog niet klaar om af te spelen.",
+      "en": "Spotify is not ready to play yet.",
+      "de": "Spotify ist noch nicht zur Wiedergabe bereit.",
+      "fr": "Spotify n’est pas encore prêt pour la lecture.",
+      "zh-Hant": "Spotify 尚未準備好播放。"
+    },
+    "Dempen niet beschikbaar.": {
+      "nl": "Dempen niet beschikbaar.",
+      "en": "Mute is not available.",
+      "de": "Stummschaltung nicht verfügbar.",
+      "fr": "La mise en sourdine n’est pas disponible.",
+      "zh-Hant": "無法使用靜音功能。"
+    },
+    "MusicCast-groep bevestigd.": {
+      "nl": "MusicCast-groep bevestigd.",
+      "en": "MusicCast group confirmed.",
+      "de": "MusicCast-Gruppe bestätigt.",
+      "fr": "Groupe MusicCast confirmé.",
+      "zh-Hant": "已確認 MusicCast 群組。"
+    },
+    "Geen actieve groep om te synchroniseren.": {
+      "nl": "Geen actieve groep om te synchroniseren.",
+      "en": "No active group to resynchronize.",
+      "de": "Keine aktive Gruppe zum Synchronisieren.",
+      "fr": "Aucun groupe actif à resynchroniser.",
+      "zh-Hant": "沒有可重新同步的使用中群組。"
     }
   }
 }
