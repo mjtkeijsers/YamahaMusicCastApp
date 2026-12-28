@@ -11,6 +11,7 @@ from .radio_search import verified_radio_search
 from .transport import local_ip
 from .types import ROOT, Error, JsonObject
 from .vinyl_art import MAX_ART_REQUEST, art_revision, read_art, set_art
+from .volume_steps import step_volumes
 
 
 def make_handler(
@@ -132,7 +133,13 @@ def make_handler(
             if (
                 not self.allowed_host()
                 or self.path
-                not in ("/api/action", "/api/vinyl-art", "/api/radio-search")
+                not in (
+                    "/api/action",
+                    "/api/vinyl-art",
+                    "/api/radio-search",
+                    "/api/volume-step",
+                    "/api/volume-drag",
+                )
                 or self.headers.get("X-Home-Token") != token
             ):
                 return self.send({"error": "Niet toegestaan"}, 403)
@@ -166,6 +173,14 @@ def make_handler(
                             "message": msg,
                             "revision": art_revision(controller.cfg),
                         }
+                    elif self.path in ("/api/volume-step", "/api/volume-drag"):
+                        if not isinstance(b, dict):
+                            raise Error("Ongeldige aanvraag.")
+                        result = step_volumes(
+                            controller,
+                            b.get("rooms"),
+                            drag=self.path == "/api/volume-drag",
+                        )
                     elif self.path == "/api/radio-search":
                         if not isinstance(b, dict):
                             raise Error("Ongeldige aanvraag.")

@@ -191,6 +191,23 @@
     margin: 8px 0;
     accent-color: var(--green);
 }
+/* The range is a readback display; its wrapper owns deliberate pointer steps. */
+.volume-step-track {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    touch-action: pan-y;
+    user-select: none;
+    cursor: pointer;
+}
+.vol .volume-step-track { flex: 1; }
+.volume-step-track input[type=range] {
+    display: block;
+    width: 100%;
+    pointer-events: none;
+}
+.vol .volume-step-track input[type=range] { margin: 0; }
+.volume-step-track:has(input:disabled) { cursor: default; }
 #masterRooms {
     color: var(--hero-muted);
     font-size: 12px;

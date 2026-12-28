@@ -27,7 +27,7 @@ const target=()=>{
 const groupRole=d=>d?.dist?.role||'none';
 function toast(msg,error=false){for(const [dialog,id] of [['presetEditor','presetMessage'],['settings','settingsMessage']]){if($(dialog)?.open){const notice=$(id);notice.textContent=msg;notice.hidden=false;notice.classList.toggle('error-line',error)}}let t=$('toast');t.textContent=msg;t.classList.toggle('error',error);t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true},error?13000:5500)}
 function sourceSignature(snapshot) {
-    return JSON.stringify([snapshot.power_context,snapshot.source_menus,snapshot.group_shortcuts]);
+    return JSON.stringify([snapshot.power_context,snapshot.source_menus,snapshot.group_shortcuts,snapshot.dashboard_context,snapshot.dashboard_recovery_required]);
 }
 function shouldRenderAfterRefresh(previous,force) {
     // Keep an ordinary focused selector stable on volume-only polls, but a
@@ -40,14 +40,14 @@ async function refresh(force=false){
     // A forced post-command read must not be discarded because a poll was in flight.
     // Wait for that older snapshot, then request a new one.
     if(force)while(refreshTask)await refreshTask;
-    if(refreshTask||(!force&&(volumeDragging||volumePending.size||busy||document.hidden)))return;
+    if(refreshTask||(!force&&(volumeDragging||volumeFlight||busy||document.hidden)))return;
     const task=(async()=>{
         try{
             let r=await apiFetch('/api/state',{cache:'no-store'});
             if(!r.ok)throw Error(t('Server niet bereikbaar'));
             const previous=sourceSignature(state);
             state=await r.json();token=state.token;
-            if(!volumeDragging&&!volumePending.size&&shouldRenderAfterRefresh(previous,force))render();
+            if(!volumeDragging&&!volumeFlight&&shouldRenderAfterRefresh(previous,force))render();
         }catch(e){$('connection').textContent=t('Server niet bereikbaar');if(force)toast(e.message,true)}
     })();
     refreshTask=task;
@@ -69,12 +69,14 @@ function showOperationProgress(message='') {
 async function action(data,path='/api/action',progress=''){
     if(busy)return false;
     busy=true;
+    const settling=cancelVolumeGesture();
     // Keep the live dialog outside the busy region so its message can be announced.
     const busyRegion=progress?document.querySelector('main'):document.body;
     const powerAction=data.action==='dashboard_power'||(data.action==='device'&&data.kind==='power');
     busyRegion.setAttribute('aria-busy','true');
     try{
         showOperationProgress(progress);
+        if(settling)await settling;
         let r=await apiFetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Home-Token':token},body:JSON.stringify(data)});
         let j=await r.json();if(!r.ok)throw Error(j.error||t('Opdracht mislukt'));
         if(!progress&&!powerAction)toast(j.message);
@@ -86,66 +88,222 @@ async function action(data,path='/api/action',progress=''){
     finally{busy=false;busyRegion.removeAttribute('aria-busy');showOperationProgress()}
 }
 
-let volumePending = new Map();
-let volumeTimer = null;
+let volumeFlight = null;
 let volumeDragging = false;
+let volumeGesture = null;
+let volumeEpoch = 0;
+let volumeDragPending = null;
+let volumePreview = null;
+const volumeControls = new Map();
 
-function queueVolume(ip, value) {
-    volumePending.set(ip, Number(value));
-    if (!volumeTimer)
-        volumeTimer = setTimeout(flushVolume, 200);
+function cancelVolumeGesture() {
+    volumeEpoch++;
+    volumeGesture=null;
+    volumeDragging=false;
+    volumeDragPending=null;
+    volumePreview=null;
+    // A command already sent can finish, but no stale drag target is queued.
+    return volumeFlight;
 }
 
-async function flushVolume() {
-    volumeTimer = null;
+function requestDragTarget(rooms) {
+    if(busy||document.hidden||!rooms.length)return;
+    // A deliberate drag has just one newest target, never a queue of
+    // intermediate positions. Send it as soon as the last write is confirmed.
+    volumeDragPending=rooms;
+    if(!volumeFlight)flushDragTarget();
+}
 
-    if (busy) {
-        volumeTimer = setTimeout(flushVolume, 200);
-        return;
-    }
+function flushDragTarget() {
+    if(busy||volumeFlight||document.hidden||!volumeDragPending)return;
+    const rooms=volumeDragPending;
+    volumeDragPending=null;
+    return requestVolumeStep(rooms,true);
+}
 
-    const entries = [...volumePending];
-    volumePending.clear();
-
-    if (!entries.length) return;
-
-    busy = true;
-    try {
-        for (const [ip,value] of entries) {
-            const r = await apiFetch('/api/action', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-Home-Token': token
-                },
-                body: JSON.stringify({
-                    action: 'device',
-                    ip, kind: 'volume', value
-                })
+async function requestVolumeStep(rooms,drag=false) {
+    if(busy||volumeFlight||document.hidden||!rooms.length)return;
+    const epoch=volumeEpoch;
+    const task=(async()=>{
+        try {
+            const requested=rooms.map(room=>{
+                const d=device(room.ip);
+                if(!d?.online||d.device_id!==room.device_id||d.status?.power!=='on'||
+                   d.status.input!==room.source||!Number.isFinite(d.status.volume))
+                    throw Error(t('Spelerstatus gewijzigd; probeer opnieuw.'));
+                return {...room,expected:d.status.volume};
             });
-            if (!r.ok) {
-                const j = await r.json();
-                throw Error(j.error || t('Volumefout'));
+            // A poll that started before the gesture must not overwrite
+            // confirmed results. Never send a deferred gesture after a
+            // conflicting change or another action.
+            if(refreshTask)await refreshTask;
+            if(busy||document.hidden||epoch!==volumeEpoch)return false;
+            if(requested.some(room=>{
+                const d=device(room.ip);
+                return !d?.online||d.device_id!==room.device_id||d.status?.power!=='on'||
+                    d.status.input!==room.source||d.status.volume!==room.expected;
+            }))throw Error(t('Spelerstatus gewijzigd; probeer opnieuw.'));
+            const r=await apiFetch(drag?'/api/volume-drag':'/api/volume-step',{
+                method:'POST',
+                headers:{'Content-Type':'application/json','X-Home-Token':token},
+                body:JSON.stringify({rooms:requested})
+            });
+            const j=await r.json();
+            if(!r.ok)throw Error(j.error||t('Volumefout'));
+            if(!Array.isArray(j.rooms)||j.rooms.length!==requested.length||
+                requested.some(room=>!j.rooms.some(row=>row.ip===room.ip&&
+                    Number.isFinite(row.volume)&&row.done===true)))
+                throw Error(t('Volumefout'));
+            for(const room of requested) {
+                const row=j.rooms.find(row=>row.ip===room.ip);
+                const d=device(room.ip);
+                if(d?.device_id===room.device_id)d.status.volume=row.volume;
             }
+            return true;
+        } catch(e) {
+            toast(e.message,true);
+            return false;
         }
-    } catch(e) {
-        toast(e.message, true);
-    } finally {
-        busy = false;
-        if (volumePending.size && !volumeTimer)
-            volumeTimer = setTimeout(flushVolume, 200);
+    })();
+    volumeFlight=task;
+    try{
+        const confirmed=await task;
+        if(!confirmed)cancelVolumeGesture();
+    }finally{
+        volumeFlight=null;
+        if(!volumeDragging&&!volumeDragPending)volumePreview=null;
+        renderVolumeReadback();
+        if(volumeDragPending&&!busy&&!document.hidden)flushDragTarget();
+        else if(!busy&&!volumeDragging)await refresh(true);
     }
+}
+
+function renderVolumeReadback() {
+    renderMaster();
+    for(const [ip,{slider,output}] of volumeControls) {
+        const d=device(ip);
+        if(!d?.online||!Number.isFinite(d.status?.volume))continue;
+        if(volumePreview?.slider!==slider)slider.value=d.status.volume;
+        output.textContent=String(d.status.volume);
+    }
+}
+
+// The wrapper owns pointer events so tapping the track cannot move the native
+// thumb. Only a gesture that starts on the thumb can continuously drag it.
+function bindVolumeGesture(track,slider,confirmed,request,capture=()=>null) {
+    const canStep=()=>!slider.disabled&&!busy&&!volumeFlight&&!document.hidden;
+    function selected(g,x) {
+        const ratio=Math.max(0,Math.min(1,(x-g.left)/g.width));
+        return g.min+ratio*(g.max-g.min);
+    }
+    function issueTap(g,value) {
+        if(g.issued||!canStep())return;
+        g.issued=true;
+        if(Number.isFinite(value)&&Math.abs(value-g.current)>1e-8)request(value,false,g);
+    }
+    function moveThumb(g,x) {
+        if(busy||document.hidden||slider.disabled)return;
+        // Keep the relative grab offset, with native step rounding, instead
+        // of jumping the thumb's center under the pointer on first movement.
+        const raw=g.current+(x-g.x)/g.width*(g.max-g.min);
+        const step=Number(slider.step)||1;
+        const maxTicks=Math.floor((g.max-g.min)/step+1e-9);
+        const ticks=Math.min(maxTicks,Math.max(0,Math.round((raw-g.min)/step)));
+        const value=Number((g.min+ticks*step).toFixed(10));
+        if(value===g.lastTarget)return;
+        g.dragged=true;
+        g.lastTarget=value;
+        volumePreview=g;
+        slider.value=value;
+        request(value,true,g);
+    }
+    function finish(event,cancel=false) {
+        const g=volumeGesture;
+        if(!g||g.track!==track||g.id!==event.pointerId)return;
+        if(cancel){
+            cancelVolumeGesture();
+            renderVolumeReadback();
+            return;
+        }
+        const dx=event.clientX-g.x,dy=event.clientY-g.y;
+        if(g.nearThumb) {
+            if(g.dragged||(Math.abs(dx)>=4&&Math.abs(dx)>Math.abs(dy)))
+                moveThumb(g,event.clientX);
+        }else if(!g.issued && Math.abs(dy)<=Math.max(8,Math.abs(dx))){
+            issueTap(g,selected(g,event.clientX));
+        }
+        volumeGesture=null;
+        volumeDragging=false;
+        if(!volumeFlight&&!volumeDragPending){
+            volumePreview=null;
+            renderVolumeReadback();
+        }
+    }
+    track.onpointerdown=event=>{
+        if(event.button!==0||event.isPrimary===false||volumeGesture||!canStep())return;
+        const current=confirmed(),min=Number(slider.min),max=Number(slider.max);
+        const box=slider.getBoundingClientRect();
+        // Native thumbs travel within the ends of the input's border box.
+        const inset=Math.min(12,box.width/4),width=box.width-2*inset;
+        if(!Number.isFinite(current)||max<=min||width<=0)return;
+        const left=box.left+inset,center=left+(current-min)/(max-min)*width;
+        const g={track,slider,id:event.pointerId,x:event.clientX,y:event.clientY,
+            current,min,max,left,width,nearThumb:Math.abs(event.clientX-center)<=inset,
+            issued:false,dragged:false,lastTarget:current,snapshot:capture()};
+        volumeGesture=g;
+        volumeDragging=true;
+        track.setPointerCapture?.(event.pointerId);
+        // Mouse track clicks take one step immediately. Touch track taps
+        // wait for release/horizontal intent so scrolling does not raise volume.
+        if(event.pointerType!=='touch'&&!g.nearThumb)issueTap(g,selected(g,event.clientX));
+    };
+    track.onpointermove=event=>{
+        const g=volumeGesture;
+        if(!g||g.track!==track||g.id!==event.pointerId)return;
+        const dx=event.clientX-g.x,dy=event.clientY-g.y;
+        if(g.nearThumb) {
+            if(g.dragged||(Math.abs(dx)>=4&&Math.abs(dx)>Math.abs(dy)))
+                moveThumb(g,event.clientX);
+        }else if(!g.issued&&Math.abs(dx)>=4&&Math.abs(dx)>Math.abs(dy))
+            issueTap(g,selected(g,event.clientX));
+    };
+    track.onpointerup=event=>finish(event);
+    track.onpointercancel=event=>finish(event,true);
+    track.onlostpointercapture=event=>finish(event,true);
+    slider.onkeydown=event=>{
+        const direction={ArrowRight:1,ArrowUp:1,PageUp:1,End:1,
+            ArrowLeft:-1,ArrowDown:-1,PageDown:-1,Home:-1}[event.key];
+        if(!direction)return;
+        event.preventDefault();
+        if(event.repeat||!canStep())return;
+        request(Number(direction>0?slider.max:slider.min));
+    };
+    // Accessibility technology may adjust the range without a keyboard event.
+    slider.oninput=()=>{
+        const value=Number(slider.value);
+        slider.value=confirmed();
+        if(canStep())request(value);
+    };
+}
+
+function bindRoomVolume(track,slider,output,d) {
+    volumeControls.set(d.ip,{slider,output});
+    bindVolumeGesture(track,slider,()=>device(d.ip)?.status?.volume,(value,drag=false)=>{
+        const rooms=[{ip:d.ip,device_id:d.device_id,source:d.status.input,value}];
+        if(drag)requestDragTarget(rooms);
+        else requestVolumeStep(rooms);
+    });
 }
 
 function allStandby(){return state.devices.length>0&&state.devices.every(d=>d.online&&d.status?.power==='standby')}
-function dashboardPower(observed=state.dashboard_context,resuming=allStandby()){
+function dashboardPower(observed=state.dashboard_context,resuming=allStandby()&&!state.dashboard_recovery_required){
     return action({action:'dashboard_power',dashboard_context:observed},'/api/action',resuming?t('Luisterselectie hervatten…'):t('Alle mediaspelers uitschakelen…'));
 }
 function renderDashboardPower(active){
     const button=$('mainPower'), observed=state.dashboard_context;
     button.disabled=!state.dashboard_power_available;
-    button.classList.toggle('on',active);
-    const resuming=allStandby();
+    button.classList.toggle('on',active||Boolean(state.dashboard_recovery_required));
+    const resuming=allStandby()&&!state.dashboard_recovery_required;
     const label=resuming?t('Luisterselectie hervatten'):t('Alles uit');
     button.setAttribute('aria-label',label);
     button.title=label;
@@ -155,8 +313,6 @@ function cmd(ip,kind,value,observed=state.power_context){return action({action:'
 function options(select,values,value,label){select.replaceChildren();if(label)select.append(new Option(label,''));for(const [v,t] of values)select.append(new Option(t,v));select.value=value||''}
 function btn(label,cls,fn){let b=el('button',cls,label);b.onclick=fn;return b}
 function groupIPs(d){if(!d?.dist||groupRole(d)==='none')return [];return state.devices.filter(x=>x.dist?.group_id===d.dist.group_id).map(x=>x.ip)}
-
-let masterSnapshot = null;
 
 function masterTargets() {
     const m = target();
@@ -209,6 +365,8 @@ function snapshotMaster() {
         start: Math.round(masterPercent(m)),
         rooms: ds.map(d => ({
             ip: d.ip,
+            device_id: d.device_id,
+            source: d.status.input,
             percent: masterPercent(d),
             range: masterRange(d)
         }))
@@ -222,51 +380,29 @@ function renderMaster() {
 
     slider.disabled = !m;
     const percent = m ? Math.round(masterPercent(m)) : 0;
-    slider.value = percent;
+    if(volumePreview?.slider!==slider)slider.value = percent;
     $('masterValue').textContent = m ? percent+'%' : '--';
     $('masterRooms').textContent = ds.length
         ? ds.map(d=>d.name).join(' · ')
         : t('Geen actieve ruimtes');
 }
 
-function moveMaster() {
-    if (!masterSnapshot) masterSnapshot = snapshotMaster();
-    if (!masterSnapshot) return;
-
-    const value = Number($('masterSlider').value);
-    const delta = value - masterSnapshot.start;
-
-    $('masterValue').textContent = value+'%';
-
-    for (const room of masterSnapshot.rooms) {
-        const r = room.range;
-        const pct = Math.max(0,Math.min(100,room.percent+delta));
-        const raw = r.min + (r.max-r.min)*pct/100;
-        queueVolume(room.ip,raw);
-    }
+function moveMaster(value,drag=false,gesture=null) {
+    const snapshot=gesture?.snapshot||snapshotMaster();
+    if(!snapshot)return;
+    const delta=value-snapshot.start;
+    const rooms=snapshot.rooms.map(room=>{
+        const r=room.range;
+        const pct=Math.max(0,Math.min(100,room.percent+delta));
+        return {ip:room.ip,device_id:room.device_id,source:room.source,
+            value:r.min+(r.max-r.min)*pct/100};
+    });
+    if(drag)requestDragTarget(rooms);
+    else requestVolumeStep(rooms);
 }
 
-$('masterSlider').onpointerdown = () => {
-    masterSnapshot = snapshotMaster();
-    volumeDragging = true;
-};
-
-$('masterSlider').oninput = moveMaster;
-
-$('masterSlider').onchange = () => {
-    moveMaster();
-    masterSnapshot = null;
-    volumeDragging = false;
-};
-
-$('masterSlider').onpointerup = () => {
-    volumeDragging = false;
-};
-
-$('masterSlider').onpointercancel = () => {
-    volumeDragging = false;
-    masterSnapshot = null;
-};
+bindVolumeGesture($('masterVolumeTrack'),$('masterSlider'),
+    ()=>snapshotMaster()?.start,moveMaster,snapshotMaster);
 
 
 function selectableInputs(d) {
@@ -626,7 +762,7 @@ async function refreshRadioList(force=false) {
 
     if(!mediaLeader(m) ||
        m.status?.input!=='net_radio' ||
-       radioLoading || busy || radioEditBusy || radioGesture || (radioEditing && !force) || volumeDragging ||
+       radioLoading || busy || volumeFlight || radioEditBusy || radioGesture || (radioEditing && !force) || volumeDragging ||
        document.hidden) return;
 
     if(!force && Date.now()-radioLastRequest<15000) return;
@@ -871,13 +1007,15 @@ renderTransport(m);
     $('npArtist').textContent = valid ? p.artist || '' : '';
     $('npAlbum').textContent = valid ? p.album || '' : '';
 
-    $('mainName').textContent = idle
+    $('mainName').textContent = state.dashboard_recovery_required
+        ? t('Herstel MusicCast met Alles uit of een luisterpreset.')
+        : idle
         ? (state.dashboard_power_available?t('Hervat vorige luisterselectie'):t('Kies een luisterpreset of speler.'))
         : m
         ? title(m.status?.input,m)+' · '+m.name
         : t('Kies je hoofdversterker in Instellingen');
 
-    $('mainName').hidden = Boolean(valid && p.track);
+    $('mainName').hidden = !state.dashboard_recovery_required && Boolean(valid && p.track);
 
     const image = $('albumArt');
 
@@ -910,7 +1048,7 @@ renderTransport(m);
 }
 
 async function refreshNowPlaying() {
-    if (npLoading || busy || volumeDragging ||
+    if (npLoading || busy || volumeFlight || volumeDragging ||
         document.hidden) return;
 
     const m = target();
@@ -988,6 +1126,7 @@ function presetSource(src,d) {
     return src==='cd' && d?.inputs?.includes('line_cd') ? 'line_cd' : src;
 }
 function presetActive(p) {
+    if(state.dashboard_recovery_required)return false;
     const rooms=p.rooms.map(r=>presetDevice(r.device_id));
     if(!rooms.every(d=>d?.online && d.status?.power==='on'))return false;
     const m=rooms[0];
@@ -1222,6 +1361,7 @@ function render(){
  $('nowSourceFixed').textContent=m?title(m.status?.input,m):'';
  $('nowSource').hidden=sourceSelect.hidden&&$('nowSourceFixed').hidden;
 
+ volumeControls.clear();
  $('rooms').replaceChildren();
  for(let d of orderRoomCards(ds)){
   let s=d.status||{},r=d.volume_range||{},active=d.online&&s.power==='on',card=el('article','room'),row=el('div','room-top'),icon=el('div','device-icon',d.model?.includes('YAS')?'▰':'▥'),info=el('div','room-title'),name=el('b',null,d.name);
@@ -1234,17 +1374,9 @@ function render(){
   powerControls.append(p);row.append(icon,info,powerControls);card.append(row);
   if(d.online&&Number.isFinite(r.min)&&Number.isFinite(r.max)&&Number.isFinite(s.volume)){
    let vr=el('div','vol'),sl=el('input');sl.type='range';sl.min=r.min;sl.max=Math.min(r.max,s.max_volume??r.max);sl.step=r.step||1;sl.value=s.volume;sl.disabled=!active;sl.setAttribute('aria-label',t('Volume {name}',{name:d.name}));
-   let v=el('output',null,String(s.volume));sl.onpointerdown=()=>{volumeDragging=true};
-sl.onpointerup=()=>{volumeDragging=false};
-sl.onpointercancel=()=>{volumeDragging=false};
-sl.oninput=()=>{
-    v.textContent=sl.value;
-    queueVolume(d.ip,sl.value);
-};
-sl.onchange=()=>{
-    volumeDragging=false;
-    queueVolume(d.ip,sl.value);
-};vr.append(el('span',null,'♪'),sl,v);card.append(vr)
+   let v=el('output',null,String(s.volume));
+   let track=el('div','volume-step-track');track.append(sl);
+   bindRoomVolume(track,sl,v,d);vr.append(el('span',null,'♪'),track,v);card.append(vr)
   }
   if(d.online){
    let src=el('select');src.setAttribute('aria-label',t('Bron {name}',{name:d.name}));if(populateSourceSelect(src,d,'player',state.power_context)){const controls=el('div','room-controls room-source');controls.append(src);card.append(controls);}
@@ -1489,7 +1621,7 @@ $('save').onclick=async()=>{
         show_vinyl:$('showVinyl').checked,sync_yamaha:$('syncYamaha').checked},
         '/api/action',t('Instellingen opslaan…'))){render();$('settings').close()}
 };
-$('refresh').onclick=()=>refresh(true);
+$('refresh').onclick=async()=>{const settling=cancelVolumeGesture();if(settling)await settling;refresh(true)};
 // Dashboard disclosure preferences belong to the browser, not the server.
 function initDashboardSections() {
     function restore(id, fallback) {
@@ -1525,7 +1657,7 @@ function initDashboardSections() {
 
 initDashboardSections();
 initColourTheme();
-applyLanguage();refresh(true);setInterval(()=>refresh(),4500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
+applyLanguage();refresh(true);setInterval(()=>refresh(),4500);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelVolumeGesture();else refresh(true)});
 
 // Consistent playback icons on iPhone and desktop
 {

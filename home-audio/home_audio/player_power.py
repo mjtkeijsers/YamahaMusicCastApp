@@ -85,7 +85,10 @@ def _identity(controller: GroupController, ip: str) -> None:
         raise Error("Apparaat-ID gewijzigd; zoek apparaten opnieuw.")
 
 
-def _house(controller: GroupController, *, refresh_features: bool = False) -> House:
+def _read_house(
+    controller: GroupController, *, refresh_features: bool = False
+) -> dict[str, JsonObject]:
+    """Verify identities and power independently of distribution consistency."""
     devices = {}
     identities = set()
     for ip in controller.cfg["devices"]:
@@ -100,10 +103,14 @@ def _house(controller: GroupController, *, refresh_features: bool = False) -> Ho
         ):
             raise Error("Apparaat-ID gewijzigd; zoek apparaten opnieuw.")
         identities.add(d["device_id"])
-        if "dist" not in d or d["status"].get("power") not in ("on", "standby"):
+        if d["status"].get("power") not in ("on", "standby"):
             raise Error("MusicCast-topologie niet bevestigd.")
         devices[ip] = d
-    return _validate(devices)
+    return devices
+
+
+def _house(controller: GroupController, *, refresh_features: bool = False) -> House:
+    return _validate(_read_house(controller, refresh_features=refresh_features))
 
 
 class TopologyPending(Error):
@@ -115,7 +122,9 @@ def _validate(devices: dict[str, JsonObject]) -> House:
     dormant = set()
     active = {}
     for ip, d in devices.items():
-        dist = d["dist"]
+        dist = d.get("dist")
+        if not isinstance(dist, dict):
+            raise TopologyPending("MusicCast-topologie niet bevestigd.")
         gid = dist.get("group_id")
         if dist.get("status") in ("building", "deleting"):
             raise TopologyPending("Wacht tot de groep gereed is.")

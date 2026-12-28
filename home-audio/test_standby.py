@@ -241,16 +241,143 @@ class StandbyTests(unittest.TestCase):
         self.assertEqual(self.status(self.a)["power"], "standby")
         self.assertNotIn("standby_selection", self.c.cfg)
 
-    def test_unrecognized_membership_prevents_resume_before_any_write(self) -> None:
+    def inconsistent(self) -> None:
+        self.status(self.a).update(power="on", input="net_radio")
+        self.status(self.b).update(power="on", input="mc_link")
+        self.dist(self.a).update(
+            role="server",
+            group_id="A" * 32,
+            client_list=[{"ip_address": self.b}, {"ip_address": "192.168.99.97"}],
+        )
+        self.dist(self.b).update(role="client", group_id="B" * 32)
+        self.fake.calls.clear()
+
+    def test_external_inconsistent_topology_all_off_recovers_without_resume(
+        self,
+    ) -> None:
         self.power(self.a, "on")
         self.toggle()
-        self.dist(self.r).update(
-            role="server", group_id="A" * 32, client_list=["192.168.99.97"]
+        self.inconsistent()
+        for _ in range(2):
+            snapshot = self.state()
+            self.assertTrue(snapshot["dashboard_power_available"])
+            self.assertTrue(snapshot["dashboard_recovery_required"])
+            self.assertIsNone(snapshot["source_menus"])
+        self.assertEqual(self.writes(), [])
+        self.toggle()
+        self.assertTrue(
+            all(self.status(ip)["power"] == "standby" for ip in self.fake.demo.devices)
         )
-        self.fake.calls.clear()
+        self.assertTrue(
+            all(self.dist(ip)["group_id"] == ZERO for ip in self.fake.demo.devices)
+        )
+        self.assertNotIn("standby_selection", self.c.cfg)
         self.assertFalse(self.state()["dashboard_power_available"])
-        with self.assertRaisesRegex(Error, "topologie niet bevestigd"):
+        self.assertFalse(self.state()["dashboard_recovery_required"])
+        self.assertEqual(
+            self.fake.mutations("dist/setServerInfo"),
+            [(self.a, None, {"group_id": ""})],
+        )
+        self.assertEqual(
+            self.fake.mutations("dist/setClientInfo"),
+            [(self.b, None, {"group_id": "", "zone": ["main"]})],
+        )
+        self.assertTrue(
+            all(ip in self.c.cfg["devices"] for ip, _, _, _ in self.fake.calls)
+        )
+        self.assertFalse(self.fake.mutations("main/setVolume"))
+        self.assertFalse(self.fake.mutations("main/setInput"))
+
+    def test_all_standby_with_invalid_group_is_recovery_not_resume(self) -> None:
+        self.inconsistent()
+        self.status(self.a)["power"] = self.status(self.b)["power"] = "standby"
+        self.assertTrue(self.state()["dashboard_power_available"])
+        self.toggle()
+        self.assertFalse(self.state()["dashboard_recovery_required"])
+        self.assertFalse(self.fake.mutations("main/setPower"))
+
+    def test_external_inconsistent_topology_preset_recovers_before_activation(
+        self,
+    ) -> None:
+        self.save_preset("preset_1")
+        self.inconsistent()
+        self.c.dispatch({"action": "activate_preset", "id": "preset_1"})
+        power = self.fake.mutations("main/setPower")
+        self.assertEqual(
+            power[:2],
+            [
+                (self.a, {"power": "standby"}, None),
+                (self.b, {"power": "standby"}, None),
+            ],
+        )
+        self.assertEqual(
+            power[2:],
+            [(self.a, {"power": "on"}, None), (self.b, {"power": "on"}, None)],
+        )
+        self.assertEqual(self.dist(self.a)["group_id"], self.dist(self.b)["group_id"])
+        self.assertNotEqual(self.dist(self.a)["group_id"], ZERO)
+        self.assertFalse(self.state()["dashboard_recovery_required"])
+        self.assertTrue(
+            all(
+                self.status(ip)["power"] == "standby" for ip in (self.r, self.y, self.z)
+            )
+        )
+        writes = self.writes()
+        self.assertLess(
+            writes.index((self.a, "dist/setServerInfo")),
+            writes.index((self.a, "main/setPower")),
+        )
+
+    def test_failed_clear_still_powers_down_and_never_activates_preset(self) -> None:
+        self.save_preset("preset_1")
+        self.inconsistent()
+        self.fake.overrides[self.a, "dist/setServerInfo"] = Error("Yamaha-code 4")
+        with self.assertRaisesRegex(Error, "MusicCast-herstel niet voltooid"):
+            self.c.dispatch({"action": "activate_preset", "id": "preset_1"})
+        self.assertTrue(
+            all(self.status(ip)["power"] == "standby" for ip in self.fake.demo.devices)
+        )
+        self.assertFalse(self.fake.mutations("main/setVolume"))
+        self.assertFalse(self.fake.mutations("main/setInput"))
+        self.assertFalse(self.fake.mutations("dist/startDistribution"))
+        self.assertTrue(self.state()["dashboard_power_available"])
+        del self.fake.overrides[self.a, "dist/setServerInfo"]
+        self.toggle()
+        self.assertFalse(self.state()["dashboard_recovery_required"])
+
+    def test_missing_distribution_all_off_attempts_verified_standby(self) -> None:
+        self.inconsistent()
+        self.fake.overrides[self.a, "dist/getDistributionInfo"] = Error("Yamaha-code 4")
+        self.assertTrue(self.state()["dashboard_power_available"])
+        with self.assertRaisesRegex(Error, "MusicCast-herstel niet voltooid"):
             self.toggle()
+        self.assertTrue(
+            all(self.status(ip)["power"] == "standby" for ip in self.fake.demo.devices)
+        )
+        self.assertFalse(self.fake.mutations("main/setInput"))
+
+    def test_recovery_preflights_preset_and_refuses_changed_identity(self) -> None:
+        self.save_preset("preset_1")
+        self.inconsistent()
+        self.fake.demo.devices[self.a]["inputs"].remove("net_radio")
+        with self.assertRaisesRegex(Error, "Bron niet beschikbaar"):
+            self.c.dispatch({"action": "activate_preset", "id": "preset_1"})
+        self.assertEqual(self.writes(), [])
+        self.fake.overrides[self.b, "system/getDeviceInfo"] = {
+            "device_id": "replacement"
+        }
+        with self.assertRaisesRegex(Error, "Apparaat-ID gewijzigd"):
+            self.toggle()
+        self.assertEqual(self.writes(), [])
+
+    def test_stale_recovery_button_cannot_resume_or_power_off_new_state(self) -> None:
+        self.inconsistent()
+        observed = self.state()["dashboard_context"]
+        self.status(self.b)["power"] = "standby"
+        with self.assertRaisesRegex(Error, "Spelerstatus gewijzigd"):
+            self.c.dispatch(
+                {"action": "dashboard_power", "dashboard_context": observed}
+            )
         self.assertEqual(self.writes(), [])
 
     def test_failed_soundbar_volume_leaves_all_off_available_without_guessing_resume(

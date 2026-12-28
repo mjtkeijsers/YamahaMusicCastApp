@@ -240,3 +240,21 @@ test('presets include their actual names in operation progress and leave no All 
     assert.ok(markup.indexOf('id="vinyl"')<markup.indexOf('id="whole"'));
     assert.ok(markup.indexOf('id="whole"')<markup.indexOf('id="repair"'));
 });
+
+test('inconsistent topology keeps All off enabled even if every player reports standby',()=>{
+    const source=fs.readFileSync(require.resolve('./static/app.js'),'utf8');
+    const helpers=source.slice(source.indexOf('function allStandby('),source.indexOf('function options('));
+    const received=[], attributes={};
+    const button={classList:{toggle(){}},setAttribute:(key,value)=>attributes[key]=value};
+    const state={
+        devices:[{online:true,status:{power:'standby'}}],
+        dashboard_context:'recovery-observed',dashboard_power_available:true,dashboard_recovery_required:true
+    };
+    const context=vm.createContext({state,$:()=>button,t:key=>key,action:(...args)=>received.push(JSON.parse(JSON.stringify(args)))});
+    vm.runInContext(helpers,context);
+    context.renderDashboardPower(false);
+    assert.equal(button.disabled,false);
+    assert.equal(attributes['aria-label'],'Alles uit');
+    button.onclick();
+    assert.deepEqual(received,[[{action:'dashboard_power',dashboard_context:'recovery-observed'},'/api/action','Alle mediaspelers uitschakelen…']]);
+});
