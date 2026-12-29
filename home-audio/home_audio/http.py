@@ -62,6 +62,7 @@ def make_handler(
             page = (ROOT / "static" / "index.html").read_bytes()
             if embedded_demo or live_controller.demo or live_test:
                 page = page.replace(b"/concento.png?v=1", b"/concento-blue.png?v=1")
+                page = page.replace(b"/concento-tab", b"/concento-blue-tab")
             if live_test and not live_controller.demo and not embedded_demo:
                 page = page.replace(
                     b'id="liveTest" class="live-test" hidden',
@@ -156,6 +157,17 @@ def make_handler(
                 )
             if path == "/":
                 return self.page()
+            if path == "/favicon.ico":
+                # Browsers may request the conventional fallback regardless
+                # of the explicit icon links. Honor the current route's mode.
+                name = (
+                    "concento-blue-tab.ico"
+                    if controller.demo or live_test
+                    else "concento-tab.ico"
+                )
+                return self.send(
+                    (ROOT / "static" / name).read_bytes(), ctype="image/x-icon"
+                )
             files = {
                 "/i18n.js": ("i18n.js", "application/javascript; charset=utf-8"),
                 "/app.js": ("app.js", "application/javascript; charset=utf-8"),
@@ -175,6 +187,17 @@ def make_handler(
                 "/concento.png": ("concento.png", "image/png"),
                 "/concento-blue.png": ("concento-blue.png", "image/png"),
             }
+            files.update(
+                {
+                    f"/{name}": (name, ctype)
+                    for prefix in ("concento-tab", "concento-blue-tab")
+                    for name, ctype in (
+                        (f"{prefix}-16.png", "image/png"),
+                        (f"{prefix}-32.png", "image/png"),
+                        (f"{prefix}.ico", "image/x-icon"),
+                    )
+                }
+            )
             files.update(
                 {
                     f"/preset-icons/{icon}.png": (

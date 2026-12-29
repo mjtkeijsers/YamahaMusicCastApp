@@ -243,7 +243,7 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 | `static/index.html` | Application structure. |
 | `static/app.js` | Interface, state refresh, live controls and interaction. |
 | `static/style.css` | Responsive visual design. |
-| `static/concento.png`, `static/concento-blue.png` | Gold production and matching blue demo/live-test app icons. Legacy silver assets are retained. |
+| `static/concento.png`, `static/concento-blue.png` | Gold production and matching blue demo/live-test Home Screen artwork. Dedicated `*-tab-16.png`, `*-tab-32.png` and `*-tab.ico` assets serve browser tabs, including the conventional `/favicon.ico` fallback. Legacy silver assets are retained. |
 | `install-ubuntu.sh` | User systemd installation. |
 | `test_home_audio.py`, `test_business.py`, `test_transport.py` | Automated regression tests using simulated Yamaha devices and local HTTP requests. |
 
