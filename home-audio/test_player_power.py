@@ -155,8 +155,8 @@ class PlayerPowerTests(unittest.TestCase):
                 (self.b, "dist/setClientInfo"),
                 (self.a, "dist/setServerInfo"),
                 (self.a, "dist/setGroupName"),
-                (self.b, "main/setPower"),
                 (self.a, "main/setPower"),
+                (self.b, "main/setPower"),
             ],
         )
 

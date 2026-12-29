@@ -5,7 +5,8 @@ import json
 import math
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 from .devices import clients
@@ -89,13 +90,19 @@ def _read_house(
     controller: GroupController, *, refresh_features: bool = False
 ) -> dict[str, JsonObject]:
     """Verify identities and power independently of distribution consistency."""
-    devices = {}
-    identities = set()
-    for ip in controller.cfg["devices"]:
+
+    def read(ip: str) -> JsonObject:
         _identity(controller, ip)
         if refresh_features:
             controller.meta[ip] = controller.probe(ip)
-        d = controller.ready(ip)
+        return controller.ready(ip)
+
+    ips = list(controller.cfg["devices"])
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        snapshots = list(pool.map(read, ips))
+    devices = {}
+    identities = set()
+    for ip, d in zip(ips, snapshots, strict=True):
         if (
             not d.get("device_id")
             or d["device_id"] != controller.cfg["devices"][ip].get("device_id")
@@ -329,6 +336,57 @@ def _remove(
     return confirmed
 
 
+def _player_batch(
+    ips: Iterable[str], operation: Callable[[str], None]
+) -> list[tuple[str, Error]]:
+    """One operation per independent player; join every worker before returning.
+
+    The request owns the controller lock. Workers never acquire it or mutate
+    configuration or distribution. Keep the error order deterministic and do
+    not retry writes (including failed/timeout writes).
+    """
+    targets = list(dict.fromkeys(ips))
+    if not targets:
+        return []
+    errors = []
+    with ThreadPoolExecutor(max_workers=min(8, len(targets))) as pool:
+        futures = [(ip, pool.submit(operation, ip)) for ip in targets]
+        for ip, future in futures:
+            try:
+                future.result()
+            except Error as exc:
+                errors.append((ip, exc))
+    return errors
+
+
+def _batch_error(house: House, errors: list[tuple[str, Error]]) -> str:
+    return "; ".join(f"{house.devices[ip]['name']}: {exc}" for ip, exc in errors)
+
+
+def _standby_rooms(
+    controller: GroupController,
+    house: House,
+    targets: Iterable[str],
+    first: str | None = None,
+) -> list[tuple[str, Error]]:
+    """Standby a verified scope, prioritizing the leader, even on partial failure."""
+    targets = list(dict.fromkeys(targets))
+
+    def stop(ip: str) -> None:
+        if house.powered(ip):
+            _write(controller, ip, "main/setPower", {"power": "standby"})
+        _confirm_status(controller, ip, power="standby")
+
+    errors = []
+    if first in targets:
+        try:
+            stop(first)
+        except Error as exc:
+            errors.append((first, exc))
+        targets.remove(first)
+    return errors + _player_batch(targets, stop)
+
+
 def _switch_off(controller: GroupController, house: House, ip: str) -> House:
     leader = house.leader(ip)
     peers = house.groups.get(ip, set())
@@ -338,10 +396,9 @@ def _switch_off(controller: GroupController, house: House, ip: str) -> House:
     detached = house
     if leader in house.groups:
         detached = _remove(controller, house, leader, peers if leader == ip else {ip})
-    for target in targets:
-        if detached.powered(target):
-            _write(controller, target, "main/setPower", {"power": "standby"})
-        _confirm_status(controller, target, power="standby")
+    errors = _standby_rooms(controller, detached, targets, first=ip)
+    if errors:
+        raise Error("Opdracht niet bevestigd: " + _batch_error(detached, errors))
     final = _confirm_groups(
         controller,
         detached.groups,

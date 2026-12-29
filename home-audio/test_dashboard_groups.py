@@ -126,8 +126,15 @@ class DashboardGroupTests(unittest.TestCase):
         self.fake.overrides[self.b, "main/setPower"] = {"response_code": 0}
         with self.assertRaisesRegex(Error, "Opdracht niet bevestigd"):
             self.c.dispatch(command)
-        self.assertEqual(self.writes(), [(self.b, "main/setPower")])
+        # All independent peers were attempted once, but no link or playback
+        # was attempted. Simulate manual shutdown before the next scenario.
+        self.assertCountEqual(
+            self.writes(),
+            [(ip, "main/setPower") for ip in (self.b, self.r, self.y, self.z)],
+        )
         self.fake.overrides.clear()
+        for ip in (self.b, self.r, self.y, self.z):
+            self.status(ip)["power"] = "standby"
         command = self.command("whole")
         self.fake.overrides[self.b, "dist/setClientInfo"] = Error("test failure")
         self.fake.calls.clear()

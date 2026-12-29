@@ -7,12 +7,15 @@ from dataclasses import dataclass
 from .groups import GroupController
 from .player_power import (
     House,
+    _batch_error,
     _clear_client,
     _confirm_groups,
     _confirm_status,
     _identity,
+    _player_batch,
     _range,
     _remove,
+    _standby_rooms,
     _wake,
     _write,
 )
@@ -51,47 +54,73 @@ def activate_listening(
             ids[ip] = ZERO
             house = _confirm_groups(controller, house.groups, ids)
     ids = {ip: house.group_id(ip) for ip in house.devices}
-    errors = []
-    for ip in house.devices:
-        if ip in selected:
-            continue
-        try:
-            if house.powered(ip):
-                _write(controller, ip, "main/setPower", {"power": "standby"})
-            _confirm_status(controller, ip, power="standby")
-        except Error as exc:
-            errors.append(f"{house.devices[ip]['name']}: {exc}")
+    errors = _standby_rooms(
+        controller, house, (ip for ip in house.devices if ip not in selected)
+    )
     if errors:
-        raise Error("Niet alle overige ruimtes in standby: " + "; ".join(errors))
+        raise Error(
+            "Niet alle overige ruimtes in standby: " + _batch_error(house, errors)
+        )
     fresh = _confirm_groups(controller, house.groups, ids)
     active = {ip for ip in fresh.devices if fresh.powered(ip)}
     if not active <= selected:
         raise Error("Spelerstatus gewijzigd; probeer opnieuw.")
-    for ip, source, volume in plan.rooms:
-        if ip not in active:
-            _wake(controller, ip)
-        else:
-            _confirm_status(controller, ip, power="on")
-        active.add(ip)
+
+    # The leader must be ready before starting the followers. Within a batch
+    # only independent per-room writes/readbacks overlap, never link commands.
+    settings = {ip: (source, volume) for ip, source, volume in plan.rooms}
+    for batch in ([leader], [ip for ip, _, _ in plan.rooms[1:]]):
+        if not batch:
+            continue
+
+        def wake(ip: str) -> None:
+            if ip not in active:
+                _wake(controller, ip)
+            else:
+                _confirm_status(controller, ip, power="on")
+
+        errors = _player_batch(batch, wake)
+        if errors:
+            raise Error("Opdracht niet bevestigd: " + _batch_error(house, errors))
+        active.update(batch)
         fresh = _confirm_groups(controller, house.groups, ids)
         if {i for i in fresh.devices if fresh.powered(i)} != active:
             raise Error("Spelerstatus gewijzigd; probeer opnieuw.")
-        if volume is not None:
-            d = fresh.devices[ip]
-            lo, hi, step, _ = _range(d)
-            # Saved preset percentages use the advertised range, clamped to the current maximum.
-            requested = lo + (d["volume_range"]["max"] - lo) * volume / 100
-            ticks = min(
-                round((min(hi, requested) - lo) / step), math.floor((hi - lo) / step)
-            )
-            target = round(lo + ticks * step, 10)
-            if d["status"].get("volume") != target:
-                _write(controller, ip, "main/setVolume", {"volume": target})
-            _confirm_status(controller, ip, power="on", volume=target)
-        if source and fresh.devices[ip]["status"].get("input") != source:
-            _write(controller, ip, "main/setInput", {"input": source})
-            _confirm_status(controller, ip, power="on", input=source)
-    fresh = _confirm_groups(controller, house.groups, ids)
+
+        def prepare(ip: str, snapshot: House = fresh) -> None:
+            source, volume = settings[ip]
+            d = snapshot.devices[ip]
+            if volume is not None:
+                lo, hi, step, _ = _range(d)
+                # Saved preset percentages use the advertised range, clamped to the current maximum.
+                requested = lo + (d["volume_range"]["max"] - lo) * volume / 100
+                ticks = min(
+                    round((min(hi, requested) - lo) / step),
+                    math.floor((hi - lo) / step),
+                )
+                target = round(lo + ticks * step, 10)
+                if d["status"].get("volume") != target:
+                    _write(controller, ip, "main/setVolume", {"volume": target})
+                _confirm_status(controller, ip, power="on", volume=target)
+            if source and d["status"].get("input") != source:
+                _write(controller, ip, "main/setInput", {"input": source})
+                _confirm_status(controller, ip, power="on", input=source)
+
+        errors = _player_batch(batch, prepare)
+        if errors:
+            raise Error("Opdracht niet bevestigd: " + _batch_error(house, errors))
+        # Verify the full phase before launching the next group of operations.
+        fresh = _confirm_groups(controller, house.groups, ids)
+        if {i for i in fresh.devices if fresh.powered(i)} != active:
+            raise Error("Spelerstatus gewijzigd; probeer opnieuw.")
+        for ip in active & settings.keys():
+            source, _ = settings[ip]
+            if (
+                (ip in batch or ip == leader)
+                and source
+                and fresh.devices[ip]["status"].get("input") != source
+            ):
+                raise Error("MusicCast-topologie niet bevestigd.")
     if {ip for ip in fresh.devices if fresh.powered(ip)} != selected or any(
         source and fresh.devices[ip]["status"].get("input") != source
         for ip, source, _ in plan.rooms
