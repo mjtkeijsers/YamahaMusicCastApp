@@ -2,6 +2,7 @@
 
 import json
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -75,6 +76,83 @@ class StandbyTests(unittest.TestCase):
                 },
             }
         )
+
+    def test_preset_leader_ready_before_parallel_followers(self) -> None:
+        self.save_preset("preset_1")
+        preset = self.c.cfg.get("presets", [])[0]
+        preset["rooms"].append({"device_id": self.y, "source": "", "volume": 35})
+        preset["rooms"][1]["volume"] = 35
+        self.status(self.a)["input"] = "spotify"
+        self.status(self.b)["volume"] = self.status(self.y)["volume"] = 10
+        waking = threading.Barrier(2, timeout=3)
+        preparing = threading.Barrier(2, timeout=3)
+
+        def traced(
+            ip: str,
+            path: str,
+            params: JsonObject | None = None,
+            body: JsonObject | None = None,
+        ) -> JsonObject:
+            if ip in (self.b, self.y):
+                if path == "main/setPower" and params == {"power": "on"}:
+                    self.assertEqual(self.status(self.a)["power"], "on")
+                    self.assertEqual(self.status(self.a)["input"], "net_radio")
+                    waking.wait()
+                elif path == "main/setVolume":
+                    preparing.wait()
+            if path == "dist/setClientInfo":
+                self.assertEqual(preparing.n_waiting, 0)
+                self.assertEqual(self.status(self.b)["power"], "on")
+                self.assertEqual(self.status(self.y)["power"], "on")
+            return self.fake(ip, path, params, body)
+
+        self.c.api = traced
+        self.c.dispatch({"action": "activate_preset", "id": "preset_1"})
+        self.assertEqual(self.dist(self.a)["group_id"], self.dist(self.y)["group_id"])
+        self.assertNotEqual(self.dist(self.y)["group_id"], ZERO)
+
+    def test_failed_leader_standby_still_joins_parallel_follower_shutdown(self) -> None:
+        self.power(self.a, "on")
+        self.power(self.b, "on")
+        self.power(self.y, "on")
+        self.fake.calls.clear()
+        self.fake.overrides[self.a, "main/setPower"] = Error("leader failure")
+        reached = threading.Barrier(2, timeout=3)
+
+        def traced(
+            ip: str,
+            path: str,
+            params: JsonObject | None = None,
+            body: JsonObject | None = None,
+        ) -> JsonObject:
+            if path == "main/setPower" and ip in (self.b, self.y):
+                self.assertIn(
+                    (self.a, {"power": "standby"}, None),
+                    self.fake.mutations("main/setPower"),
+                )
+                reached.wait()
+            return self.fake(ip, path, params, body)
+
+        self.c.api = traced
+        with self.assertRaisesRegex(Error, "leader failure"):
+            self.toggle()
+        self.assertEqual(self.status(self.a)["power"], "on")
+        self.assertEqual(self.status(self.b)["power"], "standby")
+        self.assertEqual(self.status(self.y)["power"], "standby")
+        self.assertCountEqual(
+            self.fake.mutations("main/setPower"),
+            [(ip, {"power": "standby"}, None) for ip in (self.a, self.b, self.y)],
+        )
+        self.assertNotIn("standby_selection", self.c.cfg)
+
+    def test_leader_preparation_failure_never_wakes_followers(self) -> None:
+        self.save_preset("preset_1")
+        self.status(self.a)["input"] = "spotify"
+        self.fake.overrides[self.a, "main/setInput"] = Error("leader source failure")
+        with self.assertRaisesRegex(Error, "leader source failure"):
+            self.c.dispatch({"action": "activate_preset", "id": "preset_1"})
+        self.assertEqual(self.status(self.b)["power"], "standby")
+        self.assertEqual(self.fake.mutations("dist/setClientInfo"), [])
 
     def test_idle_without_selection_never_writes(self) -> None:
         self.assertFalse(self.state()["dashboard_power_available"])
@@ -411,7 +489,7 @@ class StandbyTests(unittest.TestCase):
         )
         self.assertEqual(self.dist(self.a)["group_id"], ZERO)
         self.assertEqual(self.dist(self.b)["group_id"], ZERO)
-        self.assertEqual(
+        self.assertCountEqual(
             self.fake.mutations("main/setPower"),
             [
                 (self.b, {"power": "standby"}, None),

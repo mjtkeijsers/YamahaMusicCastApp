@@ -15,6 +15,7 @@ from .player_power import (
     _confirm_groups,
     _confirm_status,
     _identity,
+    _player_batch,
     _validate,
     _write,
     context,
@@ -142,19 +143,21 @@ def recover_standby(
                 raise Error("MusicCast-topologie niet bevestigd.")
         except (Error, TypeError, AttributeError) as exc:
             errors.append(f"{devices[ip]['name']}: {exc}")
+
     # Losing a link can itself put a player into standby. Read before writing;
     # continue shutting down other verified players even if a link clear failed.
-    for ip in devices:
-        try:
-            _identity(controller, ip)
-            status = controller.api(ip, "main/getStatus")
-            if status.get("power") == "on":
-                if "power" not in devices[ip]["functions"]:
-                    raise Error("Stroomregeling niet beschikbaar.")
-                _write(controller, ip, "main/setPower", {"power": "standby"})
-            _confirm_status(controller, ip, power="standby")
-        except Error as exc:
-            errors.append(f"{devices[ip]['name']}: {exc}")
+    def stop(ip: str) -> None:
+        _identity(controller, ip)
+        status = controller.api(ip, "main/getStatus")
+        if status.get("power") == "on":
+            if "power" not in devices[ip]["functions"]:
+                raise Error("Stroomregeling niet beschikbaar.")
+            _write(controller, ip, "main/setPower", {"power": "standby"})
+        _confirm_status(controller, ip, power="standby")
+
+    errors.extend(
+        f"{devices[ip]['name']}: {exc}" for ip, exc in _player_batch(devices, stop)
+    )
     try:
         final = _confirm_groups(controller, {}, dict.fromkeys(devices, ZERO))
         if any(final.powered(ip) for ip in devices):

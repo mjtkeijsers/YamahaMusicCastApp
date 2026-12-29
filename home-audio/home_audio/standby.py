@@ -10,12 +10,13 @@ from .listening import ListeningPlan, activate_listening
 from .player_power import (
     AmbiguousSource,
     House,
-    _confirm_status,
+    _batch_error,
+    _confirm_groups,
     _house,
     _range,
     _read_house,
-    _switch_off,
-    _write,
+    _remove,
+    _standby_rooms,
 )
 from .preset_config import selectable_source, source_for
 from .recovery import (
@@ -90,7 +91,8 @@ def _capture(
     matches = [
         p
         for p in controller.cfg.get("presets", [])
-        if p["rooms"][0]["device_id"] == identity
+        if p["rooms"]
+        and p["rooms"][0]["device_id"] == identity
         and source_for(p["rooms"][0]["source"], d) == source
         and {r["device_id"] for r in p["rooms"][1:]} == set(followers)
     ]
@@ -264,29 +266,33 @@ def dashboard_power(
         raise Error("Stroomregeling niet beschikbaar.")
     selection = _capture(controller, house, preferred)
     vinyl = _vinyl_scope(controller, house)
-    if vinyl:
-        for ip in reversed(vinyl):
-            _write(controller, ip, "main/setPower", {"power": "standby"})
-            _confirm_status(controller, ip, power="standby")
-    else:
-        current = house
-        for leader in scopes:
-            targets = {leader} | current.groups.get(leader, set())
+    # All-off addresses only the originally observed active scopes. Clear
+    # their distribution first; independent power writes can then overlap.
+    targets = {
+        ip for leader in scopes for ip in {leader} | house.groups.get(leader, set())
+    }
+    try:
+        first = vinyl[0] if vinyl else house.active_leader()
+    except AmbiguousSource:
+        first = None
+    current = house
+    for leader in scopes:
+        if leader in current.groups:
+            detached = {leader} | current.groups[leader]
             before = current
-            current = _switch_off(controller, current, leader)
-            # Do not silently stop newly activated rooms after a physical control change.
+            current = _remove(controller, current, leader, current.groups[leader])
             if any(
                 before.powered(ip) != current.powered(ip)
                 for ip in before.devices
-                if ip not in targets
+                if ip not in detached
             ):
                 raise Error("Spelerstatus gewijzigd; probeer opnieuw.")
-    final = _house(controller)
-    if vinyl and (
-        final.groups != house.groups
-        or any(final.group_id(ip) != house.group_id(ip) for ip in house.devices)
-    ):
-        raise Error("MusicCast-topologie niet bevestigd.")
+    errors = _standby_rooms(controller, current, sorted(targets), first=first)
+    if errors:
+        raise Error("Opdracht niet bevestigd: " + _batch_error(current, errors))
+    final = _confirm_groups(
+        controller, current.groups, {ip: current.group_id(ip) for ip in current.devices}
+    )
     if any(final.powered(ip) for ip in final.devices):
         raise Error("MusicCast-topologie niet bevestigd.")
     _remember(controller, selection)

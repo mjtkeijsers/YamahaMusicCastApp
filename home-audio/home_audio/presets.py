@@ -47,6 +47,8 @@ def activate_preset(controller: GroupController, slot: str) -> str:
     )
     if preset is None:
         raise Error("Onbekende preset.")
+    if not preset["rooms"] or not preset["rooms"][0]["source"]:
+        raise Error("Configureer deze preset opnieuw.")
     linked = len(preset["rooms"]) > 1
     ips = [resolve(controller, room["device_id"]) for room in preset["rooms"]]
     if len(set(ips)) != len(ips):

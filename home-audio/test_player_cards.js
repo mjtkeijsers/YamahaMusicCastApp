@@ -72,7 +72,7 @@ function progressContext(apiFetch,refresh,withPolling=false){
         t:(key,params={})=>key.replace(/\{(\w+)\}/g,(_,name)=>params[name]),
         sourceSignature:()=>'',shouldRenderAfterRefresh:()=>true,render:()=>{}
     });
-    const firstFunction=withPolling?'async function refresh(force=false)':'function showOperationProgress(';
+    const firstFunction=withPolling?'async function refresh(force=false,refreshNames=false)':'function showOperationProgress(';
     vm.runInContext(source.slice(source.indexOf(firstFunction),source.indexOf('let volumeFlight')),context);
     vm.runInContext(source.slice(source.indexOf('function roomPower('),source.indexOf('const presetSlots=')),context);
     return {context,dialog,message,oldToast,events,toasts};

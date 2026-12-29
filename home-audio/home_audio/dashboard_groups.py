@@ -6,10 +6,12 @@ from dataclasses import dataclass
 from .groups import GroupController
 from .player_power import (
     House,
+    _batch_error,
     _clear_client,
     _confirm_groups,
     _house,
     _identity,
+    _player_batch,
     _remove,
     _validate,
     _wake,
@@ -165,22 +167,26 @@ def activate_group_shortcut(
             _check(house, active, plan)
     ids = {ip: house.group_id(ip) for ip in house.devices}
     for ip in [plan.leader, *sorted(plan.peers)]:
-        house = _confirm_groups(controller, house.groups, ids)
-        _check(house, active, plan)
         if ip in house.dormant:
             _clear_client(controller, ip)
             ids[ip] = ZERO
             house = _confirm_groups(controller, house.groups, ids)
             _check(house, active, plan)
-        if ip not in active:
+    for batch in ([plan.leader], sorted(plan.peers)):
+        house = _confirm_groups(controller, house.groups, ids)
+        _check(house, active, plan)
+        waking = [ip for ip in batch if ip not in active]
+        for ip in waking:
             if "power" not in house.devices[ip]["functions"]:
                 raise Error(
                     "Stroomregeling niet beschikbaar: " + house.devices[ip]["name"]
                 )
-            _wake(controller, ip)
-            active.add(ip)
-            house = _confirm_groups(controller, house.groups, ids)
-            _check(house, active, plan)
+        errors = _player_batch(waking, lambda ip: _wake(controller, ip))
+        if errors:
+            raise Error("Opdracht niet bevestigd: " + _batch_error(house, errors))
+        active.update(waking)
+        house = _confirm_groups(controller, house.groups, ids)
+        _check(house, active, plan)
 
     # No volume, source or Spotify playback writes in either shortcut.
     gid = uuid.uuid4().hex.upper()

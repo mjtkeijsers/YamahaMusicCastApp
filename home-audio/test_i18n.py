@@ -66,9 +66,11 @@ class Markup(HTMLParser):
         if (
             any(char.isalpha() for char in text)
             and not any(marked for _, marked in self.stack)
+            and not re.fullmatch(r"\d+\.\d+\.\d+(?:\.dev\d+|rc\d+)?", text)
             and text
             not in {
                 "Home Audio",
+                "Concento Linux",
                 "MusicCast",
                 "MusicCast Link",
                 "Nederlands",
@@ -82,6 +84,14 @@ class Markup(HTMLParser):
 
 
 class TranslationTests(unittest.TestCase):
+    def test_about_version_matches_package_version(self) -> None:
+        project = (ROOT.parent / "pyproject.toml").read_text()
+        match = re.search(r'^version = "([^"]+)"$', project, re.MULTILINE)
+        assert match is not None
+        version = match.group(1)
+        page = (ROOT / "static" / "index.html").read_text()
+        self.assertIn(f'id="appVersion">{version}</b>', page)
+
     def test_complete_catalogue_and_placeholders(self) -> None:
         for section in CATALOGUE.values():
             for key, translations in section.items():
@@ -168,6 +178,22 @@ class TranslationTests(unittest.TestCase):
                 self.assertIn("javascript", response.headers["Content-Type"])
             with urlopen(base + "/i18n.js") as response:
                 self.assertIn(b"setLanguage", response.read())
+            for icon in (
+                "sun",
+                "moon",
+                "home",
+                "record",
+                "tv",
+                "music",
+                "radio",
+                "resync",
+            ):
+                with urlopen(base + f"/preset-icons/{icon}.png") as response:
+                    self.assertEqual(response.headers["Content-Type"], "image/png")
+                    self.assertEqual(response.read(8), b"\x89PNG\r\n\x1a\n")
+            with self.assertRaises(HTTPError) as err:
+                urlopen(base + "/preset-icons/not-a-preset.png")
+            self.assertEqual(err.exception.code, 404)
             with urlopen(base + "/api/state") as response:
                 token = json.load(response)["token"]
             for lang in LANGUAGES:

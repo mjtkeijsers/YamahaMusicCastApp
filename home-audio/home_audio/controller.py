@@ -10,7 +10,7 @@ from .player_power import change_mute, change_power, context
 from .preset_config import delete_preset, save_preset
 from .presets import activate_preset, vinyl
 from .recovery import dashboard_observation, verified_house
-from .room_names import import_names, save_settings, settings_context
+from .room_names import save_settings, settings_context
 from .sources import select_leader_input, source_menus
 from .speakers import switch_speaker
 from .standby import (
@@ -53,28 +53,19 @@ class Controller(GroupController):
             ips = list(cast(Demo, self.api).devices) if self.demo else discover()
             with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
                 results = list(pool.map(self._try_probe, ips))
-            for ip, m in results:
-                if m:
-                    self.add(ip)
-            return (
-                f"{sum(m is not None for _, m in results)} Yamaha-apparaten gevonden."
+            found = sum(
+                self.add(ip, from_discovery=True) is not None for ip, m in results if m
             )
+            return f"{found} Yamaha-apparaten gevonden."
         if action == "add":
             self.add(b["ip"])
             return "Apparaat toegevoegd."
         if action == "settings":
             return save_settings(self, b)
-        if action == "import_names":
-            return import_names(self)
         if action == "forget":
-            ip = self.known(b["ip"])
-            self.cfg["devices"].pop(ip)
-            self.meta.pop(ip, None)
-            for k in ("main", "satellite"):
-                if self.cfg[k] == ip:
-                    self.cfg[k] = ""
-            self.save()
-            return "Apparaat uit overzicht verwijderd (niet uit MusicCast)."
+            result = self.forget(b["ip"], b.get("device_id"))
+            self.last_activated_preset = None
+            return result
 
         if action == "playback":
             return playback(self, b)

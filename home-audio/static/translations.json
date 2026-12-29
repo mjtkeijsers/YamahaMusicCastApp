@@ -379,11 +379,11 @@
       "zh-Hant": "提高群組音量"
     },
     "Home Audio · lokaal via je thuisnetwerk": {
-      "nl": "Home Audio · lokaal via je thuisnetwerk",
-      "en": "Home Audio · local on your home network",
-      "de": "Home Audio · lokal im Heimnetz",
-      "fr": "Home Audio · local sur votre réseau domestique",
-      "zh-Hant": "Home Audio · 透過家用網路本機控制"
+      "nl": "Concento Linux · lokaal via je thuisnetwerk",
+      "en": "Concento Linux · local on your home network",
+      "de": "Concento Linux · lokal im Heimnetz",
+      "fr": "Concento Linux · local sur votre réseau domestique",
+      "zh-Hant": "Concento Linux · 透過家用網路本機控制"
     },
     "Sluiten": {
       "nl": "Sluiten",
@@ -1002,11 +1002,11 @@
       "zh-Hant": "忘記裝置"
     },
     "Verwijder dit apparaat alleen uit Home Audio?": {
-      "nl": "Verwijder dit apparaat alleen uit Home Audio?",
-      "en": "Remove this device from Home Audio only?",
-      "de": "Dieses Gerät nur aus Home Audio entfernen?",
-      "fr": "Supprimer cet appareil uniquement de Home Audio ?",
-      "zh-Hant": "僅從 Home Audio 移除此裝置？"
+      "nl": "Verwijder dit apparaat alleen uit Concento Linux?",
+      "en": "Remove this device from Concento Linux only?",
+      "de": "Dieses Gerät nur aus Concento Linux entfernen?",
+      "fr": "Supprimer cet appareil uniquement de Concento Linux ?",
+      "zh-Hant": "僅從 Concento Linux 移除此裝置？"
     },
     "Vervang alle lokale kamernamen door de actuele Yamaha-namen? Niet-opgeslagen wijzigingen vervallen.": {
       "nl": "Vervang alle lokale kamernamen door de actuele Yamaha-namen? Niet-opgeslagen wijzigingen vervallen.",
@@ -1119,6 +1119,111 @@
       "de": "Mond",
       "fr": "Lune",
       "zh-Hant": "月亮"
+    },
+    "Voeg vergeten apparaten handmatig opnieuw toe.": {
+      "nl": "Voeg vergeten apparaten handmatig opnieuw toe.",
+      "en": "Add forgotten devices again manually.",
+      "de": "Vergessene Geräte manuell wieder hinzufügen.",
+      "fr": "Rajoutez manuellement les appareils oubliés.",
+      "zh-Hant": "請手動重新新增已忘記的裝置。"
+    },
+    "Apparaat vergeten en uit presets verwijderen?": {
+      "nl": "Apparaat vergeten en uit presets verwijderen?",
+      "en": "Forget this device and remove it from presets?",
+      "de": "Gerät vergessen und aus Presets entfernen?",
+      "fr": "Oublier cet appareil et le retirer des préréglages ?",
+      "zh-Hant": "忘記此裝置並從預設中移除？"
+    },
+    "Preset opnieuw configureren": {
+      "nl": "Preset opnieuw configureren",
+      "en": "Reconfigure preset",
+      "de": "Preset neu konfigurieren",
+      "fr": "Reconfigurer le préréglage",
+      "zh-Hant": "重新設定預設"
+    },
+    "Over": {
+      "nl": "Over",
+      "en": "About",
+      "de": "Über",
+      "fr": "À propos",
+      "zh-Hant": "關於"
+    },
+    "Versie": {
+      "nl": "Versie",
+      "en": "Version",
+      "de": "Version",
+      "fr": "Version",
+      "zh-Hant": "版本"
+    },
+    "Open demomodus": {
+      "nl": "Open demomodus",
+      "en": "Open demo mode",
+      "de": "Demomodus öffnen",
+      "fr": "Ouvrir le mode démo",
+      "zh-Hant": "開啟示範模式"
+    },
+    "Demomodus afsluiten": {
+      "nl": "Demomodus afsluiten",
+      "en": "Exit demo mode",
+      "de": "Demomodus verlassen",
+      "fr": "Quitter le mode démo",
+      "zh-Hant": "離開示範模式"
+    },
+    "Verken drie gesimuleerde ruimtes zonder echte spelers.": {
+      "nl": "Verken drie gesimuleerde ruimtes zonder echte spelers.",
+      "en": "Explore three simulated rooms without real players.",
+      "de": "Drei simulierte Räume ohne echte Player erkunden.",
+      "fr": "Explorez trois pièces simulées sans lecteurs réels.",
+      "zh-Hant": "探索三個模擬房間，無需實體播放器。"
+    },
+    "Demomodus verlopen.": {
+      "nl": "Demomodus verlopen.",
+      "en": "Demo session expired.",
+      "de": "Demositzung abgelaufen.",
+      "fr": "Session de démo expirée.",
+      "zh-Hant": "示範工作階段已過期。"
+    },
+    "Demomodus niet beschikbaar.": {
+      "nl": "Demomodus niet beschikbaar.",
+      "en": "Demo mode unavailable.",
+      "de": "Demomodus nicht verfügbar.",
+      "fr": "Mode démo indisponible.",
+      "zh-Hant": "示範模式無法使用。"
+    },
+    "Verplaats ruimte {n}": {
+      "nl": "Verplaats ruimte {n}",
+      "en": "Move room {n}",
+      "de": "Raum {n} verschieben",
+      "fr": "Déplacer la pièce {n}",
+      "zh-Hant": "移動房間 {n}"
+    },
+    "Sleep ruimtes in de gewenste volgorde of gebruik de pijltjestoetsen.": {
+      "nl": "Sleep ruimtes in de gewenste volgorde of gebruik de pijltjestoetsen.",
+      "en": "Drag rooms into order or use the arrow keys.",
+      "de": "Räume ziehen oder Pfeiltasten verwenden.",
+      "fr": "Faites glisser les pièces ou utilisez les flèches.",
+      "zh-Hant": "拖曳房間排序或使用方向鍵。"
+    },
+    "Herschik presets": {
+      "nl": "Herschik presets",
+      "en": "Reorder presets",
+      "de": "Presets anordnen",
+      "fr": "Réorganiser les préréglages",
+      "zh-Hant": "重新排列預設"
+    },
+    "Versleep presets of gebruik de pijltjestoetsen.": {
+      "nl": "Versleep presets of gebruik de pijltjestoetsen.",
+      "en": "Drag presets or use the arrow keys.",
+      "de": "Presets ziehen oder Pfeiltasten verwenden.",
+      "fr": "Faites glisser les préréglages ou utilisez les flèches.",
+      "zh-Hant": "拖曳預設或使用方向鍵。"
+    },
+    "Televisie": {
+      "nl": "Televisie",
+      "en": "Television",
+      "de": "Fernseher",
+      "fr": "Télévision",
+      "zh-Hant": "電視"
     },
     "Huis": {
       "nl": "Huis",
@@ -1413,9 +1518,51 @@
       "de": "MusicCast mit Alles aus oder einem Hörpreset wiederherstellen.",
       "fr": "Rétablissez MusicCast avec Tout éteindre ou un préréglage.",
       "zh-Hant": "使用全部關閉或聆聽預設來恢復 MusicCast。"
+    },
+    "Namen worden van Yamaha opgehaald. Sla alleen gewijzigde namen op.": {
+      "nl": "Namen worden van Yamaha opgehaald. Sla alleen gewijzigde namen op.",
+      "en": "Names are read from Yamaha. Only edited names are saved.",
+      "de": "Namen werden von Yamaha gelesen. Nur geänderte Namen werden gespeichert.",
+      "fr": "Les noms sont lus sur Yamaha. Seuls les noms modifiés sont enregistrés.",
+      "zh-Hant": "名稱會從 Yamaha 讀取。僅儲存已編輯的名稱。"
     }
   },
   "server": {
+    "Configureer deze preset opnieuw.": {
+      "nl": "Configureer deze preset opnieuw.",
+      "en": "Reconfigure this preset.",
+      "de": "Dieses Preset neu konfigurieren.",
+      "fr": "Reconfigurez ce préréglage.",
+      "zh-Hant": "請重新設定此預設。"
+    },
+    "Apparaat kon niet worden vergeten.": {
+      "nl": "Apparaat kon niet worden vergeten.",
+      "en": "Could not forget the device.",
+      "de": "Gerät konnte nicht entfernt werden.",
+      "fr": "Impossible d’oublier l’appareil.",
+      "zh-Hant": "無法忘記此裝置。"
+    },
+    "Demomodus verlopen.": {
+      "nl": "Demomodus verlopen.",
+      "en": "Demo session expired.",
+      "de": "Demositzung abgelaufen.",
+      "fr": "Session de démo expirée.",
+      "zh-Hant": "示範工作階段已過期。"
+    },
+    "Demomodus niet beschikbaar.": {
+      "nl": "Demomodus niet beschikbaar.",
+      "en": "Demo mode unavailable.",
+      "de": "Demomodus nicht verfügbar.",
+      "fr": "Mode démo indisponible.",
+      "zh-Hant": "示範模式無法使用。"
+    },
+    "Demomodus afgesloten.": {
+      "nl": "Demomodus afgesloten.",
+      "en": "Demo mode exited.",
+      "de": "Demomodus beendet.",
+      "fr": "Mode démo quitté.",
+      "zh-Hant": "已離開示範模式。"
+    },
     "Radio-afbeelding niet beschikbaar.": {
       "nl": "Radio-afbeelding niet beschikbaar.",
       "en": "Radio artwork unavailable.",
@@ -1439,10 +1586,10 @@
     },
     "Apparaat uit overzicht verwijderd (niet uit MusicCast).": {
       "nl": "Apparaat uit overzicht verwijderd (niet uit MusicCast).",
-      "en": "Device removed from Home Audio (not MusicCast).",
-      "de": "Gerät aus Home Audio entfernt (nicht aus MusicCast).",
-      "fr": "Appareil supprimé de Home Audio (pas de MusicCast).",
-      "zh-Hant": "已從 Home Audio 移除裝置（未從 MusicCast 移除）。"
+      "en": "Device removed from Concento Linux (not MusicCast).",
+      "de": "Gerät aus Concento Linux entfernt (nicht aus MusicCast).",
+      "fr": "Appareil supprimé de Concento Linux (pas de MusicCast).",
+      "zh-Hant": "已從 Concento Linux 移除裝置（未從 MusicCast 移除）。"
     },
     "Opdracht verzonden.": {
       "nl": "Opdracht verzonden.",
@@ -2451,6 +2598,13 @@
       "de": "Lautstärkeschritt des Geräts ist für die schrittweise Regelung zu groß.",
       "fr": "Le pas de volume est trop important pour un réglage progressif.",
       "zh-Hant": "裝置的音量級距過大，無法逐步調整。"
+    },
+    "{ip}: naam gewijzigd; open Instellingen opnieuw.": {
+      "nl": "{ip}: naam gewijzigd; open Instellingen opnieuw.",
+      "en": "{ip}: name changed; reopen Settings.",
+      "de": "{ip}: Name geändert; Einstellungen erneut öffnen.",
+      "fr": "{ip} : nom modifié ; rouvrez les réglages.",
+      "zh-Hant": "{ip}：名稱已變更；請重新開啟設定。"
     }
   }
 }

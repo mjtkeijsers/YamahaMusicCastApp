@@ -19,7 +19,7 @@ function setup(storage=new Map(), unavailable=false) {
     const context=vm.createContext({
         document:{querySelectorAll:()=>sections.map(s=>s.button),
             getElementById:id=>id===recent.id?recent:sections.find(s=>s.id===id).content},
-        localStorage:{getItem:key=>{if(unavailable)throw Error('blocked');return storage.get(key)},
+        uiStorage:{getItem:key=>{if(unavailable)throw Error('blocked');return storage.get(key)},
             setItem:(key,value)=>{if(unavailable)throw Error('blocked');storage.set(key,value)}}
     });
     vm.runInContext(code,context);
@@ -77,7 +77,7 @@ test('remaining dashboard headings share a chevron, legacy grouping is absent, S
     assert.ok(html.indexOf('id="settingsOpen"')>html.indexOf('id="playersContent"'));
     assert.match(html,/<button id="settingsOpen" class="settings-toggle" type="button" aria-haspopup="dialog" aria-controls="settings"><svg class="settings-gear" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor"[^>]*><path[^>]+\/><circle[^>]+\/><\/svg>/);
     const css=fs.readFileSync(require.resolve('./static/style.css'),'utf8');
-    assert.match(css,/\.heading \.settings-gear\s*\{[^}]*width:20px;height:20px;[^}]*color:var\(--green\)/);
+    assert.match(css,/\.heading \.settings-gear\s*\{[^}]*width:20px;height:20px;[^}]*color:#deb263/);
     assert.match(css,/\.section-chevron, \.radio-recent summary::before\s*\{/);
     assert.equal((html.match(/class="[^"]*\bdashboard-card\b[^"]*"/g)||[]).length,5);
     assert.match(css,/\.dashboard-card\s*\{[^}]*border:0;background:none;padding:0/);
@@ -87,7 +87,7 @@ test('remaining dashboard headings share a chevron, legacy grouping is absent, S
 
 test('six slots and one-source preset state, with exclusive room membership',()=>{
     const source=fs.readFileSync(require.resolve('./static/app.js'),'utf8');
-    const code=source.slice(source.indexOf('const presetSlots='),source.indexOf('function renderListeningPresets()'));
+    const code=source.slice(source.indexOf('const presetSlots='),source.indexOf('function renderListeningPresets('));
     const a={ip:'a',device_id:'1',name:'Living room',online:true,
         status:{power:'on',input:'net_radio'},dist:{role:'server',group_id:'group',client_list:['b']}};
     const b={ip:'b',device_id:'2',name:'Dining room',online:true,
@@ -111,6 +111,34 @@ test('six slots and one-source preset state, with exclusive room membership',()=
     preset.rooms.pop();
     a.dist.role='none';b.status.power='standby';
     assert.equal(active(),true);
+    preset.rooms=[];
+    assert.equal(active(),false);
+    assert.equal(vm.runInContext('presetDescription(preset)',context),'Preset opnieuw configureren');
+    preset.rooms=[{device_id:'1',source:''}];
+    assert.equal(active(),false);
+    assert.equal(vm.runInContext('presetDescription(preset)',context),'Preset opnieuw configureren');
+});
+
+test('a single verified selection is highlighted, preferring the last successful choice',()=>{
+    const source=fs.readFileSync(require.resolve('./static/app.js'),'utf8');
+    const code=source.slice(source.indexOf('const presetSlots='),source.indexOf('function renderListeningPresets('));
+    const a={ip:'a',device_id:'1',online:true,status:{power:'on',input:'net_radio'},dist:{role:'server',group_id:'group',client_list:['b']}};
+    const b={ip:'b',device_id:'2',online:true,status:{power:'on',input:'mc_link'},dist:{role:'client',group_id:'group'}};
+    const rooms=[{device_id:'1',source:'net_radio'},{device_id:'2',source:''}];
+    const state={devices:[a,b],presets:[{id:'preset_1',rooms},{id:'preset_2',rooms}],group_shortcuts:{whole:{active:true}}};
+    const storage=new Map(),context=vm.createContext({state,uiStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}});
+    vm.runInContext(code,context);
+    assert.equal(context.activePresetTile(),null);
+    context.rememberPresetChoice('preset_2');
+    assert.equal(context.activePresetTile(),'preset_2');
+    context.rememberPresetChoice('whole');
+    assert.equal(context.activePresetTile(),'whole');
+    state.dashboard_recovery_required=true;
+    assert.equal(context.activePresetTile(),null);
+    state.dashboard_recovery_required=false;state.group_shortcuts={};b.status.power='standby';
+    assert.equal(context.activePresetTile(),null);
+    assert.equal(context.presetIconURL('tv'),'/preset-icons/tv.png');
+    assert.equal(context.presetIconURL('../config.json'),'/preset-icons/music.png');
 });
 
 test('saved presets precede fixed tiles and the editor omits legacy playback switches',()=>{
@@ -190,7 +218,7 @@ test('Whole House and Resync send only server-selected leader, source and render
             active_leader:'leader',whole:{leader:'leader',source:'spotify',active:false},
             resync:{leader:'leader',source:'spotify',active:true}
         }},
-        device:ip=>devices.find(d=>d.ip===ip),title:s=>s,
+        device:ip=>devices.find(d=>d.ip===ip),title:s=>s,activePresetTile:()=>null,
         t:(key,params={})=>key.replace(/\{(\w+)\}/g,(_,name)=>params[name]),
         $:id=>elements[id]??={classList:{toggle(){}},setAttribute(){}},
         action:(...args)=>calls.push(JSON.parse(JSON.stringify(args)))
@@ -220,18 +248,22 @@ test('presets include their actual names in operation progress and leave no All 
     const source=fs.readFileSync(require.resolve('./static/app.js'),'utf8');
     const code=source.slice(source.indexOf('function renderListeningPresets('),source.indexOf('let editingPreset='));
     const calls=[],children=[];
+    const special=id=>({closest:()=>({dataset:{presetTile:id}})});
+    const nodes={vinyl:special('vinyl'),whole:special('whole'),repair:special('repair'),
+        customPresets:{replaceChildren(...nodes){children.splice(0,children.length,...nodes)}}};
     const context=vm.createContext({
         state:{presets:[{id:'preset_1',name:'Morning, CD',icon:'music',rooms:[{device_id:'1',source:'cd'}]}]},
-        presetSlots:['preset_1'],presetActive:()=>false,presetDevice:()=>({online:true}),presetDescription:()=>'CD',
-        presetIcons:{music:'♪'},
+        presetEditing:false,presetGesture:null,presetSpecials:{},loadPresetOrder:()=>[],
+        visiblePresetOrder:(_,ids)=>['preset_1','whole','repair'].filter(id=>ids.includes(id)),
+        presetSlots:['preset_1'],activePresetTile:()=>null,presetDevice:()=>({online:true}),presetDescription:()=>'CD',presetArtwork:()=>({}),
         btn:(text,cls,onclick)=>({onclick,setAttribute(){},append(){}}),
-        el:()=>({}),$:()=>({replaceChildren(){},append(b){children.push(b)}}),
+        el:()=>({dataset:{},children:[],append(...items){this.children.push(...items)}}),$:id=>nodes[id],
         t:(key,params)=>key.replace('{name}',params.name),
         action:(...args)=>calls.push(JSON.parse(JSON.stringify(args)))
     });
     vm.runInContext(code,context);
     context.renderListeningPresets();
-    children[0].onclick();
+    children[0].children[0].onclick();
     assert.deepEqual(calls,[[{action:'activate_preset',id:'preset_1'},'/api/action','Preset Morning, CD activeren…']]);
     assert.doesNotMatch(source,/\$\('(group|unlink|alloff|members|leader)'\)/);
     const markup=fs.readFileSync(require.resolve('./static/index.html'),'utf8');

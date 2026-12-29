@@ -108,9 +108,9 @@ class Tests(unittest.TestCase):
     def test_home_screen_and_browser_icon_match_server_mode(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             for demo, live_test, icon, version in (
-                (False, False, "classic-linux.png", 1),
-                (True, False, "classic-blue.png", 1),
-                (False, True, "classic-blue.png", 1),
+                (False, False, "concento.png", 1),
+                (True, False, "concento-blue.png", 1),
+                (False, True, "concento-blue.png", 1),
             ):
                 with self.subTest(demo=demo, live_test=live_test):
                     controller = Controller(demo, Path(tmp) / "config.json")
@@ -127,9 +127,9 @@ class Tests(unittest.TestCase):
                         self.assertIn(f'rel="apple-touch-icon" href="{url}"', page)
                         self.assertIn(f'rel="icon" type="image/png" href="{url}"', page)
                         self.assertNotIn(
-                            "classic-linux.png"
+                            "concento.png"
                             if demo or live_test
-                            else "classic-blue.png",
+                            else "concento-blue.png",
                             page,
                         )
                         self.assertEqual(

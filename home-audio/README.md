@@ -1,8 +1,8 @@
-# Home Audio — Installation and usage guide
+# Concento Linux — Installation and usage guide
 
-**Development version: 4.0.1.dev4** · [Project overview and screenshots](../README.md)
+**Current version: 4.1.0rc1 (4.1.0 RC1)** · [Project overview and screenshots](../README.md)
 
-Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
+Concento Linux is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
 ## Requirements
 
@@ -65,30 +65,32 @@ To test a development worktree with real Yamaha players, copy the production `ho
 python3 home-audio/server.py --live-test --host 192.168.1.63 --port 8766
 ```
 
-The blue icon and a persistent live-test banner distinguish the development server from the production silver icon with a small penguin badge. Unlike demo mode, this sends real receiver commands. Although local configurations are independent, both servers control the same physical players and stored Yamaha radio presets. Avoid simultaneous commands from production and test; deleting or moving receiver favourites changes them for both servers.
+The blue icon and a persistent live-test banner distinguish the development server from the production gold Concento icon. Unlike demo mode, this sends real receiver commands. Although local configurations are independent, both servers control the same physical players and stored Yamaha radio presets. Avoid simultaneous commands from production and test; deleting or moving receiver favourites changes them for both servers.
 
 ## iPhone setup
 
 1. Connect the iPhone to the same normal home Wi-Fi (not an isolated guest network).
 2. Open `http://192.168.1.63:8765` in Safari, replacing the IP address as appropriate.
 3. Use Share → Add to Home Screen; choose Open as Web App if offered.
-4. Open Home Audio from its Classic Silver Hi-Fi icon with the small penguin badge. In demo and live-test modes the receiver icon has a blue background, both on the Home Screen and in browser tabs. If the Home Screen icon is cached, remove only that shortcut and add it again.
+4. Open Concento Linux from its gold Concento icon. In demo and live-test modes the matching Concento emblem is blue, both on the Home Screen and in browser tabs. If the Home Screen icon is cached, remove only that shortcut and add it again.
 
 The server must remain available. This is a local web app, not an offline or native iOS application. Music continues playing on Yamaha devices even if the web app closes.
 
 ## Device configuration
 
 1. Power on the Yamahas and enable Network Standby where supported.
-2. Scroll down to Home Audio & Settings (gear icon). Select **Discover devices** to discover devices using SSDP multicast (UDP 1900).
+2. Scroll down to Concento Linux & Settings (gear icon). Select **Discover devices** to discover devices using SSDP multicast (UDP 1900).
 3. If discovery misses a device, enter its local IPv4 address manually.
 4. Give each device a unique, recognisable room name.
 5. Assign Main (turntable input) and Satellite (RCA cable to the second receiver), and save the settings.
 
 Settings groups Appearance, Rooms, Vinyl, and all six Presets. Room/Vinyl/speaker edits are saved with **Save settings**; browser language and colour theme, preset edits and Vinyl artwork keep their existing immediate-save behavior. Draft room and Vinyl fields are retained when discovering, adding or forgetting devices or visiting the preset editor. A stale shared settings form must be reopened before saving. An empty player list links directly to the discovery/manual-IP setup.
 
-Room names are local aliases by default. Select **Save all room names to Yamaha devices** to compare every configured receiver, even unedited fields, and write only actual differences (maximum 64 UTF-8 bytes, non-empty). All identities, desired names and actual names are validated before the first write; each changed receiver's identity is checked again and its name is read back before saving it locally. If a batch fails after some successful writes, already confirmed names are retained; the error identifies the failed device. Use **Import Yamaha names** to explicitly replace local aliases with the actual Yamaha names. Import is read-only on the hardware and only applies locally if all names can be read. An unreachable device is not automatically powered on.
+Yamaha owns the room names. Opening Settings or tapping the dashboard's Refresh control reads names independently from verified configured players, without waking or changing any player. Unreachable or mismatched devices retain their cached display names. Ordinary background status polling does not perform the extra name reads.
 
-The Yamaha API changes the main-zone and network names together; MusicCast and Spotify may need to refresh. A successful synchronized save explicitly confirms Yamaha names. Other browsers of the same running server receive its saved names on refresh. Separate server installations and the native iOS app retain their locally configured aliases during rediscovery; use their explicit **Import Yamaha names** action to refresh them. A newly added device reads the explicit main-zone name, matching the native client, with aggregate-name/model fallback when unavailable. The checkbox defaults to off each time Settings opens.
+Edit names in Settings and tap **Save settings** to write only the names deliberately changed. Every edited name must contain 1–64 UTF-8 bytes and no control characters. Validate all edited identities and current names before writing, then recheck each receiver immediately before a write and verify its name afterwards. If a batch fails, confirmed edits remain saved; the failed field is identified, outstanding edits stay in the form, and no write is automatically retried. A stale edit from another browser or an external rename is refused rather than silently overwritten. A focused unchanged field is not overwritten by late reads; after leaving that field it follows the latest read. Speaker labels and listening presets are independent of Yamaha names.
+
+Other browsers and current Concento iOS installations read the same Yamaha names on explicit refresh. Local configuration caches the last verified name and device identity; discovery still preserves known positions and preset assignments. Newly added devices read the direct main-zone name, with aggregate-name/model fallback when unavailable. The old manual name import and synchronization switch are no longer needed.
 
 Reserve the server and device IP addresses in your router, especially on a mesh network. The local `config.json` stores the device list and assignments; it is intentionally excluded from Git. Back it up separately; never commit your runtime configuration. Device controls and available inputs depend on firmware capabilities.
 
@@ -241,7 +243,7 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 | `static/index.html` | Application structure. |
 | `static/app.js` | Interface, state refresh, live controls and interaction. |
 | `static/style.css` | Responsive visual design. |
-| `static/classic-linux.svg` / `.png`, `static/classic-blue.svg` / `.png` | Production Linux and demo/live-test app icons; the original silver asset is retained. |
+| `static/concento.png`, `static/concento-blue.png` | Gold production and matching blue demo/live-test app icons. Legacy silver assets are retained. |
 | `install-ubuntu.sh` | User systemd installation. |
 | `test_home_audio.py`, `test_business.py`, `test_transport.py` | Automated regression tests using simulated Yamaha devices and local HTTP requests. |
 
@@ -340,3 +342,13 @@ realistic parameters. New static UI text, direct controller errors, missing tran
 and placeholder mismatches are checked by `make test`. Review dynamic GUI text and
 all five translations as part of every UI change. Test long labels at iPhone width.
 
+
+
+### Try the interface without Yamaha hardware
+
+Open **Settings → About → Open demo mode** for a temporary, browser-scoped
+review session with three simulated rooms and two listening presets. It has
+its own in-memory controller and isolated browser preferences; it does not
+send commands to or modify the real household. Choose **Exit demo mode** to
+return to the original dashboard. The existing command-line `--demo` is
+also available for a standalone synthetic server.

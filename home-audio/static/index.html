@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#131719"><link rel="apple-touch-icon" href="/classic-linux.png?v=1"><link rel="icon" type="image/png" href="/classic-linux.png?v=1"><link rel="stylesheet" href="/style.css?v=4.0.1.dev4"><title>Home Audio</title></head>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#131719"><link rel="apple-touch-icon" href="/concento.png?v=1"><link rel="icon" type="image/png" href="/concento.png?v=1"><link rel="stylesheet" href="/style.css?v=4.1.0rc1"><meta name="apple-mobile-web-app-title" content="Concento Linux"><title>Concento Linux</title></head>
 <body><main>
 
-<div id="demo" class="demo" hidden data-i18n="Demomodus · geen echte apparaten verbonden">Demomodus · geen echte apparaten verbonden</div>
+<div id="demo" class="demo" hidden><span data-i18n="Demomodus · geen echte apparaten verbonden">Demomodus · geen echte apparaten verbonden</span><button id="exitDemo" hidden type="button" data-i18n="Demomodus afsluiten">Demomodus afsluiten</button></div>
 <div id="liveTest" class="live-test" hidden data-i18n="Live test · opdrachten bedienen echte spelers">Live test · opdrachten bedienen echte spelers</div>
 <section class="hero"><div class="hero-top"><div class="record">
     <div id="artFallback">♫</div>
@@ -57,22 +57,9 @@
         <span data-i18n="Vernieuw stations">Vernieuw stations</span>
     </button>
 </section>
-<section class="presets collapsible dashboard-card"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="presetsContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Presets">Presets</span></button></h2></div><div id="presetsContent" class="section-content"><div class="mood-grid" id="customPresets"></div><div class="preset-grid"><button class="preset vinyl" id="vinyl">
-<span class="preset-icon turntable-icon">
-<svg viewBox="0 0 42 32" width="32" height="25"
-     fill="none" stroke="currentColor"
-     stroke-width="1.8" aria-hidden="true">
-    <rect x="1.5" y="2" width="39" height="28" rx="4"/>
-    <circle cx="16" cy="16" r="10"/>
-    <circle cx="16" cy="16" r="7" stroke-width=".7"/>
-    <circle cx="16" cy="16" r="2" fill="currentColor"/>
-    <circle cx="34" cy="8" r="2" fill="currentColor"/>
-    <path d="M34 10 V20 L26 25"
-          stroke-linecap="round"
-          stroke-linejoin="round"/>
-</svg>
-</span>
-<b data-i18n="Vinyl">Vinyl</b><small id="vinylSubtitle" data-i18n="PHONO + CD via RCA">PHONO + CD via RCA</small></button><button class="preset" id="whole"><span class="preset-icon">⌂</span><b data-i18n="Hele huis">Hele huis</b><small id="wholeSubtitle" data-i18n="Alle spelers">Alle spelers</small></button><button class="preset" id="repair"><span class="preset-icon">↻</span><b data-i18n="Resync">Resync</b><small data-i18n="Herstel synchronisatie">Herstel synchronisatie</small></button></div>
+<section class="presets collapsible dashboard-card"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="presetsContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Presets">Presets</span></button></h2><button id="editPresets" class="text-btn" type="button" aria-pressed="false" data-collapse-action data-i18n="Herschik presets">Herschik presets</button></div><div id="presetsContent" class="section-content"><p id="presetReorderHint" hidden data-i18n="Versleep presets of gebruik de pijltjestoetsen.">Versleep presets of gebruik de pijltjestoetsen.</p><div class="preset-grid" id="customPresets"><div class="preset-tile" data-preset-tile="vinyl"><button class="preset vinyl" id="vinyl">
+<img class="preset-icon" src="/preset-icons/record.png" alt="" aria-hidden="true">
+<b data-i18n="Vinyl">Vinyl</b><small id="vinylSubtitle" data-i18n="PHONO + CD via RCA">PHONO + CD via RCA</small></button></div><div class="preset-tile" data-preset-tile="whole"><button class="preset" id="whole"><img class="preset-icon" src="/preset-icons/home.png" alt="" aria-hidden="true"><b data-i18n="Hele huis">Hele huis</b><small id="wholeSubtitle" data-i18n="Alle spelers">Alle spelers</small></button></div><div class="preset-tile" data-preset-tile="repair"><button class="preset" id="repair"><img class="preset-icon" src="/preset-icons/resync.png" alt="" aria-hidden="true"><b data-i18n="Resync">Resync</b><small data-i18n="Herstel synchronisatie">Herstel synchronisatie</small></button></div></div>
 </div>
 </section>
 
@@ -80,7 +67,7 @@
 <section class="collapsible dashboard-card"><div class="heading"><h2><button class="section-toggle" type="button" aria-expanded="true" aria-controls="playersContent"><span class="section-chevron" aria-hidden="true"></span><span class="section-title" data-i18n="Media Spelers">Media Spelers</span> <span id="count" class="count">0</span></button></h2><button class="text-btn" id="refresh" data-collapse-action data-i18n="Vernieuwen">Vernieuwen</button></div><div id="playersContent" class="section-content"><div id="rooms"></div></div></section>
 
 <header class="settings-section collapsible dashboard-card"><div class="heading"><h2><button id="settingsOpen" class="settings-toggle" type="button" aria-haspopup="dialog" aria-controls="settings"><svg class="settings-gear" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4l.6 3a8 8 0 0 1 1.8 1l2.9-1 2 3.5-2.3 2a8 8 0 0 1 0 2.9l2.3 2-2 3.5-2.9-1a8 8 0 0 1-1.8 1L14 22h-4l-.6-3a8 8 0 0 1-1.8-1l-2.9 1-2-3.5 2.3-2a8 8 0 0 1 0-2.9l-2.3-2 2-3.5 2.9 1a8 8 0 0 1 1.8-1Z"/><circle cx="12" cy="12" r="3.2"/></svg><span class="section-title" data-i18n="Instellingen">Instellingen</span></button></h2></div><p id="connection" data-i18n="Verbinding maken…">Verbinding maken…</p></header>
-<footer data-i18n="Home Audio · lokaal via je thuisnetwerk">Home Audio · lokaal via je thuisnetwerk</footer>
+<footer data-i18n="Home Audio · lokaal via je thuisnetwerk">Concento Linux · lokaal via je thuisnetwerk</footer>
 </main>
 <dialog id="radioSearchDialog" aria-labelledby="radioSearchTitle">
     <form method="dialog"><div class="heading">
@@ -99,7 +86,8 @@
     <button id="radioSearchMore" class="text-btn" hidden data-i18n="Meer resultaten">Meer resultaten</button>
 </dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
-<form method="dialog"><div class="heading"><h2 id="settingsTitle" data-i18n="Instellingen">Instellingen</h2><button class="icon" aria-label="Sluiten" data-i18n-aria-label="Sluiten">×</button></div></form>
+<div class="dialog-heading"><h2 id="settingsTitle" data-i18n="Instellingen">Instellingen</h2></div>
+<div class="dialog-scroll" id="settingsScroll">
 <p id="settingsMessage" role="status" aria-live="polite" hidden></p>
 <section class="settings-group" aria-labelledby="appearanceTitle">
 <h3 id="appearanceTitle" data-i18n="Vormgeving">Vormgeving</h3>
@@ -120,12 +108,11 @@
 <section class="settings-group" aria-labelledby="roomsSettingsTitle">
 <h3 id="roomsSettingsTitle" data-i18n="Ruimtes">Ruimtes</h3>
 <p data-i18n="Zoek Yamaha-apparaten of voeg handmatig een IP-adres toe.">Zoek Yamaha-apparaten of voeg handmatig een IP-adres toe.</p>
+<p data-i18n="Voeg vergeten apparaten handmatig opnieuw toe.">Voeg vergeten apparaten handmatig opnieuw toe.</p>
 <button class="primary" id="discover" data-i18n="Zoek apparaten">Zoek apparaten</button>
 <div class="inline settings-add"><input id="ip" inputmode="decimal" placeholder="192.168.68.100" aria-label="IP-adres apparaat" data-i18n-aria-label="IP-adres apparaat"><button id="add" data-i18n="Voeg toe">Voeg toe</button></div>
 <div id="nameFields"></div>
-<button id="importYamahaNames" class="text-btn" type="button" data-i18n="Haal namen op van Yamaha">Haal namen op van Yamaha</button>
-<label class="member"><input id="syncYamaha" type="checkbox"><span data-i18n="Alle kamernamen op Yamaha-apparaten opslaan">Alle kamernamen op Yamaha-apparaten opslaan</span></label>
-<p data-i18n="Andere apps behouden lokale namen. Haal daar de Yamaha-namen opnieuw op.">Andere apps behouden lokale namen. Haal daar de Yamaha-namen opnieuw op.</p>
+<p data-i18n="Namen worden van Yamaha opgehaald. Sla alleen gewijzigde namen op.">Namen worden van Yamaha opgehaald. Sla alleen gewijzigde namen op.</p>
 <details id="speakerNameSettings" hidden><summary data-i18n="Luidsprekernamen (A/B)">Luidsprekernamen (A/B)</summary><div id="speakerNameFields"></div></details>
 <details><summary data-i18n="API-diagnose per apparaat">API-diagnose per apparaat</summary><pre id="diagnostics"></pre></details>
 </section>
@@ -148,20 +135,31 @@
 <h3 id="presetsSettingsTitle" data-i18n="Presets">Presets</h3>
 <p data-i18n="Presets worden direct opgeslagen.">Presets worden direct opgeslagen.</p><div id="settingsPresetSlots"></div>
 </section>
-<button class="primary" id="save" data-i18n="Instellingen opslaan">Instellingen opslaan</button>
+<section class="settings-group" aria-labelledby="aboutTitle">
+<h3 id="aboutTitle" data-i18n="Over">Over</h3>
+<p>Concento Linux <span aria-hidden="true">·</span> <span data-i18n="Versie">Versie</span> <b id="appVersion">4.1.0rc1</b></p>
+<p data-i18n="Verken drie gesimuleerde ruimtes zonder echte spelers.">Verken drie gesimuleerde ruimtes zonder echte spelers.</p>
+<button id="startDemo" type="button" data-i18n="Open demomodus">Open demomodus</button>
+<button id="exitDemoSettings" hidden type="button" data-i18n="Demomodus afsluiten">Demomodus afsluiten</button>
+</section>
+</div>
+<div class="dialog-actions"><button id="cancelSettings" type="button" data-i18n="Annuleren">Annuleren</button><button class="primary" id="save" type="button" data-i18n="Opslaan">Opslaan</button></div>
 </dialog>
-<dialog id="presetEditor">
-<div class="heading"><h2 data-i18n="Presets beheren">Presets beheren</h2><button id="closePresets" class="icon" aria-label="Sluiten" data-i18n-aria-label="Sluiten">×</button></div>
-<p id="presetMessage" role="status" hidden></p><div id="presetSlots"></div>
-<div id="presetForm" hidden>
+<dialog id="presetEditor" aria-labelledby="presetEditorTitle">
+<div class="dialog-heading"><h2 id="presetEditorTitle" data-i18n="Presets beheren">Presets beheren</h2></div>
+<div class="dialog-scroll" id="presetEditorScroll">
+<p id="presetMessage" role="status" hidden></p>
+<div id="presetForm">
 <label><span data-i18n="Naam">Naam</span><input id="presetName" maxlength="40"></label>
-<label><span data-i18n="Pictogram">Pictogram</span><select id="presetIcon"></select></label>
+<label><span data-i18n="Pictogram">Pictogram</span><span class="preset-icon-picker"><img id="presetIconPreview" class="preset-icon" src="/preset-icons/music.png" alt="" aria-hidden="true"><select id="presetIcon"></select></span></label>
 <p id="presetHint"></p>
+<p id="roomOrderHint" data-i18n="Sleep ruimtes in de gewenste volgorde of gebruik de pijltjestoetsen.">Sleep ruimtes in de gewenste volgorde of gebruik de pijltjestoetsen.</p>
 <div id="presetRoomFields"></div>
 <button id="addPresetRoom" type="button" data-i18n="+ Ruimte">+ Ruimte</button>
 <p data-i18n="Laat startvolume leeg om het huidige volume te behouden.">Laat startvolume leeg om het huidige volume te behouden.</p>
-<div class="group-actions"><button id="cancelPreset" data-i18n="Annuleren">Annuleren</button><button id="savePreset" class="primary" data-i18n="Opslaan">Opslaan</button></div>
 </div>
+</div>
+<div class="dialog-actions"><button id="cancelPreset" type="button" data-i18n="Annuleren">Annuleren</button><button id="savePreset" type="button" class="primary" data-i18n="Opslaan">Opslaan</button></div>
 </dialog>
-<dialog id="operationProgress" aria-modal="true" aria-labelledby="operationProgressMessage"><div class="operation-progress-content"><span class="operation-spinner" aria-hidden="true"></span><p id="operationProgressMessage" role="status" aria-live="polite"></p></div></dialog><div id="toast" role="status" aria-live="polite" hidden></div><script src="/translations.js"></script><script src="/i18n.js"></script><script src="/room-order.js"></script><script src="/app.js?v=4.0.1.dev4"></script></body></html>
+<dialog id="operationProgress" aria-modal="true" aria-labelledby="operationProgressMessage"><div class="operation-progress-content"><span class="operation-spinner" aria-hidden="true"></span><p id="operationProgressMessage" role="status" aria-live="polite"></p></div></dialog><div id="toast" role="status" aria-live="polite" hidden></div><script src="/translations.js"></script><script src="/i18n.js"></script><script src="/room-order.js"></script><script src="/preset-layout.js"></script><script src="/app.js?v=4.1.0rc1"></script></body></html>
 

@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 from home_audio.demo import Demo
 from home_audio.devices import clients
 from home_audio.presets import activate_preset
+from home_audio.room_names import refresh_room_names
 from home_audio.types import ZERO, JsonObject
 from server import Controller, Error, make_handler
 
@@ -98,6 +99,18 @@ class BusinessTests(unittest.TestCase):
                 }
             )
         self.fake.calls.clear()
+
+    def name_edits(
+        self, controller: Controller, changes: dict[str, object]
+    ) -> JsonObject:
+        return {
+            ip: {
+                "identity": controller.cfg["devices"][ip].get("device_id"),
+                "original": controller.cfg["devices"][ip]["name"],
+                "name": value,
+            }
+            for ip, value in changes.items()
+        }
 
     def test_new_demo_and_discovery_do_not_seed_personal_presets(self) -> None:
         fresh = Controller(True)
@@ -256,7 +269,7 @@ class BusinessTests(unittest.TestCase):
                 "action": "settings",
                 "main": self.a,
                 "satellite": self.r,
-                "names": {self.b: "  Dining room  "},
+                "name_edits": self.name_edits(self.c, {self.b: "  Dining room  "}),
             }
         )
         self.assertEqual(self.c.cfg["devices"][self.b]["name"], "Dining room")
@@ -284,7 +297,7 @@ class BusinessTests(unittest.TestCase):
                 {
                     "action": "settings",
                     "main": self.a,
-                    "names": {self.a: "My record player"},
+                    "name_edits": self.name_edits(live, {self.a: "My record player"}),
                 }
             )
             new = "192.168.99.17"
@@ -482,6 +495,21 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(self.c.ready(self.r)["status"]["power"], "on")
         self.assertEqual(self.c.ready(self.z)["status"]["power"], "standby")
 
+    def test_tv_preset_icon_is_saved_and_assets_are_allowlisted(self) -> None:
+        self.c.dispatch(
+            {
+                "action": "save_preset",
+                "preset": {
+                    "id": "preset_4",
+                    "name": "TV",
+                    "icon": "tv",
+                    "rooms": [{"device_id": self.a, "source": "net_radio"}],
+                },
+            }
+        )
+        tv = next(p for p in self.c.state()["presets"] if p["id"] == "preset_4")
+        self.assertEqual(tv["icon"], "tv")
+
     def test_all_six_slots_and_main_only_vinyl(self) -> None:
         for i in (6, 4, 5):
             self.c.dispatch(
@@ -566,7 +594,7 @@ class BusinessTests(unittest.TestCase):
             activate_preset(self.c, "invalid")
         self.assertEqual(self.fake.mutations("main/setPower"), [])
 
-    def test_preset_bindings_survive_local_rename_and_rediscovery(self) -> None:
+    def test_preset_bindings_survive_verified_rename_and_rediscovery(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "config.json"
             live = Controller(False, path)
@@ -580,16 +608,19 @@ class BusinessTests(unittest.TestCase):
                     "action": "settings",
                     "main": self.a,
                     "satellite": self.b,
-                    "names": {
-                        self.a: "Vinyl corner",
-                        self.b: "Dining",
-                        self.y: "Grey",
-                        self.z: "Black",
-                    },
+                    "name_edits": self.name_edits(
+                        live,
+                        {
+                            self.a: "Vinyl corner",
+                            self.b: "Dining",
+                            self.y: "Grey",
+                            self.z: "Black",
+                        },
+                    ),
                 }
             )
             bindings = live.cfg.get("presets", []).copy()
-            self.assertEqual(self.fake.mutations("system/setNameText"), [])
+            self.assertEqual(len(self.fake.mutations("system/setNameText")), 4)
             recovered = Controller(False, path)
             recovered.api = self.fake
             self.assertEqual(recovered.cfg.get("presets", []), bindings)
@@ -606,48 +637,47 @@ class BusinessTests(unittest.TestCase):
             self.assertEqual(recovered.ready(self.z)["status"]["input"], "spotify")
 
     def test_yamaha_rename_is_explicit_and_verified(self) -> None:
-        self.c.dispatch({"action": "settings", "names": {self.b: "Local alias"}})
-        self.assertEqual(self.fake.mutations("system/setNameText"), [])
-        self.fake.demo.devices[self.z]["room_name"] = "Bedroom soundbar"
+        self.fake.demo.devices[self.r]["room_name"] = "Changed physically"
+        self.fake.overrides[self.z, "system/getDeviceInfo"] = Error("offline")
         self.c.dispatch(
             {
                 "action": "settings",
-                "sync_yamaha": True,
-                "names": {self.b: "Dining room", self.z: "Bedroom soundbar"},
+                "name_edits": self.name_edits(
+                    self.c, {self.b: "Dining room", self.a: "Living room"}
+                ),
             }
         )
         self.assertEqual(
             self.fake.mutations("system/setNameText"),
             [(self.b, None, {"id": "main", "text": "Dining room"})],
         )
-        self.assertEqual(self.fake.demo.devices[self.b]["room_name"], "Dining room")
         self.assertEqual(self.c.cfg["devices"][self.b]["name"], "Dining room")
-        self.c.dispatch({"action": "activate_preset", "id": "preset_3"})
-        self.assertEqual(set(clients(self.c.topology()[self.a])), {self.b, self.y})
+        self.assertEqual(
+            self.fake.demo.devices[self.r]["room_name"], "Changed physically"
+        )
+        self.assertFalse(any(ip == self.z for ip, _, _, _ in self.fake.calls))
+        self.fake.calls.clear()
+        self.c.dispatch({"action": "settings", "name_edits": {}})
+        self.assertEqual(self.fake.calls, [])
 
     def test_name_sync_across_independent_installations(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             other = Controller(False, Path(tmp) / "other.json")
             other.api = self.fake
             other.add(self.a)
-            self.assertEqual(other.cfg["devices"][self.a]["name"], "Living room")
-
-            self.assertIn(
-                "Yamaha-namen bevestigd",
-                self.c.dispatch(
-                    {
-                        "action": "settings",
-                        "sync_yamaha": True,
-                        "names": {self.a: "New room"},
-                    }
-                ),
+            self.c.dispatch(
+                {
+                    "action": "settings",
+                    "name_edits": self.name_edits(self.c, {self.a: "New room"}),
+                }
             )
-            # Existing local aliases do not change during ordinary rediscovery.
-            other.add(self.a)
             self.assertEqual(other.state()["devices"][0]["name"], "Living room")
-            other.dispatch({"action": "import_names"})
+            refresh_room_names(other)
             self.assertEqual(other.state()["devices"][0]["name"], "New room")
-
+            self.assertEqual(
+                Controller(False, other.config).cfg["devices"][self.a]["name"],
+                "New room",
+            )
             fresh = Controller(False, Path(tmp) / "fresh.json")
 
             def stale_aggregate(
@@ -668,151 +698,204 @@ class BusinessTests(unittest.TestCase):
                 [(self.a, None, {"id": "main", "text": "New room"})],
             )
 
-    def test_sync_checks_all_names_and_repairs_untouched_remote_difference(
+    def test_refresh_reads_each_name_and_preserves_offline_and_identity_mismatch(
         self,
     ) -> None:
-        self.fake.demo.devices[self.r]["room_name"] = "Changed physically"
-        self.fake.calls.clear()
-        self.c.dispatch(
-            {
-                "action": "settings",
-                "sync_yamaha": True,
-                "names": {self.b: "Dining area"},
-            }
-        )
-        reads = [(ip, path) for ip, path, _, _ in self.fake.calls]
-        first_write = reads.index((self.r, "system/setNameText"))
-        self.assertTrue(
-            all(
-                (ip, "system/getNameText") in reads[:first_write]
-                for ip in self.fake.demo.devices
-            )
-        )
+        self.fake.demo.devices[self.a]["room_name"] = "New"
+        self.fake.demo.devices[self.z]["room_name"] = "Unavailable"
+        self.fake.overrides[self.z, "system/getNameText"] = Error("offline")
+        self.fake.overrides[self.r, "system/getDeviceInfo"] = {"device_id": "wrong"}
+        self.fake.demo.devices[self.r]["room_name"] = "Another device"
+        refresh_room_names(self.c)
+        self.assertEqual(self.c.cfg["devices"][self.a]["name"], "New")
+        self.assertEqual(self.c.cfg["devices"][self.z]["name"], "Bedroom soundbar")
+        self.assertEqual(self.c.cfg["devices"][self.r]["name"], "Office receiver")
+        self.assertFalse(any("set" in path for _, path, _, _ in self.fake.calls))
         self.assertEqual(
-            self.fake.mutations("system/setNameText"),
-            [(self.r, None, {"id": "main", "text": "Office receiver"})],
-        )
-        self.fake.calls.clear()
-        self.c.dispatch({"action": "settings", "sync_yamaha": True, "names": {}})
-        self.assertEqual(self.fake.mutations("system/setNameText"), [])
-        self.assertEqual(
-            len(
-                [1 for _, path, _, _ in self.fake.calls if path == "system/getNameText"]
-            ),
-            5,
+            self.c.cfg.get("presets", [])[0]["rooms"][0]["device_id"], self.z
         )
 
-    def test_sync_preflights_unchanged_unreachable_room_and_invalid_saved_name(
-        self,
-    ) -> None:
-        self.fake.overrides[self.z, "system/getDeviceInfo"] = Error("offline")
-        with self.assertRaisesRegex(Error, "offline"):
-            self.c.dispatch(
-                {"action": "settings", "sync_yamaha": True, "names": {self.a: "New"}}
-            )
-        self.assertEqual(self.fake.mutations("system/setNameText"), [])
-        del self.fake.overrides[self.z, "system/getDeviceInfo"]
-        self.c.cfg["devices"][self.z]["name"] = "é" * 33
-        with self.assertRaisesRegex(Error, "64 UTF-8"):
-            self.c.dispatch(
-                {"action": "settings", "sync_yamaha": True, "names": {self.a: "New"}}
-            )
-        self.assertEqual(self.fake.mutations("system/setNameText"), [])
-        self.assertEqual(self.c.cfg["devices"][self.a]["name"], "Living room")
-
-    def test_settings_observed_context_rejects_stale_form_before_yamaha_writes(
-        self,
-    ) -> None:
+    def test_settings_observed_context_rejects_stale_structural_form(self) -> None:
         observed = self.c.state()["settings_context"]
         self.status_context_change()
         self.assertEqual(self.c.state()["settings_context"], observed)
-        self.c.dispatch({"action": "settings", "names": {self.r: "New office"}})
+        self.c.dispatch({"action": "settings", "show_vinyl": False})
         with self.assertRaisesRegex(Error, "Instellingen gewijzigd"):
             self.c.dispatch(
                 {
                     "action": "settings",
                     "settings_context": observed,
-                    "sync_yamaha": True,
-                    "names": {self.a: "New"},
+                    "name_edits": self.name_edits(self.c, {self.a: "New"}),
                 }
             )
         self.assertEqual(self.fake.mutations("system/setNameText"), [])
-        self.assertEqual(self.c.cfg["devices"][self.r]["name"], "New office")
 
     def status_context_change(self) -> None:
         self.fake.demo.devices[self.r]["status"].update(volume=32, power="standby")
 
-    def test_import_reads_names_without_hardware_writes(self) -> None:
-        for ip, record in self.c.cfg["devices"].items():
-            self.fake.demo.devices[ip]["room_name"] = record["name"] + " Updated"
-        self.c.dispatch({"action": "import_names"})
-        self.assertEqual(
-            self.c.cfg["devices"][self.z]["name"], "Bedroom soundbar Updated"
-        )
+    def test_stale_name_preflight_does_not_overwrite_external_or_other_browser(
+        self,
+    ) -> None:
+        edits = self.name_edits(self.c, {self.a: "New", self.b: "New dining"})
+        self.fake.demo.devices[self.b]["room_name"] = "External"
+        with self.assertRaisesRegex(Error, "naam gewijzigd"):
+            self.c.dispatch({"action": "settings", "name_edits": edits})
         self.assertEqual(self.fake.mutations("system/setNameText"), [])
-        activate_preset(self.c, "preset_1")
-        self.assertEqual(self.c.ready(self.z)["status"]["input"], "spotify")
-
-    def test_import_failure_leaves_all_local_names_unchanged(self) -> None:
-        self.fake.demo.devices[self.a]["room_name"] = "New"
-        self.fake.overrides[self.z, "system/getNameText"] = Error("offline")
-        with self.assertRaisesRegex(Error, "offline"):
-            self.c.dispatch({"action": "import_names"})
-        self.assertEqual(self.c.cfg["devices"][self.a]["name"], "Living room")
+        refresh_room_names(self.c)
+        with self.assertRaisesRegex(Error, "naam gewijzigd"):
+            self.c.dispatch({"action": "settings", "name_edits": edits})
         self.assertEqual(self.fake.mutations("system/setNameText"), [])
 
-    def test_rename_checks_utf8_length_and_all_devices_before_writing(self) -> None:
-        for value in ("", "é" * 33, 12):
+    def test_rename_checks_utf8_length_and_all_edited_devices_before_writing(
+        self,
+    ) -> None:
+        for value in ("", "é" * 33, 12, "invalid\x00name"):
             with self.subTest(value=value), self.assertRaises(Error):
                 self.c.dispatch(
                     {
                         "action": "settings",
-                        "sync_yamaha": True,
-                        "names": {self.a: "New", self.b: value},
+                        "name_edits": self.name_edits(
+                            self.c, {self.a: "New", self.b: value}
+                        ),
                     }
                 )
-        self.c.state()  # cache IDs before simulating an unreachable receiver
         self.fake.overrides[self.b, "system/getDeviceInfo"] = Error("offline")
         with self.assertRaisesRegex(Error, "offline"):
             self.c.dispatch(
                 {
                     "action": "settings",
-                    "sync_yamaha": True,
-                    "names": {self.a: "New", self.b: "New too"},
+                    "name_edits": self.name_edits(
+                        self.c, {self.a: "New", self.b: "New too"}
+                    ),
                 }
             )
         self.assertEqual(self.fake.mutations("system/setNameText"), [])
         self.assertEqual(self.c.cfg["devices"][self.a]["name"], "Living room")
 
-    def test_unconfirmed_rename_does_not_change_local_name(self) -> None:
+    def test_unconfirmed_rename_does_not_change_cached_name(self) -> None:
         self.fake.overrides[self.b, "system/setNameText"] = {"response_code": 0}
         with self.assertRaisesRegex(Error, "niet bevestigd"):
             self.c.dispatch(
-                {"action": "settings", "sync_yamaha": True, "names": {self.b: "New"}}
+                {
+                    "action": "settings",
+                    "name_edits": self.name_edits(self.c, {self.b: "New"}),
+                }
             )
         self.assertEqual(self.c.cfg["devices"][self.b]["name"], "Dining area")
 
-    def test_partial_rename_retains_confirmed_names(self) -> None:
+    def test_partial_rename_retains_confirmed_names_and_retries_only_explicitly(
+        self,
+    ) -> None:
         self.fake.overrides[self.b, "system/setNameText"] = Error("rename failed")
+        edits = self.name_edits(
+            self.c, {self.a: "New LP", self.b: "New Dining", self.z: "New Bedroom"}
+        )
         with self.assertRaisesRegex(Error, "Bevestigd: New LP"):
-            self.c.dispatch(
-                {
-                    "action": "settings",
-                    "sync_yamaha": True,
-                    "names": {self.a: "New LP", self.b: "New Dining"},
-                }
-            )
+            self.c.dispatch({"action": "settings", "name_edits": edits})
         self.assertEqual(self.c.cfg["devices"][self.a]["name"], "New LP")
         self.assertEqual(self.c.cfg["devices"][self.b]["name"], "Dining area")
-        self.assertEqual(self.fake.demo.devices[self.a]["room_name"], "New LP")
+        self.assertEqual(self.c.cfg["devices"][self.z]["name"], "Bedroom soundbar")
+        self.assertEqual(len(self.fake.mutations("system/setNameText")), 2)
+        del self.fake.overrides[self.b, "system/setNameText"]
+        self.c.dispatch({"action": "settings", "name_edits": edits})
+        self.assertEqual(self.c.cfg["devices"][self.b]["name"], "New Dining")
+        self.assertEqual(self.c.cfg["devices"][self.z]["name"], "New Bedroom")
+        self.assertEqual(
+            [ip for ip, _, _ in self.fake.mutations("system/setNameText")],
+            [self.a, self.b, self.b, self.z],
+        )
+
+    def test_old_settings_request_rejected_without_writing_names(self) -> None:
+        with self.assertRaisesRegex(Error, "Instellingen gewijzigd"):
+            self.c.dispatch({"action": "settings", "names": {self.a: "Old client"}})
+        self.assertEqual(self.fake.mutations("system/setNameText"), [])
 
     def test_preset_never_rebinds_by_name_after_forget(self) -> None:
         self.c.state()
+        self.fake.calls.clear()
         self.c.dispatch({"action": "forget", "ip": self.z})
+        self.assertEqual(self.fake.calls, [])
         self.c.cfg["devices"][self.y]["name"] = "Bedroom soundbar"
-        with self.assertRaisesRegex(Error, "Ruimte niet uniek"):
+        self.assertEqual(self.c.cfg.get("presets", [])[0]["rooms"], [])
+        with self.assertRaisesRegex(Error, "Configureer deze preset opnieuw"):
             activate_preset(self.c, "preset_1")
-        self.assertEqual(self.fake.mutations("main/setPower"), [])
+        self.assertEqual(self.fake.calls, [])
+
+    def test_forget_follower_and_leader_update_presets_and_invalidate_resume(
+        self,
+    ) -> None:
+        self.c.cfg["speaker_names"] = {self.b: {"a": "Patio"}}
+        self.c.cfg["standby_selection"] = {
+            "kind": "manual",
+            "rooms": [{"device_id": self.b}],
+        }
+        self.c.last_activated_preset = self.c.cfg.get("presets", [])[1]
+        self.c.cfg["satellite"] = self.b
+        self.fake.calls.clear()
+        self.c.dispatch({"action": "forget", "ip": self.b, "device_id": self.b})
+        self.assertEqual(self.c.cfg["satellite"], "")
+        self.assertNotIn(self.b, self.c.cfg.get("speaker_names", {}))
+        self.assertNotIn("standby_selection", self.c.cfg)
+        self.assertIsNone(self.c.last_activated_preset)
+        p = self.c.cfg.get("presets", [])[1]
+        self.assertEqual([r["device_id"] for r in p["rooms"]], [self.a, self.y])
+        self.assertEqual(p["rooms"][0]["source"], "spotify")
+        p["rooms"][1]["volume"] = 33
+        self.c.dispatch({"action": "forget", "ip": self.a, "device_id": self.a})
+        self.assertEqual(self.c.cfg["main"], "")
+        self.assertEqual(
+            p["rooms"], [{"device_id": self.y, "source": "", "volume": 33}]
+        )
+        self.assertEqual(self.fake.calls, [])
+        with self.assertRaisesRegex(Error, "Configureer deze preset opnieuw"):
+            activate_preset(self.c, p["id"])
+        self.assertEqual(self.fake.calls, [])
+
+    def test_forgotten_identity_stays_excluded_after_ip_change_and_restart(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "config.json"
+            self.c.demo = False
+            self.c.config = path
+            self.c.dispatch({"action": "forget", "ip": self.z, "device_id": self.z})
+            moved = "192.168.99.17"
+            self.fake.demo.devices[moved] = self.fake.demo.devices.pop(self.z)
+            self.fake.overrides[moved, "system/getDeviceInfo"] = {
+                "model_name": "YAS-306",
+                "device_id": self.z,
+            }
+            live = Controller(False, path)
+            live.api = self.fake
+            with patch("home_audio.controller.discover", return_value=[self.a, moved]):
+                self.assertIn("1 Yamaha", live.dispatch({"action": "discover"}))
+            self.assertNotIn(moved, live.cfg["devices"])
+            self.assertIn(self.z, live.cfg.get("forgotten_device_ids", []))
+            live.dispatch({"action": "add", "ip": moved})
+            self.assertEqual(live.cfg["devices"][moved].get("device_id"), self.z)
+            self.assertNotIn(self.z, live.cfg.get("forgotten_device_ids", []))
+            self.assertEqual(live.cfg.get("presets", [])[0]["rooms"], [])
+
+    def test_forget_address_fallback_and_stale_identity_are_local(self) -> None:
+        self.fake.calls.clear()
+        with self.assertRaisesRegex(Error, "Apparaat-ID gewijzigd"):
+            self.c.dispatch({"action": "forget", "ip": self.r, "device_id": "wrong"})
+        self.c.cfg["devices"][self.r].pop("device_id", None)
+        self.c.dispatch({"action": "forget", "ip": self.r})
+        self.assertEqual(self.fake.calls, [])
+        self.assertIsNone(self.c.add(self.r, from_discovery=True))
+        self.assertNotIn(self.r, self.c.cfg["devices"])
+        self.assertEqual(self.c.add(self.r), self.r)
+        self.assertNotIn(self.r, self.c.cfg.get("forgotten_addresses", []))
+
+    def test_forget_failed_save_does_not_change_config(self) -> None:
+        before = json.dumps(self.c.cfg, sort_keys=True)
+        self.fake.calls.clear()
+        with patch.object(self.c, "save", side_effect=OSError("test failure")):
+            with self.assertRaisesRegex(Error, "Apparaat kon niet worden vergeten"):
+                self.c.dispatch({"action": "forget", "ip": self.a})
+        self.assertEqual(json.dumps(self.c.cfg, sort_keys=True), before)
+        self.assertEqual(self.fake.calls, [])
 
     def test_rename_and_preset_refuse_changed_identity(self) -> None:
         self.c.state()
@@ -824,8 +907,7 @@ class BusinessTests(unittest.TestCase):
             self.c.dispatch(
                 {
                     "action": "settings",
-                    "sync_yamaha": True,
-                    "names": {self.z: "New Name"},
+                    "name_edits": self.name_edits(self.c, {self.z: "New Name"}),
                 }
             )
         with self.assertRaisesRegex(Error, "Apparaat-ID gewijzigd"):
@@ -833,10 +915,16 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(self.fake.mutations("system/setNameText"), [])
         self.assertEqual(self.fake.mutations("main/setPower"), [])
 
-    def test_offline_device_local_alias_needs_no_legacy_binding(self) -> None:
+    def test_offline_device_keeps_cached_name_and_preset_binding(self) -> None:
         self.fake.overrides[self.z, "system/getDeviceInfo"] = Error("offline")
-        self.c.dispatch({"action": "settings", "names": {self.z: "New alias"}})
-        self.assertEqual(self.c.cfg["devices"][self.z]["name"], "New alias")
+        with self.assertRaisesRegex(Error, "offline"):
+            self.c.dispatch(
+                {
+                    "action": "settings",
+                    "name_edits": self.name_edits(self.c, {self.z: "New name"}),
+                }
+            )
+        self.assertEqual(self.c.cfg["devices"][self.z]["name"], "Bedroom soundbar")
         self.assertEqual(
             self.c.cfg.get("presets", [])[0]["rooms"][0]["device_id"], self.z
         )
@@ -1363,6 +1451,43 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(self.c.ready(self.a)["status"]["volume"], 30)
         self.assertEqual(self.c.ready(self.y)["status"]["volume"], 12)
         self.assertEqual(self.c.ready(self.z)["status"]["volume"], 12)
+
+    def test_http_manual_name_refresh_and_failed_name_identity(self) -> None:
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.c))
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        base = f"http://127.0.0.1:{srv.server_port}"
+        try:
+            self.fake.demo.devices[self.a]["room_name"] = "Changed on iOS"
+            with urlopen(base + "/api/state") as resp:
+                current = json.load(resp)
+            self.assertEqual(current["devices"][0]["name"], "Living room")
+            with urlopen(base + "/api/state?refresh_names=1") as resp:
+                fresh = json.load(resp)
+            self.assertEqual(fresh["devices"][0]["name"], "Changed on iOS")
+            self.assertEqual(current["settings_context"], fresh["settings_context"])
+            self.fake.overrides[self.b, "system/getDeviceInfo"] = Error("offline")
+            with self.assertRaises(HTTPError) as err:
+                urlopen(
+                    Request(
+                        base + "/api/action",
+                        data=json.dumps(
+                            {
+                                "action": "settings",
+                                "settings_context": fresh["settings_context"],
+                                "name_edits": self.name_edits(self.c, {self.b: "New"}),
+                            }
+                        ).encode(),
+                        headers={"X-Home-Token": fresh["token"]},
+                    )
+                )
+            self.assertEqual(err.exception.code, 400)
+            self.assertEqual(json.load(err.exception)["failed_name_ip"], self.b)
+            self.assertEqual(self.fake.mutations("system/setNameText"), [])
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            t.join()
 
     def test_http_media_and_request_validation(self) -> None:
         self.fake.overrides[self.a, "netusb/getPlayInfo"] = {"track": "Test song"}

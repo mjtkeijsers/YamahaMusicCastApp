@@ -20,7 +20,7 @@ function setup(storage = new Map(), blocked = false) {
         $: () => selector,
         document: {documentElement:root,querySelector:()=>meta},
         getComputedStyle: () => ({getPropertyValue: key=>colors[root.dataset.theme][key]}),
-        localStorage: {
+        uiStorage: {
             getItem(key){if(blocked)throw Error('blocked');return storage.get(key);},
             setItem(key,value){if(blocked)throw Error('blocked');storage.set(key,value);}
         }

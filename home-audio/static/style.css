@@ -319,15 +319,15 @@
 .mood-grid:not(:empty) { margin-bottom: 9px; }
 .preset-grid .preset, .mood-grid .preset {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    grid-template-rows: 22px 18px;
+    grid-template-columns: 36px minmax(0, 1fr) 20px;
+    grid-template-rows: 20px 17px;
     column-gap: 12px;
     row-gap: 2px;
     align-items: center;
-    min-height: 74px;
-    padding: 15px 16px;
+    min-height: 60px;
+    padding: 10px 12px;
 }
-.preset-grid .preset-icon, .mood-grid .preset-icon { grid-row: 1 / span 2; }
+.preset-grid .preset-icon, .mood-grid .preset-icon { grid-row: 1 / span 2; width:36px;height:28px;object-fit:contain; }
 .preset-grid .preset b, .mood-grid .preset b,
 .preset-grid .preset small, .mood-grid .preset small {
     grid-column: 2;
@@ -337,10 +337,22 @@
     white-space: nowrap;
     text-overflow: ellipsis;
 }
-.preset.mood.active {
+.preset.vinyl:not(.active) { background:var(--panel);border-color:var(--line); }
+.preset-grid .preset.active, .mood-grid .preset.active {
     background: var(--selected-bg);
     border-color: var(--selected-border);
 }
+.preset[aria-pressed]::after {
+    content:"✓";grid-row:1 / span 2;grid-column:3;
+    width:19px;height:19px;border-radius:50%;display:grid;place-items:center;
+    font-size:12px;font-weight:800;line-height:1;
+    visibility:hidden;background:var(--green);color:var(--on-accent);
+}
+.preset[aria-pressed="true"]::after {visibility:visible}
+.preset-icon-picker {display:flex;align-items:center;gap:12px}
+.preset-icon-picker .preset-icon {width:40px;height:32px;object-fit:contain}
+.preset-icon-picker select {flex:1;min-width:0}
+
 
 #radioPanel[hidden] {
     display: none;
@@ -674,7 +686,7 @@ header.settings-section #connection {margin:0 0 0 28px}
 
 .heading .settings-gear {
     display:block;flex:0 0 20px;width:20px;height:20px;
-    color:var(--green);
+    color:#deb263;
 }
 
 /* Expanded sections use the full dashboard width without an outer card. */
@@ -772,3 +784,60 @@ header.settings-section.dashboard-card #connection {margin-bottom:4px}
     .settings-group .settings-name-row {flex-wrap:wrap}
     .settings-name-row input {flex-basis:100%}
 }
+
+.settings-name-row input[aria-invalid=true]{border-color:#e6a18c;outline:1px solid #e6a18c}
+
+/* Dashboard preset edit mode: disabled actions remain reorderable, but
+   editing never activates a player. Normal touch scrolling remains native. */
+.preset-tile {min-width:0;position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.preset-tile > .preset {width:100%;height:100%}
+.preset-tile > .preset:disabled {pointer-events:none}
+.preset-tile img {pointer-events:none;-webkit-user-drag:none}
+.preset-tile[hidden],#presetReorderHint[hidden] {display:none!important}
+#presetReorderHint {font-size:13px;color:var(--muted);margin:0 0 9px}
+.preset-grid.editing .preset-tile {touch-action:none;cursor:grab}
+.preset-grid.editing .preset-tile > .preset {pointer-events:none;animation:preset-wobble .24s ease-in-out infinite alternate}
+.preset-grid.editing .preset-tile > .preset:disabled {opacity:1}
+.preset-grid.editing .preset-tile:nth-child(even) > .preset {animation-direction:alternate-reverse}
+.preset-grid.editing .preset-tile:focus-visible {outline:2px solid var(--green);outline-offset:3px;border-radius:12px}
+.preset-tile.shifting {transition:transform .15s ease-out}
+.preset-tile.dragging {z-index:5;cursor:grabbing;transition:none}
+.preset-grid.editing .preset-tile.dragging > .preset {animation:none;box-shadow:0 8px 20px #0008}
+@keyframes preset-wobble {from{transform:rotate(-.5deg)}to{transform:rotate(.5deg)}}
+@media(prefers-reduced-motion:reduce) {
+    .preset-grid.editing .preset-tile > .preset {animation:none}
+    .preset-tile.shifting {transition:none}
+}
+
+/* Fixed opaque action bar; only the dialog body scrolls. Responsive on
+   mobile, including safe-area inset and narrow localized button labels. */
+#settings[open],#presetEditor[open] {
+    display:flex;flex-direction:column;overflow:hidden;padding:0;
+    max-height:85vh;max-height:min(85dvh,calc(100dvh - 24px));
+}
+#settings .dialog-heading,#presetEditor .dialog-heading {
+    flex:none;padding:15px 16px 9px;background:var(--panel);
+}
+.dialog-heading h2 {margin:0}
+.dialog-scroll {min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 16px 12px}
+.dialog-actions {
+    display:flex;gap:10px;justify-content:space-between;flex:none;
+    background:var(--panel);border-top:1px solid var(--line);
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+}
+.dialog-actions > button {flex:1;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+#roomOrderHint {color:var(--muted);font-size:13px}
+.preset-room-edit {position:relative;background:var(--panel)}
+.preset-room-controls {display:flex;align-items:center;gap:7px;flex-shrink:0}
+.room-drag-handle {touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:23px}
+.preset-room-edit.shifting {transition:transform .15s ease-out}
+.preset-room-edit.dragging {z-index:5;transition:none;box-shadow:0 8px 20px #0008}
+.preset-room-edit.dragging .room-drag-handle {cursor:grabbing}
+@media(max-width:400px) {
+    #settings .dialog-heading,#presetEditor .dialog-heading,.dialog-scroll,.dialog-actions {padding-left:12px;padding-right:12px}
+}
+@media(prefers-reduced-motion:reduce) {.preset-room-edit.shifting{transition:none}}
+
+#demo {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#demo[hidden],#exitDemo[hidden],#startDemo[hidden],#exitDemoSettings[hidden] {display:none!important}
+#exitDemo {font-size:13px;min-height:44px}

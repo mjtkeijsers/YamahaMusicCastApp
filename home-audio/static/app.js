@@ -36,17 +36,18 @@ function shouldRenderAfterRefresh(previous,force) {
         (force || previous!==sourceSignature(state) ||
         !document.querySelector('.room select:focus, #nowSourceSelect:focus'));
 }
-async function refresh(force=false){
+async function refresh(force=false,refreshNames=false){
     // A forced post-command read must not be discarded because a poll was in flight.
     // Wait for that older snapshot, then request a new one.
     if(force)while(refreshTask)await refreshTask;
     if(refreshTask||(!force&&(volumeDragging||volumeFlight||busy||document.hidden)))return;
     const task=(async()=>{
         try{
-            let r=await apiFetch('/api/state',{cache:'no-store'});
-            if(!r.ok)throw Error(t('Server niet bereikbaar'));
+            let r=await apiFetch(refreshNames?'/api/state?refresh_names=1':'/api/state',{cache:'no-store'});
+            if(!r.ok)throw Error(t(demoBase&&r.status===404?'Demomodus verlopen.':'Server niet bereikbaar'));
             const previous=sourceSignature(state);
             state=await r.json();token=state.token;
+            if($('settings')?.open)reconcileSettingsNames();
             if(!volumeDragging&&!volumeFlight&&shouldRenderAfterRefresh(previous,force))render();
         }catch(e){$('connection').textContent=t('Server niet bereikbaar');if(force)toast(e.message,true)}
     })();
@@ -78,9 +79,14 @@ async function action(data,path='/api/action',progress=''){
         showOperationProgress(progress);
         if(settling)await settling;
         let r=await apiFetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Home-Token':token},body:JSON.stringify(data)});
-        let j=await r.json();if(!r.ok)throw Error(j.error||t('Opdracht mislukt'));
+        let j=await r.json();if(!r.ok){
+            if(data.action==='settings'&&j.failed_name_ip)markNameFailure(j.failed_name_ip);
+            throw Error(j.error||t('Opdracht mislukt'));
+        }
         if(!progress&&!powerAction)toast(j.message);
         if(path==='/api/vinyl-art'){state.vinyl_art=j.revision;renderNowPlaying(target())}
+        if(data.action==='activate_preset')rememberPresetChoice(data.id);
+        else if(data.action==='whole'||data.action==='vinyl')rememberPresetChoice(data.action);
         await refresh(true);
         if(progress&&!powerAction)toast(j.message);
         return true;
@@ -655,7 +661,7 @@ function radioArtworkURL(logo){
         if(url.hostname!=='static.airable.io'||url.username||url.password||
             !['http:','https:'].includes(url.protocol)||url.port||!url.pathname.startsWith('/'))return '';
         url.protocol='https:';
-        return '/api/radio-artwork?url='+encodeURIComponent(url.href);
+        return apiPath('/api/radio-artwork?url='+encodeURIComponent(url.href));
     }catch(e){return ''}
 }
 function appendRadioLogo(button,logo) {
@@ -1113,9 +1119,26 @@ function roomMuteButton(d,active) {
 }
 
 const presetSlots=Array.from({length:6},(_,i)=>'preset_'+(i+1));
-const presetIcons={sun:'☀',music:'♫',radio:'≋',home:'⌂',moon:'☾',record:'▣'};
+const presetIcons={sun:'☀',music:'♫',radio:'≋',home:'⌂',moon:'☾',record:'▣',tv:'▣'};
+function presetIconURL(id) {
+    return '/preset-icons/'+(Object.hasOwn(presetIcons,id)||id==='resync'?id:'music')+'.png';
+}
+function presetArtwork(id) {
+    const image=el('img','preset-icon');
+    image.src=presetIconURL(id);image.alt='';image.setAttribute('aria-hidden','true');
+    return image;
+}
+let lastPresetChoice=null;
+function rememberPresetChoice(id) {
+    lastPresetChoice=id;
+    try{uiStorage.setItem('home-audio-preferred-preset',id)}catch{}
+}
+function preferredPresetChoice() {
+    try{return uiStorage.getItem('home-audio-preferred-preset')||lastPresetChoice}catch{return lastPresetChoice}
+}
+
 function presetIconName(id) {
-    const keys={sun:'Zon',music:'Music',radio:'Radio',home:'Huis',moon:'Maan',record:'Vinyl'};
+    const keys={sun:'Zon',music:'Music',radio:'Radio',home:'Huis',moon:'Maan',record:'Vinyl',tv:'Televisie'};
     return t(keys[id]||id);
 }
 function presetDevice(id) {
@@ -1126,7 +1149,7 @@ function presetSource(src,d) {
     return src==='cd' && d?.inputs?.includes('line_cd') ? 'line_cd' : src;
 }
 function presetActive(p) {
-    if(state.dashboard_recovery_required)return false;
+    if(state.dashboard_recovery_required||!p.rooms?.[0]?.source)return false;
     const rooms=p.rooms.map(r=>presetDevice(r.device_id));
     if(!rooms.every(d=>d?.online && d.status?.power==='on'))return false;
     const m=rooms[0];
@@ -1141,24 +1164,229 @@ function presetActive(p) {
             d.dist.group_id===m.dist.group_id);
 }
 function presetDescription(p) {
+    if(!p.rooms?.[0]?.source)return t('Preset opnieuw configureren');
     const first=presetDevice(p.rooms[0].device_id);
     const src=title(p.rooms[0].source,first);
     return [src,...p.rooms.map(r=>presetDevice(r.device_id)?.name||t('Onbekende ruimte'))].join(' · ');
 }
-function renderListeningPresets() {
+function vinylPresetActive() {
+    if(!state.show_vinyl||state.dashboard_recovery_required)return false;
+    const a=state.devices.find(d=>d.ip===state.main);
+    const b=state.devices.find(d=>d.ip===state.satellite);
+    return Boolean(a?.online&&a.status?.power==='on'&&a.status?.input==='phono'&&
+        a.dist?.role==='none'&&(!state.satellite||(b?.online&&b.status?.power==='on'&&
+        ['cd','line_cd'].includes(b.status?.input)&&b.dist?.role==='none'))&&
+        state.devices.every(d=>d.ip===state.main||d.ip===state.satellite||
+            (d.online&&d.status?.power==='standby'&&d.dist?.role==='none')));
+}
+function activePresetTile() {
+    if(state.dashboard_recovery_required)return null;
+    const saved=(state.presets||[]).filter(presetActive).map(p=>p.id);
+    const vinyl=vinylPresetActive(), whole=Boolean(state.group_shortcuts?.whole?.active);
+    const choice=preferredPresetChoice();
+    if(saved.includes(choice)||(choice==='vinyl'&&vinyl)||(choice==='whole'&&whole))return choice;
+    if(vinyl)return 'vinyl';
+    if(saved.length===1)return saved[0];
+    if(!saved.length&&whole)return 'whole';
+    return null;
+}
+// Keep mounted tile nodes from initial touch until drop. Ordinary refreshes
+// still update the rest of the dashboard, but cannot tear down the gesture.
+let presetEditing=false,presetGesture=null,presetOrder=null,presetOutsideTap=false;
+const presetSpecials={};
+function loadPresetOrder() {
+    if(presetOrder)return presetOrder;
+    try{presetOrder=normalizedPresetOrder(JSON.parse(uiStorage.getItem('home-audio-preset-order')||'null'))}
+    catch{presetOrder=normalizedPresetOrder(null)}
+    return presetOrder;
+}
+function savePresetOrder(order) {
+    presetOrder=order;
+    try{uiStorage.setItem('home-audio-preset-order',JSON.stringify(order))}catch{}
+}
+function renderListeningPresets(selected=activePresetTile()) {
+    if(presetEditing||presetGesture)return;
     const container=$('customPresets');
-    container.replaceChildren();
-    for(const p of [...(state.presets||[])].sort((a,b)=>presetSlots.indexOf(a.id)-presetSlots.indexOf(b.id))) {
-        const active=presetActive(p);
+    for(const id of ['vinyl','whole','repair']){
+        if(!presetSpecials[id])presetSpecials[id]=$(id).closest('.preset-tile');
+    }
+    const items={whole:presetSpecials.whole,repair:presetSpecials.repair};
+    if(state.show_vinyl)items.vinyl=presetSpecials.vinyl;
+    // Keep the hidden special button mounted for other dashboard renderers.
+    presetSpecials.vinyl.hidden=!state.show_vinyl;
+    $('vinyl').hidden=!state.show_vinyl;
+    for(const p of state.presets||[]) {
+        const active=selected===p.id;
         const b=btn('', 'preset mood'+(active?' active':''),()=>action({action:'activate_preset',id:p.id},'/api/action',t('Preset {name} activeren…',{name:p.name})));
         b.setAttribute('aria-pressed',String(active));
-        b.disabled=!p.rooms.every(r=>presetDevice(r.device_id)?.online);
+        b.disabled=!p.rooms?.[0]?.source||!p.rooms.every(r=>presetDevice(r.device_id)?.online);
         const description=presetDescription(p);
-        b.append(el('span','preset-icon',presetIcons[p.icon]||'♫'),el('b',null,p.name),
-            el('small',null,description));
+        b.append(presetArtwork(p.icon),el('b',null,p.name),el('small',null,description));
         b.title=description;
-        container.append(b);
+        const tile=el('div','preset-tile');tile.dataset.presetTile=p.id;tile.append(b);items[p.id]=tile;
     }
+    const order=visiblePresetOrder(loadPresetOrder(),Object.keys(items));
+    container.replaceChildren(...order.map(id=>items[id]),...(!state.show_vinyl?[presetSpecials.vinyl]:[]));
+}
+function presetTiles(){
+    return [...$('customPresets').querySelectorAll('.preset-tile:not([hidden])')];
+}
+function setPresetEditing(value) {
+    presetEditing=Boolean(value);
+    $('customPresets').classList.toggle('editing',presetEditing);
+    $('editPresets').textContent=t(presetEditing?'Gereed':'Herschik presets');
+    $('editPresets').setAttribute('aria-pressed',String(presetEditing));
+    $('presetReorderHint').hidden=!presetEditing;
+    for(const tile of presetTiles()){
+        if(presetEditing){
+            tile.tabIndex=0;
+            tile.setAttribute('role','group');
+            tile.setAttribute('aria-describedby','presetReorderHint');
+            tile.setAttribute('aria-label',tile.querySelector('b').textContent);
+            tile.querySelector('button').tabIndex=-1;
+        }else{
+            tile.removeAttribute('tabindex');
+            tile.removeAttribute('role');
+            tile.removeAttribute('aria-describedby');
+            tile.removeAttribute('aria-label');
+            tile.querySelector('button').removeAttribute('tabindex');
+        }
+    }
+    if(!presetEditing)renderListeningPresets();
+}
+function clearPresetGesture() {
+    const g=presetGesture;
+    if(!g)return;
+    clearTimeout(g.timer);
+    if(g.frame)cancelAnimationFrame(g.frame);
+    for(const tile of g.tiles){tile.style.transform='';tile.classList.remove('dragging','shifting')}
+    presetGesture=null;
+}
+function beginPresetGesture(tile,key,x,y) {
+    if(!tile||presetGesture||busy||radioEditing)return;
+    const tiles=presetTiles(),from=tiles.indexOf(tile);
+    if(from<0)return;
+    const g={key,x,y,lastY:y,tiles,from,to:from,started:presetEditing,scroll:window.scrollY};
+    presetGesture=g;
+    function start(){
+        if(presetGesture!==g)return;
+        g.started=true;
+        setPresetEditing(true);
+        g.rects=tiles.map(t=>t.getBoundingClientRect());
+        g.scroll=window.scrollY;
+    }
+    if(g.started)start();else g.timer=setTimeout(start,500);
+}
+function previewPresetDrag(g){
+    if(!g.moved)return;
+    const delta=g.lastY-g.y+window.scrollY-g.scroll;
+    const origin=g.rects[g.from];
+    g.to=presetDragDestination(g.rects,(origin.top+origin.bottom)/2+delta);
+    for(const [i,tile] of g.tiles.entries()){
+        const destination=i===g.from?i:
+            g.from<i&&i<=g.to?i-1:g.to<=i&&i<g.from?i+1:i;
+        tile.classList.toggle('dragging',i===g.from);
+        tile.classList.toggle('shifting',i!==g.from);
+        tile.style.transform='translateY('+(i===g.from?delta:g.rects[destination].top-g.rects[i].top)+'px)';
+    }
+}
+function presetAutoScroll(g){
+    if(presetGesture!==g||!g.moved)return;
+    const edge=65,y=g.lastY;
+    if(y<edge)window.scrollBy(0,-Math.min(14,(edge-y)/3));
+    else if(y>window.innerHeight-edge)window.scrollBy(0,Math.min(14,(y-window.innerHeight+edge)/3));
+    previewPresetDrag(g);
+    g.frame=requestAnimationFrame(()=>presetAutoScroll(g));
+}
+function movePresetGesture(key,x,y,event) {
+    const g=presetGesture;
+    if(!g||g.key!==key)return;
+    if(!g.started){
+        if(Math.hypot(x-g.x,y-g.y)>10)clearPresetGesture();
+        return;
+    }
+    if(event?.cancelable)event.preventDefault();
+    if(!g.moved&&Math.hypot(x-g.x,y-g.y)<=8)return;
+    g.lastY=y;g.moved=true;
+    previewPresetDrag(g);
+    if(!g.frame)g.frame=requestAnimationFrame(()=>presetAutoScroll(g));
+}
+function commitPresetMove(tiles,from,to) {
+    if(from===to||to<0||to>=tiles.length)return;
+    const ids=tiles.map(tile=>tile.dataset.presetTile);
+    savePresetOrder(moveVisiblePreset(loadPresetOrder(),ids,ids[from],to));
+    // Reorder DOM once on release, preserving each button and keyboard focus.
+    const focused=document.activeElement;
+    const container=$('customPresets'),byId=Object.fromEntries(tiles.map(tile=>[tile.dataset.presetTile,tile]));
+    for(const id of visiblePresetOrder(loadPresetOrder(),ids))container.append(byId[id]);
+    if(focused?.classList?.contains('preset-tile'))focused.focus({preventScroll:true});
+}
+function endPresetGesture(key,cancel=false) {
+    const g=presetGesture;
+    if(!g||g.key!==key)return;
+    const move=g.started&&g.moved&&!cancel;
+    clearPresetGesture();
+    if(move)commitPresetMove(g.tiles,g.from,g.to);
+}
+function initPresetEditing(){
+    const area=$('customPresets'),edit=$('editPresets');
+    const tileAt=e=>e.target.closest?.('.preset-tile');
+    edit.onclick=()=>{if(!busy){clearPresetGesture();setPresetEditing(!presetEditing)}};
+    // Touch needs a non-passive move listener after the hold, but scrolling
+    // remains native before the hold. Mouse/pen use pointer events.
+    area.addEventListener('touchstart',e=>{
+        if(e.touches.length!==1){clearPresetGesture();return}
+        const p=e.changedTouches[0];beginPresetGesture(tileAt(e),'t'+p.identifier,p.clientX,p.clientY);
+    },{passive:true});
+    document.addEventListener('touchmove',e=>{
+        if(e.touches.length!==1){clearPresetGesture();return}
+        for(const p of e.changedTouches)movePresetGesture('t'+p.identifier,p.clientX,p.clientY,e);
+    },{passive:false});
+    for(const kind of ['touchend','touchcancel'])document.addEventListener(kind,e=>{
+        for(const p of e.changedTouches)endPresetGesture('t'+p.identifier,kind==='touchcancel');
+    });
+    area.addEventListener('pointerdown',e=>{
+        if(e.pointerType!=='touch'&&e.button===0)beginPresetGesture(tileAt(e),'p'+e.pointerId,e.clientX,e.clientY);
+    });
+    document.addEventListener('pointermove',e=>{
+        if(e.pointerType!=='touch')movePresetGesture('p'+e.pointerId,e.clientX,e.clientY,e);
+    },{passive:false});
+    for(const kind of ['pointerup','pointercancel'])document.addEventListener(kind,e=>{
+        if(e.pointerType!=='touch')endPresetGesture('p'+e.pointerId,kind==='pointercancel');
+    });
+    area.addEventListener('contextmenu',e=>{if(tileAt(e))e.preventDefault()});
+    const inside=e=>Boolean(tileAt(e)||e.target.closest?.('#editPresets'));
+    document.addEventListener('pointerdown',e=>{
+        presetOutsideTap=false;
+        if(presetEditing&&!inside(e)){
+            presetOutsideTap=true;e.preventDefault();e.stopImmediatePropagation();
+            clearPresetGesture();setPresetEditing(false);
+        }
+    },true);
+    document.addEventListener('click',e=>{
+        if(presetOutsideTap||(presetEditing&&!e.target.closest?.('#editPresets'))){
+            e.preventDefault();e.stopImmediatePropagation();presetOutsideTap=false;
+            if(presetEditing&&!inside(e)){clearPresetGesture();setPresetEditing(false)}
+        }
+    },true);
+    document.addEventListener('keydown',e=>{
+        if(!presetEditing)return;
+        if(e.key==='Escape'){
+            e.preventDefault();e.stopImmediatePropagation();clearPresetGesture();setPresetEditing(false);edit.focus();return;
+        }
+        // The focused tile is an accessible keyboard reorder handle.
+        const tile=tileAt(e);
+        if(tile&&['ArrowUp','ArrowDown'].includes(e.key)){
+            e.preventDefault();e.stopImmediatePropagation();
+            const tiles=presetTiles(),index=tiles.indexOf(tile);
+            commitPresetMove(tiles,index,index+(e.key==='ArrowUp'?-1:1));
+        }else if(tile&&['Enter',' '].includes(e.key)){
+            e.preventDefault();e.stopImmediatePropagation();
+        }
+    },true);
+    document.addEventListener('visibilitychange',()=>{
+        if(document.hidden&&presetGesture)clearPresetGesture();
+    });
 }
 let editingPreset=null;
 function renderPresetSlotRows(container,onEdit,onRemove) {
@@ -1166,31 +1394,24 @@ function renderPresetSlotRows(container,onEdit,onRemove) {
     for(const [i,id] of presetSlots.entries()) {
         const p=(state.presets||[]).find(x=>x.id===id);
         const row=el('div','preset-slot');
-        row.append(btn(p ? (presetIcons[p.icon]||'♫')+'  '+p.name : t('+ Nieuwe preset {n}',{n:i+1}),'',()=>onEdit(id)));
+        row.append(btn(p ? (presetIcons[p.icon]||'♫')+'  '+p.name+(!p.rooms?.[0]?.source?' · '+t('Preset opnieuw configureren'):'') : t('+ Nieuwe preset {n}',{n:i+1}),'',()=>onEdit(id)));
         if(p)row.append(btn(t('Verwijder'),'text-btn',()=>onRemove(id)));
         container.append(row);
     }
-}
-function showPresetSlots() {
-    editingPreset=null;
-    $('presetSlots').hidden=false;
-    $('presetForm').hidden=true;
-    renderPresetSlotRows($('presetSlots'),editPreset,async id=>{
-        if(confirm(t('Preset verwijderen?'))&&await action({action:'delete_preset',id}))showPresetSlots();
-    });
 }
 function editPreset(id) {
     const p=(state.presets||[]).find(x=>x.id===id);
     $('presetMessage').hidden=true;
     editingPreset={id,rooms:p?JSON.parse(JSON.stringify(p.rooms)):[]};
     $('presetName').value=p?.name||'';
-    options($('presetIcon'),Object.entries(presetIcons).map(([v,t])=>[v,t+' '+presetIconName(v)]),p?.icon||'music');
-    $('presetForm').hidden=false;
-    $('presetSlots').hidden=true;
+    options($('presetIcon'),Object.keys(presetIcons).map(v=>[v,presetIconName(v)]),p?.icon||'music');
+    const setIconPreview=()=>{$('presetIconPreview').src=presetIconURL($('presetIcon').value)};
+    $('presetIcon').onchange=setIconPreview;setIconPreview();
     if(!editingPreset.rooms.length)editingPreset.rooms.push({device_id:'',source:''});
+    $('presetEditorScroll').scrollTop=0;
     renderPresetRooms();
 }
-function renderPresetRooms() {
+function renderPresetRooms(focusIndex=null) {
     $('presetHint').textContent=t('De eerste ruimte levert de bron. Andere ruimtes worden gekoppeld; niet gekozen ruimtes gaan in standby.');
     const list=$('presetRoomFields');
     list.replaceChildren();
@@ -1203,7 +1424,15 @@ function renderPresetRooms() {
             renderPresetRooms();
         });
         remove.setAttribute('aria-label',t('Verwijder ruimte {n}',{n:i+1}));
-        heading.append(el('b',null,i===0?t('Groepsleider'):t('Ruimte {n}',{n:i+1})),remove);
+        const controls=el('div','preset-room-controls');
+        const handle=btn('⠿','icon room-drag-handle',()=>{});
+        handle.type='button';
+        handle.disabled=editingPreset.rooms.length<2;
+        handle.setAttribute('aria-label',t('Verplaats ruimte {n}',{n:i+1}));
+        handle.setAttribute('aria-describedby','roomOrderHint');
+        bindPresetRoomHandle(handle,i);
+        controls.append(handle,remove);
+        heading.append(el('b',null,i===0?t('Groepsleider'):t('Ruimte {n}',{n:i+1})),controls);
         card.append(heading);
         const selection=el('select');
         selection.setAttribute('aria-label',t('Ruimte {n}',{n:i+1}));
@@ -1232,31 +1461,98 @@ function renderPresetRooms() {
         volume.oninput=()=>{if(volume.value==='')delete room.volume;else room.volume=Number(volume.value)};
         label.append(volume);card.append(label);
         list.append(card);
+        if(i===focusIndex)handle.focus({preventScroll:true});
     });
     $('addPresetRoom').disabled=editingPreset.rooms.length>=Math.min(10,state.devices.length);
 }
-let settingsBeforePreset=null;
+function movePresetRoom(from,to,keyboard=false){
+    if(!editingPreset)return;
+    const rooms=reorderPresetRooms(editingPreset.rooms,from,to);
+    if(rooms===editingPreset.rooms)return;
+    editingPreset.rooms=rooms;
+    renderPresetRooms(keyboard?to:null);
+}
+let activeRoomDragCancel=null;
+function bindPresetRoomHandle(handle,from){
+    let drag=null;
+    const clear=()=>{
+        if(!drag)return;
+        if(drag.frame)cancelAnimationFrame(drag.frame);
+        for(const card of drag.cards){card.classList.remove('dragging','shifting');card.style.transform=''}
+        drag=null;
+        if(activeRoomDragCancel===clear)activeRoomDragCancel=null;
+    };
+    const preview=()=>{
+        if(!drag||!drag.moved)return;
+        const {rects,cards,y,scroll,body,lastY}=drag,origin=rects[from];
+        const dy=lastY-y+body.scrollTop-scroll;
+        drag.to=presetDragDestination(rects,(origin.top+origin.bottom)/2+dy);
+        // Cards can be different heights (only the leader has a source).
+        // Shift neighbours by the dragged card's height plus the row gap.
+        const gap=rects.length>1?(from===0?rects[1].top-origin.bottom:origin.top-rects[from-1].bottom):0;
+        const stride=origin.height+gap;
+        for(const [i,card] of cards.entries()){
+            card.classList.toggle('dragging',i===from);card.classList.toggle('shifting',i!==from);
+            card.style.transform='translateY('+(i===from?dy:
+                from<i&&i<=drag.to?-stride:drag.to<=i&&i<from?stride:0)+'px)';
+        }
+    };
+    const autoScroll=()=>{
+        if(!drag||!drag.moved)return;
+        const {body,lastY}=drag,r=body.getBoundingClientRect();
+        if(lastY<r.top+48)body.scrollTop-=Math.min(14,(r.top+48-lastY)/3);
+        else if(lastY>r.bottom-48)body.scrollTop+=Math.min(14,(lastY-r.bottom+48)/3);
+        preview();drag.frame=requestAnimationFrame(autoScroll);
+    };
+    handle.onpointerdown=e=>{
+        if(e.button!==0||handle.disabled||drag||busy)return;
+        e.preventDefault();
+        const cards=[...$('presetRoomFields').querySelectorAll('.preset-room-edit')],body=$('presetEditorScroll');
+        drag={pointer:e.pointerId,y:e.clientY,lastY:e.clientY,to:from,cards,body,
+            rects:cards.map(card=>card.getBoundingClientRect()),scroll:body.scrollTop,moved:false};
+        activeRoomDragCancel=clear;
+        handle.setPointerCapture(e.pointerId);
+    };
+    handle.onpointermove=e=>{
+        if(!drag||e.pointerId!==drag.pointer)return;
+        if(!drag.moved&&Math.abs(e.clientY-drag.y)<6)return;
+        drag.lastY=e.clientY;drag.moved=true;preview();
+        if(!drag.frame)drag.frame=requestAnimationFrame(autoScroll);
+    };
+    handle.onpointerup=e=>{
+        if(!drag||e.pointerId!==drag.pointer)return;
+        const to=drag.to,moved=drag.moved;
+        clear();if(moved)movePresetRoom(from,to);
+    };
+    handle.onpointercancel=handle.onlostpointercapture=clear;
+    handle.onkeydown=e=>{
+        if(!['ArrowUp','ArrowDown'].includes(e.key))return;
+        e.preventDefault();movePresetRoom(from,from+(e.key==='ArrowUp'?-1:1),true);
+    };
+}
+let settingsBeforePreset=null,settingsBeforePresetScroll=0;
 function openSettingsPreset(id){
     settingsBeforePreset=captureSettingsDraft();
+    settingsBeforePresetScroll=$('settingsScroll').scrollTop;
     $('settings').close();
-    showPresetSlots();
     editPreset(id);
     $('presetEditor').showModal();
 }
 function returnToSettings(){
+    activeRoomDragCancel?.();
     $('presetEditor').close();
     settings(settingsBeforePreset);
     settingsBeforePreset=null;
     $('settings').showModal();
+    $('settingsScroll').scrollTop=settingsBeforePresetScroll;
 }
-$('closePresets').onclick=returnToSettings;
-$('presetEditor').oncancel=e=>{e.preventDefault();returnToSettings()};
-$('cancelPreset').onclick=()=>{$('presetSlots').hidden=false;showPresetSlots()};
+$('presetEditor').oncancel=e=>{e.preventDefault();if(!busy)returnToSettings()};
+$('cancelPreset').onclick=()=>{if(!busy)returnToSettings()};
 $('addPresetRoom').onclick=()=>{editingPreset.rooms.push({device_id:'',source:''});renderPresetRooms()};
 $('savePreset').onclick=async()=>{
     const preset={...editingPreset,name:$('presetName').value,icon:$('presetIcon').value,
         rooms:editingPreset.rooms.map((r,i)=>({...r,source:i===0?r.source:''}))};
-    if(await action({action:'save_preset',preset})){$('presetSlots').hidden=false;showPresetSlots()}
+    if(await action({action:'save_preset',preset}))returnToSettings()
 };
 
 function speakerLabel(d,channel) {
@@ -1318,7 +1614,7 @@ function collectSpeakerNames() {
     return result;
 }
 
-function renderGroupShortcuts() {
+function renderGroupShortcuts(selected=activePresetTile()) {
     const shortcuts=state.group_shortcuts||{};
     const observed=state.power_context;
     const active=device(shortcuts.active_leader);
@@ -1327,8 +1623,8 @@ function renderGroupShortcuts() {
     }) : t('Alle spelers');
     $('wholeSubtitle').textContent=description;
     $('whole').title=description;
-    $('whole').classList.toggle('active',Boolean(shortcuts.whole?.active));
-    $('whole').setAttribute('aria-pressed',String(Boolean(shortcuts.whole?.active)));
+    $('whole').classList.toggle('active',selected==='whole');
+    $('whole').setAttribute('aria-pressed',String(selected==='whole'));
     for(const [kind,id] of [['whole','whole'],['resync','repair']]){
         const plan=shortcuts[kind];
         const control=$(id);
@@ -1343,9 +1639,9 @@ function renderGroupShortcuts() {
 
 function render(){
  if ($('settings').open) renderVinylArtSettings();
- $('vinyl').hidden=!state.show_vinyl;
  $('vinylSubtitle').textContent=state.satellite?t('PHONO + CD via RCA'):'PHONO';
- renderListeningPresets();
+ const selectedPreset=activePresetTile();
+ renderListeningPresets(selectedPreset);
  renderMaster();
  let ds=state.devices,m=target(),on=ds.filter(d=>d.online&&d.status?.power==='on');
  $('demo').hidden=!state.demo;$('connection').textContent=ds.length?t('{active} actief · {online} bereikbaar',{active:on.length,online:ds.filter(d=>d.online).length}):t('Nog geen apparaten');
@@ -1391,29 +1687,17 @@ function render(){
  }
 const vinylMain = device(state.main);
 const vinylSat = device(state.satellite);
-
-const vinylActive = Boolean(
-    vinylMain?.online &&
-    vinylMain.status?.power === 'on' &&
-    vinylMain.status?.input === 'phono' &&
-    vinylMain.dist?.role === 'none' &&
-    (!state.satellite || (vinylSat?.online && vinylSat.status?.power === 'on' &&
-        ['cd','line_cd'].includes(vinylSat.status?.input) && vinylSat.dist?.role === 'none')) &&
-    ds.every(d=>d.ip===state.main || d.ip===state.satellite ||
-        (d.online && d.status?.power==='standby' && d.dist?.role==='none'))
-);
-
+const vinylActive = selectedPreset==='vinyl';
 $('vinyl').classList.toggle('active',vinylActive);
 $('vinyl').setAttribute('aria-pressed',String(vinylActive));
 
-
-renderGroupShortcuts();
+renderGroupShortcuts(selectedPreset);
 $('vinyl').disabled=!vinylMain?.online|| (Boolean(state.satellite) && !vinylSat?.online);
 $('vinyl').onclick=()=>action({action:'vinyl'},'/api/action',t('Preset {name} activeren…',{name:t('Vinyl')}));
 
 }
 function vinylArtURL() {
-    return state.vinyl_art ? '/api/vinyl-art?v='+encodeURIComponent(state.vinyl_art) : '';
+    return state.vinyl_art ? apiPath('/api/vinyl-art?v='+encodeURIComponent(state.vinyl_art)) : '';
 }
 
 function renderVinylArtSettings() {
@@ -1499,7 +1783,7 @@ function initColourTheme() {
     const selector = $('themeSelect');
     let theme = 'green';
     try {
-        const saved = localStorage.getItem(key);
+        const saved = uiStorage.getItem(key);
         if (themes.includes(saved)) theme = saved;
     } catch { /* Default theme when storage is unavailable. */ }
     function apply(value) {
@@ -1516,7 +1800,7 @@ function initColourTheme() {
         }
         theme = selector.value;
         apply(theme);
-        try { localStorage.setItem(key, theme); }
+        try { uiStorage.setItem(key, theme); }
         catch { /* Appearance still works for the current page. */ }
     });
 }
@@ -1549,9 +1833,11 @@ function settingsRoomKey(d){return d?.device_id||d?.ip||''}
 function roleKey(ip){return settingsRoomKey(device(ip))||ip||''}
 function captureSettingsDraft(){
     const names=Object.create(null);
-    for(const input of $('nameFields').querySelectorAll('input'))names[input.dataset.identity]=input.value;
+    for(const input of $('nameFields').querySelectorAll('input')){
+        if(input.value!==input.dataset.original)names[input.dataset.identity]={value:input.value,original:input.dataset.original};
+    }
     return {names,speakers:collectSpeakerNames(),main:roleKey($('mainRole').value),
-        satellite:roleKey($('satRole').value),showVinyl:$('showVinyl').checked,sync:$('syncYamaha').checked};
+        satellite:roleKey($('satRole').value),showVinyl:$('showVinyl').checked};
 }
 function renderSettingsPresetSlots(){
     renderPresetSlotRows($('settingsPresetSlots'),openSettingsPreset,async id=>{
@@ -1574,7 +1860,6 @@ function settings(draft=null){
         if(value!==undefined)input.value=value;
     }
     $('showVinyl').checked=draft?.showVinyl??Boolean(state.show_vinyl);
-    $('syncYamaha').checked=Boolean(draft?.sync);
     const ds=state.devices;
     const findRole=key=>ds.find(d=>settingsRoomKey(d)===key)?.ip||'';
     options($('mainRole'),ds.map(d=>[d.ip,d.name]),draft?findRole(draft.main):state.main,t('Niet ingesteld'));
@@ -1582,23 +1867,48 @@ function settings(draft=null){
     $('nameFields').replaceChildren();
     for(const d of ds){
         const label=el('label',null,(d.model||d.ip)+' · '+d.ip),row=el('div','inline settings-name-row'),input=el('input');
-        input.value=draft?.names?.[settingsRoomKey(d)]??d.name;
+        const edit=draft?.names?.[settingsRoomKey(d)];
+        input.value=edit?.value??d.name;
+        input.dataset.original=edit?.original??d.name;
         input.dataset.ip=d.ip;input.dataset.identity=settingsRoomKey(d);
+        input.onblur=()=>reconcileSettingsNames();
+        input.oninput=()=>input.removeAttribute('aria-invalid');
         const remove=btn(t('Vergeet'),'',async()=>{
-            if(!confirm(t('Verwijder dit apparaat alleen uit Home Audio?')))return;
+            if(!confirm(t('Apparaat vergeten en uit presets verwijderen?')))return;
             const savedDraft=captureSettingsDraft();
-            if(await action({action:'forget',ip:d.ip}))settings(savedDraft);
+            if(await action({action:'forget',ip:d.ip,device_id:d.device_id}))settings(savedDraft);
         });
         row.append(input,remove);label.append(row);$('nameFields').append(label);
     }
-    $('importYamahaNames').disabled=!ds.length;
-    $('syncYamaha').disabled=!ds.length;
     $('diagnostics').textContent=JSON.stringify(ds.map(d=>({ip:d.ip,model:d.model,online:d.online,firmware:d.firmware,api_version:d.api_version,inputs:d.inputs,volume_range:d.volume_range,sound_fields:d.modes,functions:d.functions,speakers:d.speakers,speaker_error:d.speaker_error,link:d.dist,error:d.error||d.link_error})),null,2);
     renderSettingsPresetSlots();
     updateSettingsEligibility();
 }
-function openSettings(){if(busy||$('settings').open)return;settings();$('settings').showModal()}
+function reconcileSettingsNames(){
+    for(const input of $('nameFields').querySelectorAll('input')){
+        const room=state.devices.find(d=>settingsRoomKey(d)===input.dataset.identity);
+        if(!room)continue;
+        // A confirmed change is no longer an outstanding edit. An untouched
+        // field may follow an external name, but never move a focused caret.
+        if(input.value.trim()===room.name){input.value=room.name;input.dataset.original=room.name;input.removeAttribute('aria-invalid')}
+        else if(input.value===input.dataset.original&&document.activeElement!==input){
+            input.value=room.name;input.dataset.original=room.name;
+        }
+    }
+}
+function markNameFailure(ip){
+    for(const input of $('nameFields').querySelectorAll('input')){
+        if(input.dataset.ip===ip)input.setAttribute('aria-invalid','true');
+    }
+}
+function openSettings(){
+    if(busy||$('settings').open)return;
+    settings();$('settings').showModal();$('settingsScroll').scrollTop=0;
+    refresh(true,true);
+}
 $('settingsOpen').onclick=openSettings;
+$('cancelSettings').onclick=()=>{if(!busy)$('settings').close()};
+$('settings').oncancel=e=>{if(busy)e.preventDefault()};
 $('mainRole').onchange=$('satRole').onchange=updateSettingsEligibility;
 $('discover').onclick=async()=>{
     const draft=captureSettingsDraft();
@@ -1608,30 +1918,54 @@ $('add').onclick=async()=>{
     const draft=captureSettingsDraft();
     if(await action({action:'add',ip:$('ip').value.trim()},'/api/action',t('Apparaat toevoegen…'))){$('ip').value='';settings(draft)}
 };
-$('importYamahaNames').onclick=async()=>{
-    if(!confirm(t('Vervang lokale kamernamen door actuele Yamaha-namen? Andere instellingen blijven behouden.')))return;
-    const draft=captureSettingsDraft();draft.names=Object.create(null);
-    if(await action({action:'import_names'},'/api/action',t('Yamaha-namen ophalen…')))settings(draft);
-};
 $('save').onclick=async()=>{
-    const names=Object.create(null);
-    for(const input of $('nameFields').querySelectorAll('input'))names[input.dataset.ip]=input.value;
+    const name_edits=Object.create(null);
+    for(const input of $('nameFields').querySelectorAll('input')){
+        input.removeAttribute('aria-invalid');
+        if(input.value!==input.dataset.original){
+            name_edits[input.dataset.ip]={identity:input.dataset.identity,original:input.dataset.original,name:input.value};
+        }
+    }
     if(await action({action:'settings',settings_context:settingsObserved,main:$('mainRole').value,
-        satellite:$('satRole').value,names,speaker_names:collectSpeakerNames(),
-        show_vinyl:$('showVinyl').checked,sync_yamaha:$('syncYamaha').checked},
+        satellite:$('satRole').value,name_edits,speaker_names:collectSpeakerNames(),
+        show_vinyl:$('showVinyl').checked},
         '/api/action',t('Instellingen opslaan…'))){render();$('settings').close()}
 };
-$('refresh').onclick=async()=>{const settling=cancelVolumeGesture();if(settling)await settling;refresh(true)};
+$('refresh').onclick=async()=>{const settling=cancelVolumeGesture();if(settling)await settling;refresh(true,true)};
+async function openDemo(){
+    if(busy||demoBase||!token)return;
+    busy=true;
+    try{
+        const settling=cancelVolumeGesture();if(settling)await settling;
+        const response=await apiFetch('/api/demo/start',{method:'POST',
+            headers:{'Content-Type':'application/json','X-Home-Token':token},body:'{}'});
+        const data=await response.json();
+        if(!response.ok||!/^\/demo\/[A-Za-z0-9_-]{32}\/$/.test(data.path||''))throw Error(data.error||t('Demomodus niet beschikbaar.'));
+        location.assign(data.path);
+    }catch(error){busy=false;toast(error.message,true)}
+}
+async function exitDemo(){
+    if(busy||!demoBase)return;
+    busy=true;
+    try{
+        const settling=cancelVolumeGesture();if(settling)await settling;
+        await apiFetch('/api/demo/exit',{method:'POST',
+            headers:{'Content-Type':'application/json','X-Home-Token':token},body:'{}'});
+    }catch{/* An expired or disconnected demo is still safe to leave. */}
+    finally{clearDemoStorage();location.replace('/')}
+}
+$('startDemo').onclick=openDemo;
+$('exitDemo').onclick=$('exitDemoSettings').onclick=exitDemo;
 // Dashboard disclosure preferences belong to the browser, not the server.
 function initDashboardSections() {
     function restore(id, fallback) {
         try {
-            const value=localStorage.getItem('home-audio-section-'+id);
+            const value=uiStorage.getItem('home-audio-section-'+id);
             return value==='open' ? true : value==='closed' ? false : fallback;
         } catch { return fallback; }
     }
     function remember(id, open) {
-        try { localStorage.setItem('home-audio-section-'+id,open?'open':'closed'); }
+        try { uiStorage.setItem('home-audio-section-'+id,open?'open':'closed'); }
         catch { /* The controls still work if storage is unavailable. */ }
     }
     for (const button of document.querySelectorAll('.section-toggle')) {
@@ -1656,6 +1990,7 @@ function initDashboardSections() {
 }
 
 initDashboardSections();
+initPresetEditing();
 initColourTheme();
 applyLanguage();refresh(true);setInterval(()=>refresh(),4500);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelVolumeGesture();else refresh(true)});
 
