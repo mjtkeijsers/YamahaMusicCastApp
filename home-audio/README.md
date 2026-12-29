@@ -1,6 +1,6 @@
 # Home Audio — Installation and usage guide
 
-**Development version: 4.0.1.dev4** · [Project overview and screenshots](../README.md)
+**Development version: 4.1.0.dev1** · [Project overview and screenshots](../README.md)
 
 Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
@@ -86,9 +86,11 @@ The server must remain available. This is a local web app, not an offline or nat
 
 Settings groups Appearance, Rooms, Vinyl, and all six Presets. Room/Vinyl/speaker edits are saved with **Save settings**; browser language and colour theme, preset edits and Vinyl artwork keep their existing immediate-save behavior. Draft room and Vinyl fields are retained when discovering, adding or forgetting devices or visiting the preset editor. A stale shared settings form must be reopened before saving. An empty player list links directly to the discovery/manual-IP setup.
 
-Room names are local aliases by default. Select **Save all room names to Yamaha devices** to compare every configured receiver, even unedited fields, and write only actual differences (maximum 64 UTF-8 bytes, non-empty). All identities, desired names and actual names are validated before the first write; each changed receiver's identity is checked again and its name is read back before saving it locally. If a batch fails after some successful writes, already confirmed names are retained; the error identifies the failed device. Use **Import Yamaha names** to explicitly replace local aliases with the actual Yamaha names. Import is read-only on the hardware and only applies locally if all names can be read. An unreachable device is not automatically powered on.
+Yamaha owns the room names. Opening Settings or tapping the dashboard's Refresh control reads names independently from verified configured players, without waking or changing any player. Unreachable or mismatched devices retain their cached display names. Ordinary background status polling does not perform the extra name reads.
 
-The Yamaha API changes the main-zone and network names together; MusicCast and Spotify may need to refresh. A successful synchronized save explicitly confirms Yamaha names. Other browsers of the same running server receive its saved names on refresh. Separate server installations and the native iOS app retain their locally configured aliases during rediscovery; use their explicit **Import Yamaha names** action to refresh them. A newly added device reads the explicit main-zone name, matching the native client, with aggregate-name/model fallback when unavailable. The checkbox defaults to off each time Settings opens.
+Edit names in Settings and tap **Save settings** to write only the names deliberately changed. Every edited name must contain 1–64 UTF-8 bytes and no control characters. Validate all edited identities and current names before writing, then recheck each receiver immediately before a write and verify its name afterwards. If a batch fails, confirmed edits remain saved; the failed field is identified, outstanding edits stay in the form, and no write is automatically retried. A stale edit from another browser or an external rename is refused rather than silently overwritten. A focused unchanged field is not overwritten by late reads; after leaving that field it follows the latest read. Speaker labels and listening presets are independent of Yamaha names.
+
+Other browsers and current Concento iOS installations read the same Yamaha names on explicit refresh. Local configuration caches the last verified name and device identity; discovery still preserves known positions and preset assignments. Newly added devices read the direct main-zone name, with aggregate-name/model fallback when unavailable. The old manual name import and synchronization switch are no longer needed.
 
 Reserve the server and device IP addresses in your router, especially on a mesh network. The local `config.json` stores the device list and assignments; it is intentionally excluded from Git. Back it up separately; never commit your runtime configuration. Device controls and available inputs depend on firmware capabilities.
 

@@ -4,9 +4,9 @@
 
 Home Audio was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
 
-**Latest release: [v4.0.1](https://github.com/mjtkeijsers/YamahaMusicCastApp/releases/tag/v4.0.1)** · Application version: `4.0.1.dev4`
+**Latest release: [v4.0.1](https://github.com/mjtkeijsers/YamahaMusicCastApp/releases/tag/v4.0.1)** · Development version: `4.1.0.dev1`
 
-[Installation and user guide](home-audio/README.md) · [4.0.0 consolidation notes](docs/4.0.0-release-notes.md)
+[Installation and user guide](home-audio/README.md) · [4.0.0 consolidation notes](docs/4.0.0-release-notes.md) · [4.1.0 parity plan](docs/4.1.0-parity.md)
 
 ## Screenshots — v4.0.1
 
@@ -41,7 +41,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 
 - Individual and master volume, with the master following the current group or vinyl pair. Tapping the track moves at most one 5% step of each player's usable range; taps are spaced by at least 200 ms, and holding does not repeat. Deliberately dragging the thumb follows the pointer, sending the latest target as fast as the players confirm it. Numeric readouts report confirmed hardware volume.
 - Independent mute beside power, supported sound-field controls, and speaker A/B switching with customizable local labels.
-- Saved room order across power, grouping and connectivity changes; local aliases, optional Yamaha device renaming and on-demand name import.
+- Saved room order across power, grouping and connectivity changes; verified Yamaha names refreshed when opening Settings or manually refreshing the dashboard; only deliberately edited names are written on Save Settings.
 - If another controller leaves MusicCast in an inconsistent state, Refresh reads the current state without changing the players. All off or an exclusive preset can recover configured, identity-verified players by detaching uncertain links and confirming standby and clean distribution. An unconfirmed group is never saved for resume.
 - Automatic MusicCast group names in Spotify Connect: the configured preset name, or the leader plus the actual linked-room count.
 

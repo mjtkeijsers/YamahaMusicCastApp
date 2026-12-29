@@ -10,7 +10,7 @@ from .player_power import change_mute, change_power, context
 from .preset_config import delete_preset, save_preset
 from .presets import activate_preset, vinyl
 from .recovery import dashboard_observation, verified_house
-from .room_names import import_names, save_settings, settings_context
+from .room_names import save_settings, settings_context
 from .sources import select_leader_input, source_menus
 from .speakers import switch_speaker
 from .standby import (
@@ -64,8 +64,6 @@ class Controller(GroupController):
             return "Apparaat toegevoegd."
         if action == "settings":
             return save_settings(self, b)
-        if action == "import_names":
-            return import_names(self)
         if action == "forget":
             ip = self.known(b["ip"])
             self.cfg["devices"].pop(ip)

@@ -1413,6 +1413,13 @@
       "de": "MusicCast mit Alles aus oder einem Hörpreset wiederherstellen.",
       "fr": "Rétablissez MusicCast avec Tout éteindre ou un préréglage.",
       "zh-Hant": "使用全部關閉或聆聽預設來恢復 MusicCast。"
+    },
+    "Namen worden van Yamaha opgehaald. Sla alleen gewijzigde namen op.": {
+      "nl": "Namen worden van Yamaha opgehaald. Sla alleen gewijzigde namen op.",
+      "en": "Names are read from Yamaha. Only edited names are saved.",
+      "de": "Namen werden von Yamaha gelesen. Nur geänderte Namen werden gespeichert.",
+      "fr": "Les noms sont lus sur Yamaha. Seuls les noms modifiés sont enregistrés.",
+      "zh-Hant": "名稱會從 Yamaha 讀取。僅儲存已編輯的名稱。"
     }
   },
   "server": {
@@ -2451,6 +2458,13 @@
       "de": "Lautstärkeschritt des Geräts ist für die schrittweise Regelung zu groß.",
       "fr": "Le pas de volume est trop important pour un réglage progressif.",
       "zh-Hant": "裝置的音量級距過大，無法逐步調整。"
+    },
+    "{ip}: naam gewijzigd; open Instellingen opnieuw.": {
+      "nl": "{ip}: naam gewijzigd; open Instellingen opnieuw.",
+      "en": "{ip}: name changed; reopen Settings.",
+      "de": "{ip}: Name geändert; Einstellungen erneut öffnen.",
+      "fr": "{ip} : nom modifié ; rouvrez les réglages.",
+      "zh-Hant": "{ip}：名稱已變更；請重新開啟設定。"
     }
   }
 }

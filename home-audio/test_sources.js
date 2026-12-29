@@ -23,7 +23,7 @@ function setup(menus) {
     });
     vm.runInContext(
         source.slice(source.indexOf('const names='),source.indexOf('const el='))+
-        source.slice(source.indexOf('function sourceSignature('),source.indexOf('async function refresh(force=false)'))+
+        source.slice(source.indexOf('function sourceSignature('),source.indexOf('async function refresh(force=false,refreshNames=false)'))+
         source.slice(source.indexOf('function options('),source.indexOf('function btn('))+
         source.slice(source.indexOf('function selectableInputs('),source.indexOf('let nowPlaying')),
         context

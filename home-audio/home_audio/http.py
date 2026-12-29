@@ -8,6 +8,7 @@ from .controller import Controller
 from .i18n import browser_catalogue, localize_response
 from .radio_artwork import RadioArtworkCache
 from .radio_search import verified_radio_search
+from .room_names import NameEditError, refresh_room_names
 from .transport import local_ip
 from .types import ROOT, Error, JsonObject
 from .vinyl_art import MAX_ART_REQUEST, art_revision, read_art, set_art
@@ -91,8 +92,15 @@ def make_handler(
                     return self.send({"error": "Geen Vinyl-afbeelding."}, 404)
                 return self.send(art, ctype="image/jpeg")
             if path == "/api/state":
-                with controller.lock:
-                    return self.send({**controller.state(), "token": token})
+                try:
+                    with controller.lock:
+                        if parse_qs(urlsplit(self.path).query).get("refresh_names") == [
+                            "1"
+                        ]:
+                            refresh_room_names(controller)
+                        return self.send({**controller.state(), "token": token})
+                except OSError as exc:
+                    return self.send({"error": str(exc)}, 400)
             if path == "/translations.js":
                 return self.send(
                     browser_catalogue(), ctype="application/javascript; charset=utf-8"
@@ -188,6 +196,8 @@ def make_handler(
                     else:
                         result = {"message": controller.dispatch(b)}
                 self.send(result)
+            except NameEditError as exc:
+                self.send({"error": str(exc), "failed_name_ip": exc.ip}, 400)
             except Exception as e:
                 self.send({"error": str(e)}, 400)
 

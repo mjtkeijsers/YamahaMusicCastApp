@@ -772,3 +772,5 @@ header.settings-section.dashboard-card #connection {margin-bottom:4px}
     .settings-group .settings-name-row {flex-wrap:wrap}
     .settings-name-row input {flex-basis:100%}
 }
+
+.settings-name-row input[aria-invalid=true]{border-color:#e6a18c;outline:1px solid #e6a18c}

@@ -146,7 +146,7 @@ class DeviceController:
                             self.cfg[key] = ip
         if ip not in self.cfg["devices"]:
             # New installations read the same explicit main-zone name as iOS.
-            # Known devices keep deliberate local aliases until explicit import.
+            # Known devices keep cached names until an explicit name refresh.
             try:
                 current = self.api(ip, "system/getNameText", {"id": "main"})
                 if (
