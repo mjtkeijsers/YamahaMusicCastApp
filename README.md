@@ -83,6 +83,16 @@ flowchart TD
 
 The server serves the web interface and handles device control and status information. Music is played and distributed by the Yamaha equipment; the server does not relay or process the audio stream. No cloud backend is required to control the devices.
 
+### Yamaha MusicCast API
+
+Concento uses the Yamaha Extended Control API (YXC), a local HTTP/JSON interface provided by MusicCast-compatible equipment. Player capabilities and available commands depend on the model and firmware.
+
+- [Yamaha Extended Control API Specification (Basic, 2018)](https://manuals.plus/m/88274905cc7408510f59bfb64641f911363f689dfa454f3dd9100a1dc141681e.pdf) — device information, power, volume, sources, playback and status.
+- [Yamaha Extended Control API Specification (Advanced, Rev. 2.00)](https://wiki.elvis.science/index.php?title=File%3AYamaha_Extended_Control_API_Specification_%28Advanced%29.pdf) — MusicCast linking and audio distribution.
+- [Yamaha Custom Integration](https://usa.yamaha.com/audio/home-audio/explore/Custom-Integration/) — Yamaha's information on third-party control integrations.
+
+The specifications are Yamaha-authored documents hosted by third parties. Concento is an independent project and is not certified or endorsed by Yamaha.
+
 ### Designed for responsive control
 
 - The slider thumb responds to deliberate dragging, with coalesced latest-value commands and confirmed hardware readouts. Track taps are limited to one 5% step and never automatically repeat.
