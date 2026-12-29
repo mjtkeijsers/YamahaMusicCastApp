@@ -2,6 +2,8 @@
 
 **A configurable, local multiroom audio controller for Yamaha MusicCast.**
 
+**License:** [MIT](LICENSE)
+
 Concento Linux was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
 
 **Latest release: [v4.0.1](https://github.com/mjtkeijsers/YamahaMusicCastApp/releases/tag/v4.0.1)** · Current version: `4.1.0rc1` (production release candidate)
@@ -134,3 +136,11 @@ This began as a personal project and is now a configurable controller for other 
 Use only on a trusted local network. There is no user login or TLS, and the web app must not be exposed publicly.
 
 For the 4.0.0 manual acceptance record, targeted retest procedure and 4.0.1 backlog, see [the test plan](docs/4.0.0-test-plan.md).
+
+## License and disclaimer
+
+The project's original software, documentation and artwork are available under the [MIT License](LICENSE), to the extent that the project holds the applicable rights. You are free to use, modify, share and sell the software, including for commercial purposes, provided you retain the copyright and license notice in copies or substantial portions of the software.
+
+This is an independently developed personal project, supplied **as is**, without warranty or any promise of support. It sends commands to real audio equipment, so installation, configuration and use are at your own risk. Review the [MIT License](LICENSE) for the warranty disclaimer and limitation of liability, which apply to the extent permitted by applicable law. Back up your configuration, test with the simulated demo where possible, and use sensible listening levels before testing on real devices.
+
+The MIT License does not grant rights to third-party trademarks, logos, station or album artwork, or other third-party content. Yamaha, MusicCast, Spotify and other third-party names and marks remain the property of their respective owners. This project is not affiliated with or endorsed by those companies.

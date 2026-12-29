@@ -322,6 +322,20 @@ Restart the service after changes to the Python backend; refresh the browser aft
 
 Created with ChatGPT through prompting and iterative collaboration, without manual application coding by the repository owner. GPT-6.2 is the model used in the current development session. The owner defined the requirements, made design decisions, deployed changes and verified them on real hardware. See the [project overview](../README.md).
 
+## License and responsible use
+
+The project is distributed under the [MIT License](../LICENSE). You may use,
+modify and redistribute the project software, including commercially, subject
+to retaining the license and copyright notice. The software is supplied as is,
+without warranty or promised support; the license's limitation of liability
+applies to the extent permitted by applicable law.
+
+Concento Linux is an independent, unofficial project that controls real audio
+equipment. Back up your settings, start at a safe listening level and use demo
+mode for simulated testing. Run the application only on a trusted local
+network. Third-party marks and externally supplied artwork are not licensed
+by this project; see the [project license notice](../README.md#license-and-disclaimer).
+
 
 
 
