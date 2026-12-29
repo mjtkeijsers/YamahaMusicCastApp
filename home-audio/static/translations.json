@@ -1120,6 +1120,20 @@
       "fr": "Lune",
       "zh-Hant": "月亮"
     },
+    "Herschik presets": {
+      "nl": "Herschik presets",
+      "en": "Reorder presets",
+      "de": "Presets anordnen",
+      "fr": "Réorganiser les préréglages",
+      "zh-Hant": "重新排列預設"
+    },
+    "Versleep presets of gebruik de pijltjestoetsen.": {
+      "nl": "Versleep presets of gebruik de pijltjestoetsen.",
+      "en": "Drag presets or use the arrow keys.",
+      "de": "Presets ziehen oder Pfeiltasten verwenden.",
+      "fr": "Faites glisser les préréglages ou utilisez les flèches.",
+      "zh-Hant": "拖曳預設或使用方向鍵。"
+    },
     "Televisie": {
       "nl": "Televisie",
       "en": "Television",

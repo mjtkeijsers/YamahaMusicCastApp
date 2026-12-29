@@ -242,18 +242,22 @@ test('presets include their actual names in operation progress and leave no All 
     const source=fs.readFileSync(require.resolve('./static/app.js'),'utf8');
     const code=source.slice(source.indexOf('function renderListeningPresets('),source.indexOf('let editingPreset='));
     const calls=[],children=[];
+    const special=id=>({closest:()=>({dataset:{presetTile:id}})});
+    const nodes={vinyl:special('vinyl'),whole:special('whole'),repair:special('repair'),
+        customPresets:{replaceChildren(...nodes){children.splice(0,children.length,...nodes)}}};
     const context=vm.createContext({
         state:{presets:[{id:'preset_1',name:'Morning, CD',icon:'music',rooms:[{device_id:'1',source:'cd'}]}]},
+        presetEditing:false,presetGesture:null,presetSpecials:{},loadPresetOrder:()=>[],
+        visiblePresetOrder:(_,ids)=>['preset_1','whole','repair'].filter(id=>ids.includes(id)),
         presetSlots:['preset_1'],activePresetTile:()=>null,presetDevice:()=>({online:true}),presetDescription:()=>'CD',presetArtwork:()=>({}),
-        presetIcons:{music:'♪'},
         btn:(text,cls,onclick)=>({onclick,setAttribute(){},append(){}}),
-        el:()=>({}),$:()=>({replaceChildren(){},append(b){children.push(b)}}),
+        el:()=>({dataset:{},children:[],append(...items){this.children.push(...items)}}),$:id=>nodes[id],
         t:(key,params)=>key.replace('{name}',params.name),
         action:(...args)=>calls.push(JSON.parse(JSON.stringify(args)))
     });
     vm.runInContext(code,context);
     context.renderListeningPresets();
-    children[0].onclick();
+    children[0].children[0].onclick();
     assert.deepEqual(calls,[[{action:'activate_preset',id:'preset_1'},'/api/action','Preset Morning, CD activeren…']]);
     assert.doesNotMatch(source,/\$\('(group|unlink|alloff|members|leader)'\)/);
     const markup=fs.readFileSync(require.resolve('./static/index.html'),'utf8');

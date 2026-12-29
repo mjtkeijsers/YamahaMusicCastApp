@@ -127,6 +127,10 @@ def make_handler(
                     "room-order.js",
                     "application/javascript; charset=utf-8",
                 ),
+                "/preset-layout.js": (
+                    "preset-layout.js",
+                    "application/javascript; charset=utf-8",
+                ),
                 "/style.css": ("style.css", "text/css; charset=utf-8"),
                 "/icon.svg": ("icon.svg", "image/svg+xml"),
                 "/classic-linux.png": ("classic-linux.png", "image/png"),

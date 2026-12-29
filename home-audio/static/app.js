@@ -1189,10 +1189,32 @@ function activePresetTile() {
     if(!saved.length&&whole)return 'whole';
     return null;
 }
+// Keep mounted tile nodes from initial touch until drop. Ordinary refreshes
+// still update the rest of the dashboard, but cannot tear down the gesture.
+let presetEditing=false,presetGesture=null,presetOrder=null,presetOutsideTap=false;
+const presetSpecials={};
+function loadPresetOrder() {
+    if(presetOrder)return presetOrder;
+    try{presetOrder=normalizedPresetOrder(JSON.parse(localStorage.getItem('home-audio-preset-order')||'null'))}
+    catch{presetOrder=normalizedPresetOrder(null)}
+    return presetOrder;
+}
+function savePresetOrder(order) {
+    presetOrder=order;
+    try{localStorage.setItem('home-audio-preset-order',JSON.stringify(order))}catch{}
+}
 function renderListeningPresets(selected=activePresetTile()) {
+    if(presetEditing||presetGesture)return;
     const container=$('customPresets');
-    container.replaceChildren();
-    for(const p of [...(state.presets||[])].sort((a,b)=>presetSlots.indexOf(a.id)-presetSlots.indexOf(b.id))) {
+    for(const id of ['vinyl','whole','repair']){
+        if(!presetSpecials[id])presetSpecials[id]=$(id).closest('.preset-tile');
+    }
+    const items={whole:presetSpecials.whole,repair:presetSpecials.repair};
+    if(state.show_vinyl)items.vinyl=presetSpecials.vinyl;
+    // Keep the hidden special button mounted for other dashboard renderers.
+    presetSpecials.vinyl.hidden=!state.show_vinyl;
+    $('vinyl').hidden=!state.show_vinyl;
+    for(const p of state.presets||[]) {
         const active=selected===p.id;
         const b=btn('', 'preset mood'+(active?' active':''),()=>action({action:'activate_preset',id:p.id},'/api/action',t('Preset {name} activeren…',{name:p.name})));
         b.setAttribute('aria-pressed',String(active));
@@ -1200,8 +1222,170 @@ function renderListeningPresets(selected=activePresetTile()) {
         const description=presetDescription(p);
         b.append(presetArtwork(p.icon),el('b',null,p.name),el('small',null,description));
         b.title=description;
-        container.append(b);
+        const tile=el('div','preset-tile');tile.dataset.presetTile=p.id;tile.append(b);items[p.id]=tile;
     }
+    const order=visiblePresetOrder(loadPresetOrder(),Object.keys(items));
+    container.replaceChildren(...order.map(id=>items[id]),...(!state.show_vinyl?[presetSpecials.vinyl]:[]));
+}
+function presetTiles(){
+    return [...$('customPresets').querySelectorAll('.preset-tile:not([hidden])')];
+}
+function setPresetEditing(value) {
+    presetEditing=Boolean(value);
+    $('customPresets').classList.toggle('editing',presetEditing);
+    $('editPresets').textContent=t(presetEditing?'Gereed':'Herschik presets');
+    $('editPresets').setAttribute('aria-pressed',String(presetEditing));
+    $('presetReorderHint').hidden=!presetEditing;
+    for(const tile of presetTiles()){
+        if(presetEditing){
+            tile.tabIndex=0;
+            tile.setAttribute('role','group');
+            tile.setAttribute('aria-describedby','presetReorderHint');
+            tile.setAttribute('aria-label',tile.querySelector('b').textContent);
+            tile.querySelector('button').tabIndex=-1;
+        }else{
+            tile.removeAttribute('tabindex');
+            tile.removeAttribute('role');
+            tile.removeAttribute('aria-describedby');
+            tile.removeAttribute('aria-label');
+            tile.querySelector('button').removeAttribute('tabindex');
+        }
+    }
+    if(!presetEditing)renderListeningPresets();
+}
+function clearPresetGesture() {
+    const g=presetGesture;
+    if(!g)return;
+    clearTimeout(g.timer);
+    if(g.frame)cancelAnimationFrame(g.frame);
+    for(const tile of g.tiles){tile.style.transform='';tile.classList.remove('dragging','shifting')}
+    presetGesture=null;
+}
+function beginPresetGesture(tile,key,x,y) {
+    if(!tile||presetGesture||busy||radioEditing)return;
+    const tiles=presetTiles(),from=tiles.indexOf(tile);
+    if(from<0)return;
+    const g={key,x,y,lastY:y,tiles,from,to:from,started:presetEditing,scroll:window.scrollY};
+    presetGesture=g;
+    function start(){
+        if(presetGesture!==g)return;
+        g.started=true;
+        setPresetEditing(true);
+        g.rects=tiles.map(t=>t.getBoundingClientRect());
+        g.scroll=window.scrollY;
+    }
+    if(g.started)start();else g.timer=setTimeout(start,500);
+}
+function previewPresetDrag(g){
+    if(!g.moved)return;
+    const delta=g.lastY-g.y+window.scrollY-g.scroll;
+    const origin=g.rects[g.from];
+    g.to=presetDragDestination(g.rects,(origin.top+origin.bottom)/2+delta);
+    for(const [i,tile] of g.tiles.entries()){
+        const destination=i===g.from?i:
+            g.from<i&&i<=g.to?i-1:g.to<=i&&i<g.from?i+1:i;
+        tile.classList.toggle('dragging',i===g.from);
+        tile.classList.toggle('shifting',i!==g.from);
+        tile.style.transform='translateY('+(i===g.from?delta:g.rects[destination].top-g.rects[i].top)+'px)';
+    }
+}
+function presetAutoScroll(g){
+    if(presetGesture!==g||!g.moved)return;
+    const edge=65,y=g.lastY;
+    if(y<edge)window.scrollBy(0,-Math.min(14,(edge-y)/3));
+    else if(y>window.innerHeight-edge)window.scrollBy(0,Math.min(14,(y-window.innerHeight+edge)/3));
+    previewPresetDrag(g);
+    g.frame=requestAnimationFrame(()=>presetAutoScroll(g));
+}
+function movePresetGesture(key,x,y,event) {
+    const g=presetGesture;
+    if(!g||g.key!==key)return;
+    if(!g.started){
+        if(Math.hypot(x-g.x,y-g.y)>10)clearPresetGesture();
+        return;
+    }
+    if(event?.cancelable)event.preventDefault();
+    if(!g.moved&&Math.hypot(x-g.x,y-g.y)<=8)return;
+    g.lastY=y;g.moved=true;
+    previewPresetDrag(g);
+    if(!g.frame)g.frame=requestAnimationFrame(()=>presetAutoScroll(g));
+}
+function commitPresetMove(tiles,from,to) {
+    if(from===to||to<0||to>=tiles.length)return;
+    const ids=tiles.map(tile=>tile.dataset.presetTile);
+    savePresetOrder(moveVisiblePreset(loadPresetOrder(),ids,ids[from],to));
+    // Reorder DOM once on release, preserving each button and keyboard focus.
+    const focused=document.activeElement;
+    const container=$('customPresets'),byId=Object.fromEntries(tiles.map(tile=>[tile.dataset.presetTile,tile]));
+    for(const id of visiblePresetOrder(loadPresetOrder(),ids))container.append(byId[id]);
+    if(focused?.classList?.contains('preset-tile'))focused.focus({preventScroll:true});
+}
+function endPresetGesture(key,cancel=false) {
+    const g=presetGesture;
+    if(!g||g.key!==key)return;
+    const move=g.started&&g.moved&&!cancel;
+    clearPresetGesture();
+    if(move)commitPresetMove(g.tiles,g.from,g.to);
+}
+function initPresetEditing(){
+    const area=$('customPresets'),edit=$('editPresets');
+    const tileAt=e=>e.target.closest?.('.preset-tile');
+    edit.onclick=()=>{if(!busy){clearPresetGesture();setPresetEditing(!presetEditing)}};
+    // Touch needs a non-passive move listener after the hold, but scrolling
+    // remains native before the hold. Mouse/pen use pointer events.
+    area.addEventListener('touchstart',e=>{
+        if(e.touches.length!==1){clearPresetGesture();return}
+        const p=e.changedTouches[0];beginPresetGesture(tileAt(e),'t'+p.identifier,p.clientX,p.clientY);
+    },{passive:true});
+    document.addEventListener('touchmove',e=>{
+        if(e.touches.length!==1){clearPresetGesture();return}
+        for(const p of e.changedTouches)movePresetGesture('t'+p.identifier,p.clientX,p.clientY,e);
+    },{passive:false});
+    for(const kind of ['touchend','touchcancel'])document.addEventListener(kind,e=>{
+        for(const p of e.changedTouches)endPresetGesture('t'+p.identifier,kind==='touchcancel');
+    });
+    area.addEventListener('pointerdown',e=>{
+        if(e.pointerType!=='touch'&&e.button===0)beginPresetGesture(tileAt(e),'p'+e.pointerId,e.clientX,e.clientY);
+    });
+    document.addEventListener('pointermove',e=>{
+        if(e.pointerType!=='touch')movePresetGesture('p'+e.pointerId,e.clientX,e.clientY,e);
+    },{passive:false});
+    for(const kind of ['pointerup','pointercancel'])document.addEventListener(kind,e=>{
+        if(e.pointerType!=='touch')endPresetGesture('p'+e.pointerId,kind==='pointercancel');
+    });
+    area.addEventListener('contextmenu',e=>{if(tileAt(e))e.preventDefault()});
+    const inside=e=>Boolean(tileAt(e)||e.target.closest?.('#editPresets'));
+    document.addEventListener('pointerdown',e=>{
+        presetOutsideTap=false;
+        if(presetEditing&&!inside(e)){
+            presetOutsideTap=true;e.preventDefault();e.stopImmediatePropagation();
+            clearPresetGesture();setPresetEditing(false);
+        }
+    },true);
+    document.addEventListener('click',e=>{
+        if(presetOutsideTap||(presetEditing&&!e.target.closest?.('#editPresets'))){
+            e.preventDefault();e.stopImmediatePropagation();presetOutsideTap=false;
+            if(presetEditing&&!inside(e)){clearPresetGesture();setPresetEditing(false)}
+        }
+    },true);
+    document.addEventListener('keydown',e=>{
+        if(!presetEditing)return;
+        if(e.key==='Escape'){
+            e.preventDefault();e.stopImmediatePropagation();clearPresetGesture();setPresetEditing(false);edit.focus();return;
+        }
+        // The focused tile is an accessible keyboard reorder handle.
+        const tile=tileAt(e);
+        if(tile&&['ArrowUp','ArrowDown'].includes(e.key)){
+            e.preventDefault();e.stopImmediatePropagation();
+            const tiles=presetTiles(),index=tiles.indexOf(tile);
+            commitPresetMove(tiles,index,index+(e.key==='ArrowUp'?-1:1));
+        }else if(tile&&['Enter',' '].includes(e.key)){
+            e.preventDefault();e.stopImmediatePropagation();
+        }
+    },true);
+    document.addEventListener('visibilitychange',()=>{
+        if(document.hidden&&presetGesture)clearPresetGesture();
+    });
 }
 let editingPreset=null;
 function renderPresetSlotRows(container,onEdit,onRemove) {
@@ -1388,7 +1572,6 @@ function renderGroupShortcuts(selected=activePresetTile()) {
 
 function render(){
  if ($('settings').open) renderVinylArtSettings();
- $('vinyl').hidden=!state.show_vinyl;
  $('vinylSubtitle').textContent=state.satellite?t('PHONO + CD via RCA'):'PHONO';
  const selectedPreset=activePresetTile();
  renderListeningPresets(selectedPreset);
@@ -1714,6 +1897,7 @@ function initDashboardSections() {
 }
 
 initDashboardSections();
+initPresetEditing();
 initColourTheme();
 applyLanguage();refresh(true);setInterval(()=>refresh(),4500);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelVolumeGesture();else refresh(true)});
 
