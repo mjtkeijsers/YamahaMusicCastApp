@@ -66,7 +66,7 @@ class Markup(HTMLParser):
         if (
             any(char.isalpha() for char in text)
             and not any(marked for _, marked in self.stack)
-            and not re.fullmatch(r"\d+\.\d+\.\d+(?:\.dev\d+)?", text)
+            and not re.fullmatch(r"\d+\.\d+\.\d+(?:\.dev\d+|rc\d+)?", text)
             and text
             not in {
                 "Home Audio",

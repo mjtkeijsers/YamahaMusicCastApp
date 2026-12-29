@@ -1,6 +1,6 @@
 [project]
 name = "yamaha-musiccast-app"
-version = "4.1.0.dev7"
+version = "4.1.0rc1"
 requires-python = ">=3.10"
 dependencies = []
 

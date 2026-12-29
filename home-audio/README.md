@@ -1,6 +1,6 @@
 # Concento Linux — Installation and usage guide
 
-**Development version: 4.1.0.dev7** · [Project overview and screenshots](../README.md)
+**Current version: 4.1.0rc1 (4.1.0 RC1)** · [Project overview and screenshots](../README.md)
 
 Concento Linux is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
@@ -65,14 +65,14 @@ To test a development worktree with real Yamaha players, copy the production `ho
 python3 home-audio/server.py --live-test --host 192.168.1.63 --port 8766
 ```
 
-The blue icon and a persistent live-test banner distinguish the development server from the production silver icon with a small penguin badge. Unlike demo mode, this sends real receiver commands. Although local configurations are independent, both servers control the same physical players and stored Yamaha radio presets. Avoid simultaneous commands from production and test; deleting or moving receiver favourites changes them for both servers.
+The blue icon and a persistent live-test banner distinguish the development server from the production gold Concento icon. Unlike demo mode, this sends real receiver commands. Although local configurations are independent, both servers control the same physical players and stored Yamaha radio presets. Avoid simultaneous commands from production and test; deleting or moving receiver favourites changes them for both servers.
 
 ## iPhone setup
 
 1. Connect the iPhone to the same normal home Wi-Fi (not an isolated guest network).
 2. Open `http://192.168.1.63:8765` in Safari, replacing the IP address as appropriate.
 3. Use Share → Add to Home Screen; choose Open as Web App if offered.
-4. Open Concento Linux from its Classic Silver Hi-Fi icon with the small penguin badge. In demo and live-test modes the receiver icon has a blue background, both on the Home Screen and in browser tabs. If the Home Screen icon is cached, remove only that shortcut and add it again.
+4. Open Concento Linux from its gold Concento icon. In demo and live-test modes the matching Concento emblem is blue, both on the Home Screen and in browser tabs. If the Home Screen icon is cached, remove only that shortcut and add it again.
 
 The server must remain available. This is a local web app, not an offline or native iOS application. Music continues playing on Yamaha devices even if the web app closes.
 
@@ -243,7 +243,7 @@ The app is intended for a trusted private LAN only. It has no user login, no TLS
 | `static/index.html` | Application structure. |
 | `static/app.js` | Interface, state refresh, live controls and interaction. |
 | `static/style.css` | Responsive visual design. |
-| `static/classic-linux.svg` / `.png`, `static/classic-blue.svg` / `.png` | Production Linux and demo/live-test app icons; the original silver asset is retained. |
+| `static/concento.png`, `static/concento-blue.png` | Gold production and matching blue demo/live-test app icons. Legacy silver assets are retained. |
 | `install-ubuntu.sh` | User systemd installation. |
 | `test_home_audio.py`, `test_business.py`, `test_transport.py` | Automated regression tests using simulated Yamaha devices and local HTTP requests. |
 

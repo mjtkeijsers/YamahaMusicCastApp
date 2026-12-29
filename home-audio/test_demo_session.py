@@ -98,6 +98,14 @@ class DemoSessionTests(unittest.TestCase):
                     self.assertIn(b'id="exitDemo" type="button"', page)
                     self.assertIn(b'id="liveTest" class="live-test" hidden', page)
                     self.assertIn(b'id="startDemo" hidden', page)
+                    self.assertIn(
+                        b'rel="apple-touch-icon" href="/concento-blue.png?v=1"', page
+                    )
+                    self.assertIn(
+                        b'rel="icon" type="image/png" href="/concento-blue.png?v=1"',
+                        page,
+                    )
+                    self.assertNotIn(b"/concento.png?v=1", page)
 
                 with patch("home_audio.player_power.time.sleep", return_value=None):
                     post(

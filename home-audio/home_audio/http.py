@@ -61,7 +61,7 @@ def make_handler(
         def page(self, *, embedded_demo: bool = False) -> None:
             page = (ROOT / "static" / "index.html").read_bytes()
             if embedded_demo or live_controller.demo or live_test:
-                page = page.replace(b"/classic-linux.png?v=1", b"/classic-blue.png?v=1")
+                page = page.replace(b"/concento.png?v=1", b"/concento-blue.png?v=1")
             if live_test and not live_controller.demo and not embedded_demo:
                 page = page.replace(
                     b'id="liveTest" class="live-test" hidden',
@@ -172,6 +172,8 @@ def make_handler(
                 "/classic-linux.png": ("classic-linux.png", "image/png"),
                 "/classic-silver.png": ("classic-silver.png", "image/png"),
                 "/classic-blue.png": ("classic-blue.png", "image/png"),
+                "/concento.png": ("concento.png", "image/png"),
+                "/concento-blue.png": ("concento-blue.png", "image/png"),
             }
             files.update(
                 {
