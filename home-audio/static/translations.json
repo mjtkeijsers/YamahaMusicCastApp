@@ -1120,6 +1120,20 @@
       "fr": "Lune",
       "zh-Hant": "月亮"
     },
+    "Verplaats ruimte {n}": {
+      "nl": "Verplaats ruimte {n}",
+      "en": "Move room {n}",
+      "de": "Raum {n} verschieben",
+      "fr": "Déplacer la pièce {n}",
+      "zh-Hant": "移動房間 {n}"
+    },
+    "Sleep ruimtes in de gewenste volgorde of gebruik de pijltjestoetsen.": {
+      "nl": "Sleep ruimtes in de gewenste volgorde of gebruik de pijltjestoetsen.",
+      "en": "Drag rooms into order or use the arrow keys.",
+      "de": "Räume ziehen oder Pfeiltasten verwenden.",
+      "fr": "Faites glisser les pièces ou utilisez les flèches.",
+      "zh-Hant": "拖曳房間排序或使用方向鍵。"
+    },
     "Herschik presets": {
       "nl": "Herschik presets",
       "en": "Reorder presets",

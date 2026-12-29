@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#131719"><link rel="apple-touch-icon" href="/classic-linux.png?v=1"><link rel="icon" type="image/png" href="/classic-linux.png?v=1"><link rel="stylesheet" href="/style.css?v=4.1.0.dev4"><meta name="apple-mobile-web-app-title" content="Concento Linux"><title>Concento Linux</title></head>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#131719"><link rel="apple-touch-icon" href="/classic-linux.png?v=1"><link rel="icon" type="image/png" href="/classic-linux.png?v=1"><link rel="stylesheet" href="/style.css?v=4.1.0.dev5"><meta name="apple-mobile-web-app-title" content="Concento Linux"><title>Concento Linux</title></head>
 <body><main>
 
 <div id="demo" class="demo" hidden data-i18n="Demomodus · geen echte apparaten verbonden">Demomodus · geen echte apparaten verbonden</div>
@@ -86,7 +86,8 @@
     <button id="radioSearchMore" class="text-btn" hidden data-i18n="Meer resultaten">Meer resultaten</button>
 </dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
-<form method="dialog"><div class="heading"><h2 id="settingsTitle" data-i18n="Instellingen">Instellingen</h2><button class="icon" aria-label="Sluiten" data-i18n-aria-label="Sluiten">×</button></div></form>
+<div class="dialog-heading"><h2 id="settingsTitle" data-i18n="Instellingen">Instellingen</h2></div>
+<div class="dialog-scroll" id="settingsScroll">
 <p id="settingsMessage" role="status" aria-live="polite" hidden></p>
 <section class="settings-group" aria-labelledby="appearanceTitle">
 <h3 id="appearanceTitle" data-i18n="Vormgeving">Vormgeving</h3>
@@ -133,20 +134,24 @@
 <h3 id="presetsSettingsTitle" data-i18n="Presets">Presets</h3>
 <p data-i18n="Presets worden direct opgeslagen.">Presets worden direct opgeslagen.</p><div id="settingsPresetSlots"></div>
 </section>
-<button class="primary" id="save" data-i18n="Instellingen opslaan">Instellingen opslaan</button>
+</div>
+<div class="dialog-actions"><button id="cancelSettings" type="button" data-i18n="Annuleren">Annuleren</button><button class="primary" id="save" type="button" data-i18n="Opslaan">Opslaan</button></div>
 </dialog>
-<dialog id="presetEditor">
-<div class="heading"><h2 data-i18n="Presets beheren">Presets beheren</h2><button id="closePresets" class="icon" aria-label="Sluiten" data-i18n-aria-label="Sluiten">×</button></div>
-<p id="presetMessage" role="status" hidden></p><div id="presetSlots"></div>
-<div id="presetForm" hidden>
+<dialog id="presetEditor" aria-labelledby="presetEditorTitle">
+<div class="dialog-heading"><h2 id="presetEditorTitle" data-i18n="Presets beheren">Presets beheren</h2></div>
+<div class="dialog-scroll" id="presetEditorScroll">
+<p id="presetMessage" role="status" hidden></p>
+<div id="presetForm">
 <label><span data-i18n="Naam">Naam</span><input id="presetName" maxlength="40"></label>
 <label><span data-i18n="Pictogram">Pictogram</span><span class="preset-icon-picker"><img id="presetIconPreview" class="preset-icon" src="/preset-icons/music.png" alt="" aria-hidden="true"><select id="presetIcon"></select></span></label>
 <p id="presetHint"></p>
+<p id="roomOrderHint" data-i18n="Sleep ruimtes in de gewenste volgorde of gebruik de pijltjestoetsen.">Sleep ruimtes in de gewenste volgorde of gebruik de pijltjestoetsen.</p>
 <div id="presetRoomFields"></div>
 <button id="addPresetRoom" type="button" data-i18n="+ Ruimte">+ Ruimte</button>
 <p data-i18n="Laat startvolume leeg om het huidige volume te behouden.">Laat startvolume leeg om het huidige volume te behouden.</p>
-<div class="group-actions"><button id="cancelPreset" data-i18n="Annuleren">Annuleren</button><button id="savePreset" class="primary" data-i18n="Opslaan">Opslaan</button></div>
 </div>
+</div>
+<div class="dialog-actions"><button id="cancelPreset" type="button" data-i18n="Annuleren">Annuleren</button><button id="savePreset" type="button" class="primary" data-i18n="Opslaan">Opslaan</button></div>
 </dialog>
-<dialog id="operationProgress" aria-modal="true" aria-labelledby="operationProgressMessage"><div class="operation-progress-content"><span class="operation-spinner" aria-hidden="true"></span><p id="operationProgressMessage" role="status" aria-live="polite"></p></div></dialog><div id="toast" role="status" aria-live="polite" hidden></div><script src="/translations.js"></script><script src="/i18n.js"></script><script src="/room-order.js"></script><script src="/preset-layout.js"></script><script src="/app.js?v=4.1.0.dev4"></script></body></html>
+<dialog id="operationProgress" aria-modal="true" aria-labelledby="operationProgressMessage"><div class="operation-progress-content"><span class="operation-spinner" aria-hidden="true"></span><p id="operationProgressMessage" role="status" aria-live="polite"></p></div></dialog><div id="toast" role="status" aria-live="polite" hidden></div><script src="/translations.js"></script><script src="/i18n.js"></script><script src="/room-order.js"></script><script src="/preset-layout.js"></script><script src="/app.js?v=4.1.0.dev5"></script></body></html>
 

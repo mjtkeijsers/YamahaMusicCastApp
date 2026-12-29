@@ -23,4 +23,13 @@ function presetDragDestination(rects,y) {
     return rects.reduce((best,r,i)=>Math.abs(y-(r.top+r.bottom)/2)<
         Math.abs(y-(rects[best].top+rects[best].bottom)/2)?i:best,0);
 }
-if(typeof module!=='undefined')module.exports={normalizedPresetOrder,visiblePresetOrder,moveVisiblePreset,presetDragDestination};
+function reorderPresetRooms(rooms,from,to) {
+    if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||
+        from>=rooms.length||to>=rooms.length||from===to)return rooms;
+    const updated=rooms.slice(),leader=rooms[0];
+    updated.splice(to,0,updated.splice(from,1)[0]);
+    // A changed leader needs an explicit new source. Room-specific starting
+    // volumes and physical identities travel with their original rooms.
+    return updated.map((room,i)=>({...room,source:i===0&&room===leader?room.source:''}));
+}
+if(typeof module!=='undefined')module.exports={normalizedPresetOrder,visiblePresetOrder,moveVisiblePreset,presetDragDestination,reorderPresetRooms};

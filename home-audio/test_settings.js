@@ -26,11 +26,11 @@ function setup(){
         presetSlots:Array.from({length:6},(_,i)=>'preset_'+(i+1)),presetIcons:{radio:'≋'},
         options:(n,values,value,label)=>{n.options=[[ '',label],...values];n.value=value||''},
         renderVinylArtSettings(){},renderSpeakerNames(){},collectSpeakerNames:()=>({}),
-        showPresetSlots(){},editPreset:id=>edits.push(id),render(){},confirm:()=>true,
+        activeRoomDragCancel:null,editPreset:id=>edits.push(id),render(){},confirm:()=>true,
         action:async(data,...args)=>{calls.push(JSON.parse(JSON.stringify({data,args})));return true}
     });
     const chunks=[
-        source.slice(source.indexOf('function renderPresetSlotRows('),source.indexOf('function showPresetSlots(')),
+        source.slice(source.indexOf('function renderPresetSlotRows('),source.indexOf('function editPreset(')),
         source.slice(source.indexOf('let settingsBeforePreset='),source.indexOf("$('cancelPreset').onclick")),
         source.slice(source.indexOf('let settingsObserved='),source.indexOf("$('refresh').onclick"))
     ];
@@ -67,6 +67,27 @@ test('preset editor round trip keeps unsaved room and Vinyl settings',()=>{
     assert.equal(app.$('settings').open,true);
     assert.equal(app.$('nameFields').querySelectorAll('input')[0].value,'Unsaved alias');
     assert.equal(app.$('showVinyl').checked,false);
+});
+
+test('fixed action bars stay outside both independently scrollable dialog bodies',()=>{
+    for(const [dialog,body,cancel,save] of [
+        ['settings','settingsScroll','cancelSettings','save'],
+        ['presetEditor','presetEditorScroll','cancelPreset','savePreset']
+    ]){
+        const markup=html.slice(html.indexOf('<dialog id="'+dialog+'"'),html.indexOf('</dialog>',html.indexOf('<dialog id="'+dialog+'"')));
+        assert.match(markup,new RegExp('class="dialog-scroll" id="'+body+'"'));
+        assert.match(markup,new RegExp('</div>\\s*<div class="dialog-actions">[\\s\\S]*id="'+cancel+'"[\\s\\S]*id="'+save+'"'));
+    }
+    const css=fs.readFileSync(require.resolve('./static/style.css'),'utf8');
+    assert.match(css,/\.dialog-scroll\s*\{[^}]*overflow:auto/);
+    assert.match(css,/\.dialog-actions\s*\{[^}]*background:var\(--panel\)/);
+    const app=setup();
+    app.context.openSettings();
+    app.$('nameFields').querySelectorAll('input')[0].value='Unsaved';
+    app.$('cancelSettings').onclick();
+    app.context.openSettings();
+    assert.equal(app.$('nameFields').querySelectorAll('input')[0].value,'Living');
+    assert.equal(app.calls.length,0);
 });
 
 test('rediscovery retains draft by physical identity, refreshed context is sent with save',async()=>{

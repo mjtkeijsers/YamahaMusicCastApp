@@ -4,7 +4,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const {normalizedPresetOrder,visiblePresetOrder,moveVisiblePreset,presetDragDestination}=require('./static/preset-layout.js');
+const {normalizedPresetOrder,visiblePresetOrder,moveVisiblePreset,presetDragDestination,reorderPresetRooms}=require('./static/preset-layout.js');
 const all=['preset_1','preset_2','preset_3','preset_4','preset_5','preset_6','vinyl','whole','repair'];
 
 test('malformed order is sanitized; hidden slots retain their positions',()=>{
@@ -105,4 +105,39 @@ test('keyboard edit reorders fixed and saved tiles without invoking playback',()
     assert.deepEqual(f.nodes.map(n=>n.dataset.presetTile),['preset_1','vinyl','repair','whole']);
     f.listeners['document:keydown:capture']({...e,key:'Escape'});
     assert.equal(vm.runInContext('presetEditing',c),false);
+});
+
+test('room order keeps identity and volume, requires a new source only when leader changes',()=>{
+    const rooms=[{device_id:'a',source:'spotify',volume:25},{device_id:'b',source:'',volume:35},{device_id:'c',source:''}];
+    assert.deepEqual(reorderPresetRooms(rooms,2,1),[rooms[0],rooms[2],rooms[1]]);
+    assert.deepEqual(reorderPresetRooms(rooms,1,0),[
+        {device_id:'b',source:'',volume:35},{device_id:'a',source:'',volume:25},{device_id:'c',source:''}
+    ]);
+    assert.equal(rooms[0].source,'spotify');
+    assert.equal(reorderPresetRooms(rooms,0,-1),rooms);
+});
+
+test('editor drag previews without changing draft; release moves room and clears a new leader source',()=>{
+    const source=fs.readFileSync(require.resolve('./static/app.js'),'utf8');
+    const cards=[0,96,180].map((top,i)=>({style:{},classList:{toggle(){},remove(){}},
+        getBoundingClientRect:()=>({top,bottom:top+[85,73,73][i],height:[85,73,73][i]})}));
+    const body={scrollTop:0,getBoundingClientRect:()=>({top:0,bottom:400})};
+    const editingPreset={rooms:[{device_id:'a',source:'spotify',volume:25},{device_id:'b',source:'',volume:35},{device_id:'c',source:''}]};
+    let rendered=0;
+    const context=vm.createContext({editingPreset,busy:false,reorderPresetRooms,presetDragDestination,
+        $:id=>id==='presetRoomFields'?{querySelectorAll:()=>cards}:body,
+        requestAnimationFrame:()=>1,cancelAnimationFrame(){},renderPresetRooms(){rendered++}});
+    vm.runInContext(source.slice(source.indexOf('function movePresetRoom('),source.indexOf('let settingsBeforePreset=')),context);
+    const handle={setPointerCapture(){}};
+    context.bindPresetRoomHandle(handle,1);
+    handle.onpointerdown({button:0,pointerId:1,clientY:130,preventDefault(){}});
+    handle.onpointermove({pointerId:1,clientY:30});
+    assert.equal(editingPreset.rooms[0].device_id,'a');
+    assert.match(cards[1].style.transform,/translateY/);
+    handle.onpointerup({pointerId:1});
+    assert.equal(rendered,1);
+    assert.deepEqual(editingPreset.rooms.map(r=>r.device_id),['b','a','c']);
+    assert.equal(editingPreset.rooms[0].source,'');
+    assert.equal(editingPreset.rooms[0].volume,35);
+    assert.equal(cards[1].style.transform,'');
 });

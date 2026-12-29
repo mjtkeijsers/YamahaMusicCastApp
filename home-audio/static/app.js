@@ -1398,14 +1398,6 @@ function renderPresetSlotRows(container,onEdit,onRemove) {
         container.append(row);
     }
 }
-function showPresetSlots() {
-    editingPreset=null;
-    $('presetSlots').hidden=false;
-    $('presetForm').hidden=true;
-    renderPresetSlotRows($('presetSlots'),editPreset,async id=>{
-        if(confirm(t('Preset verwijderen?'))&&await action({action:'delete_preset',id}))showPresetSlots();
-    });
-}
 function editPreset(id) {
     const p=(state.presets||[]).find(x=>x.id===id);
     $('presetMessage').hidden=true;
@@ -1414,12 +1406,11 @@ function editPreset(id) {
     options($('presetIcon'),Object.keys(presetIcons).map(v=>[v,presetIconName(v)]),p?.icon||'music');
     const setIconPreview=()=>{$('presetIconPreview').src=presetIconURL($('presetIcon').value)};
     $('presetIcon').onchange=setIconPreview;setIconPreview();
-    $('presetForm').hidden=false;
-    $('presetSlots').hidden=true;
     if(!editingPreset.rooms.length)editingPreset.rooms.push({device_id:'',source:''});
+    $('presetEditorScroll').scrollTop=0;
     renderPresetRooms();
 }
-function renderPresetRooms() {
+function renderPresetRooms(focusIndex=null) {
     $('presetHint').textContent=t('De eerste ruimte levert de bron. Andere ruimtes worden gekoppeld; niet gekozen ruimtes gaan in standby.');
     const list=$('presetRoomFields');
     list.replaceChildren();
@@ -1432,7 +1423,15 @@ function renderPresetRooms() {
             renderPresetRooms();
         });
         remove.setAttribute('aria-label',t('Verwijder ruimte {n}',{n:i+1}));
-        heading.append(el('b',null,i===0?t('Groepsleider'):t('Ruimte {n}',{n:i+1})),remove);
+        const controls=el('div','preset-room-controls');
+        const handle=btn('⠿','icon room-drag-handle',()=>{});
+        handle.type='button';
+        handle.disabled=editingPreset.rooms.length<2;
+        handle.setAttribute('aria-label',t('Verplaats ruimte {n}',{n:i+1}));
+        handle.setAttribute('aria-describedby','roomOrderHint');
+        bindPresetRoomHandle(handle,i);
+        controls.append(handle,remove);
+        heading.append(el('b',null,i===0?t('Groepsleider'):t('Ruimte {n}',{n:i+1})),controls);
         card.append(heading);
         const selection=el('select');
         selection.setAttribute('aria-label',t('Ruimte {n}',{n:i+1}));
@@ -1461,31 +1460,98 @@ function renderPresetRooms() {
         volume.oninput=()=>{if(volume.value==='')delete room.volume;else room.volume=Number(volume.value)};
         label.append(volume);card.append(label);
         list.append(card);
+        if(i===focusIndex)handle.focus({preventScroll:true});
     });
     $('addPresetRoom').disabled=editingPreset.rooms.length>=Math.min(10,state.devices.length);
 }
-let settingsBeforePreset=null;
+function movePresetRoom(from,to,keyboard=false){
+    if(!editingPreset)return;
+    const rooms=reorderPresetRooms(editingPreset.rooms,from,to);
+    if(rooms===editingPreset.rooms)return;
+    editingPreset.rooms=rooms;
+    renderPresetRooms(keyboard?to:null);
+}
+let activeRoomDragCancel=null;
+function bindPresetRoomHandle(handle,from){
+    let drag=null;
+    const clear=()=>{
+        if(!drag)return;
+        if(drag.frame)cancelAnimationFrame(drag.frame);
+        for(const card of drag.cards){card.classList.remove('dragging','shifting');card.style.transform=''}
+        drag=null;
+        if(activeRoomDragCancel===clear)activeRoomDragCancel=null;
+    };
+    const preview=()=>{
+        if(!drag||!drag.moved)return;
+        const {rects,cards,y,scroll,body,lastY}=drag,origin=rects[from];
+        const dy=lastY-y+body.scrollTop-scroll;
+        drag.to=presetDragDestination(rects,(origin.top+origin.bottom)/2+dy);
+        // Cards can be different heights (only the leader has a source).
+        // Shift neighbours by the dragged card's height plus the row gap.
+        const gap=rects.length>1?(from===0?rects[1].top-origin.bottom:origin.top-rects[from-1].bottom):0;
+        const stride=origin.height+gap;
+        for(const [i,card] of cards.entries()){
+            card.classList.toggle('dragging',i===from);card.classList.toggle('shifting',i!==from);
+            card.style.transform='translateY('+(i===from?dy:
+                from<i&&i<=drag.to?-stride:drag.to<=i&&i<from?stride:0)+'px)';
+        }
+    };
+    const autoScroll=()=>{
+        if(!drag||!drag.moved)return;
+        const {body,lastY}=drag,r=body.getBoundingClientRect();
+        if(lastY<r.top+48)body.scrollTop-=Math.min(14,(r.top+48-lastY)/3);
+        else if(lastY>r.bottom-48)body.scrollTop+=Math.min(14,(lastY-r.bottom+48)/3);
+        preview();drag.frame=requestAnimationFrame(autoScroll);
+    };
+    handle.onpointerdown=e=>{
+        if(e.button!==0||handle.disabled||drag||busy)return;
+        e.preventDefault();
+        const cards=[...$('presetRoomFields').querySelectorAll('.preset-room-edit')],body=$('presetEditorScroll');
+        drag={pointer:e.pointerId,y:e.clientY,lastY:e.clientY,to:from,cards,body,
+            rects:cards.map(card=>card.getBoundingClientRect()),scroll:body.scrollTop,moved:false};
+        activeRoomDragCancel=clear;
+        handle.setPointerCapture(e.pointerId);
+    };
+    handle.onpointermove=e=>{
+        if(!drag||e.pointerId!==drag.pointer)return;
+        if(!drag.moved&&Math.abs(e.clientY-drag.y)<6)return;
+        drag.lastY=e.clientY;drag.moved=true;preview();
+        if(!drag.frame)drag.frame=requestAnimationFrame(autoScroll);
+    };
+    handle.onpointerup=e=>{
+        if(!drag||e.pointerId!==drag.pointer)return;
+        const to=drag.to,moved=drag.moved;
+        clear();if(moved)movePresetRoom(from,to);
+    };
+    handle.onpointercancel=handle.onlostpointercapture=clear;
+    handle.onkeydown=e=>{
+        if(!['ArrowUp','ArrowDown'].includes(e.key))return;
+        e.preventDefault();movePresetRoom(from,from+(e.key==='ArrowUp'?-1:1),true);
+    };
+}
+let settingsBeforePreset=null,settingsBeforePresetScroll=0;
 function openSettingsPreset(id){
     settingsBeforePreset=captureSettingsDraft();
+    settingsBeforePresetScroll=$('settingsScroll').scrollTop;
     $('settings').close();
-    showPresetSlots();
     editPreset(id);
     $('presetEditor').showModal();
 }
 function returnToSettings(){
+    activeRoomDragCancel?.();
     $('presetEditor').close();
     settings(settingsBeforePreset);
     settingsBeforePreset=null;
     $('settings').showModal();
+    $('settingsScroll').scrollTop=settingsBeforePresetScroll;
 }
-$('closePresets').onclick=returnToSettings;
-$('presetEditor').oncancel=e=>{e.preventDefault();returnToSettings()};
-$('cancelPreset').onclick=()=>{$('presetSlots').hidden=false;showPresetSlots()};
+$('presetEditor').oncancel=e=>{e.preventDefault();if(!busy)returnToSettings()};
+$('cancelPreset').onclick=()=>{if(!busy)returnToSettings()};
 $('addPresetRoom').onclick=()=>{editingPreset.rooms.push({device_id:'',source:''});renderPresetRooms()};
 $('savePreset').onclick=async()=>{
     const preset={...editingPreset,name:$('presetName').value,icon:$('presetIcon').value,
         rooms:editingPreset.rooms.map((r,i)=>({...r,source:i===0?r.source:''}))};
-    if(await action({action:'save_preset',preset})){$('presetSlots').hidden=false;showPresetSlots()}
+    if(await action({action:'save_preset',preset}))returnToSettings()
 };
 
 function speakerLabel(d,channel) {
@@ -1836,10 +1902,12 @@ function markNameFailure(ip){
 }
 function openSettings(){
     if(busy||$('settings').open)return;
-    settings();$('settings').showModal();
+    settings();$('settings').showModal();$('settingsScroll').scrollTop=0;
     refresh(true,true);
 }
 $('settingsOpen').onclick=openSettings;
+$('cancelSettings').onclick=()=>{if(!busy)$('settings').close()};
+$('settings').oncancel=e=>{if(busy)e.preventDefault()};
 $('mainRole').onchange=$('satRole').onchange=updateSettingsEligibility;
 $('discover').onclick=async()=>{
     const draft=captureSettingsDraft();
