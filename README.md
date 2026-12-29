@@ -1,10 +1,10 @@
-# YamahaMusicCastApp — Home Audio
+# YamahaMusicCastApp — Concento Linux
 
 **A configurable, local multiroom audio controller for Yamaha MusicCast.**
 
-Home Audio was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
+Concento Linux was created to extend the useful life of an existing five-device Yamaha system. It replaces the everyday control interface with a compact, responsive web app that can be added to the iPhone Home Screen. Yamaha still handles all actual playback and audio distribution.
 
-**Latest release: [v4.0.1](https://github.com/mjtkeijsers/YamahaMusicCastApp/releases/tag/v4.0.1)** · Development version: `4.1.0.dev2`
+**Latest release: [v4.0.1](https://github.com/mjtkeijsers/YamahaMusicCastApp/releases/tag/v4.0.1)** · Development version: `4.1.0.dev3`
 
 [Installation and user guide](home-audio/README.md) · [4.0.0 consolidation notes](docs/4.0.0-release-notes.md) · [4.1.0 parity plan](docs/4.1.0-parity.md)
 
@@ -64,7 +64,7 @@ Home Audio was created to extend the useful life of an existing five-device Yama
 ```mermaid
 flowchart TD
     subgraph LAN[Trusted home network]
-        UI["Home Audio web app<br/>Phone, tablet or computer<br/>Immediate feedback and coalesced volume commands"]
+        UI["Concento Linux web app<br/>Phone, tablet or computer<br/>Immediate feedback and coalesced volume commands"]
         SERVER["Local Python server<br/>Cached device capabilities and configuration<br/>Parallel device status polling"]
         RX["Yamaha receivers<br/>e.g. R-N602, R-N402D"]
         SB["Yamaha soundbars<br/>e.g. YAS-306"]

@@ -69,6 +69,7 @@ class Markup(HTMLParser):
             and text
             not in {
                 "Home Audio",
+                "Concento Linux",
                 "MusicCast",
                 "MusicCast Link",
                 "Nederlands",
@@ -168,6 +169,22 @@ class TranslationTests(unittest.TestCase):
                 self.assertIn("javascript", response.headers["Content-Type"])
             with urlopen(base + "/i18n.js") as response:
                 self.assertIn(b"setLanguage", response.read())
+            for icon in (
+                "sun",
+                "moon",
+                "home",
+                "record",
+                "tv",
+                "music",
+                "radio",
+                "resync",
+            ):
+                with urlopen(base + f"/preset-icons/{icon}.png") as response:
+                    self.assertEqual(response.headers["Content-Type"], "image/png")
+                    self.assertEqual(response.read(8), b"\x89PNG\r\n\x1a\n")
+            with self.assertRaises(HTTPError) as err:
+                urlopen(base + "/preset-icons/not-a-preset.png")
+            self.assertEqual(err.exception.code, 404)
             with urlopen(base + "/api/state") as response:
                 token = json.load(response)["token"]
             for lang in LANGUAGES:

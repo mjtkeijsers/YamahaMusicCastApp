@@ -379,11 +379,11 @@
       "zh-Hant": "提高群組音量"
     },
     "Home Audio · lokaal via je thuisnetwerk": {
-      "nl": "Home Audio · lokaal via je thuisnetwerk",
-      "en": "Home Audio · local on your home network",
-      "de": "Home Audio · lokal im Heimnetz",
-      "fr": "Home Audio · local sur votre réseau domestique",
-      "zh-Hant": "Home Audio · 透過家用網路本機控制"
+      "nl": "Concento Linux · lokaal via je thuisnetwerk",
+      "en": "Concento Linux · local on your home network",
+      "de": "Concento Linux · lokal im Heimnetz",
+      "fr": "Concento Linux · local sur votre réseau domestique",
+      "zh-Hant": "Concento Linux · 透過家用網路本機控制"
     },
     "Sluiten": {
       "nl": "Sluiten",
@@ -1002,11 +1002,11 @@
       "zh-Hant": "忘記裝置"
     },
     "Verwijder dit apparaat alleen uit Home Audio?": {
-      "nl": "Verwijder dit apparaat alleen uit Home Audio?",
-      "en": "Remove this device from Home Audio only?",
-      "de": "Dieses Gerät nur aus Home Audio entfernen?",
-      "fr": "Supprimer cet appareil uniquement de Home Audio ?",
-      "zh-Hant": "僅從 Home Audio 移除此裝置？"
+      "nl": "Verwijder dit apparaat alleen uit Concento Linux?",
+      "en": "Remove this device from Concento Linux only?",
+      "de": "Dieses Gerät nur aus Concento Linux entfernen?",
+      "fr": "Supprimer cet appareil uniquement de Concento Linux ?",
+      "zh-Hant": "僅從 Concento Linux 移除此裝置？"
     },
     "Vervang alle lokale kamernamen door de actuele Yamaha-namen? Niet-opgeslagen wijzigingen vervallen.": {
       "nl": "Vervang alle lokale kamernamen door de actuele Yamaha-namen? Niet-opgeslagen wijzigingen vervallen.",
@@ -1119,6 +1119,13 @@
       "de": "Mond",
       "fr": "Lune",
       "zh-Hant": "月亮"
+    },
+    "Televisie": {
+      "nl": "Televisie",
+      "en": "Television",
+      "de": "Fernseher",
+      "fr": "Télévision",
+      "zh-Hant": "電視"
     },
     "Huis": {
       "nl": "Huis",
@@ -1446,10 +1453,10 @@
     },
     "Apparaat uit overzicht verwijderd (niet uit MusicCast).": {
       "nl": "Apparaat uit overzicht verwijderd (niet uit MusicCast).",
-      "en": "Device removed from Home Audio (not MusicCast).",
-      "de": "Gerät aus Home Audio entfernt (nicht aus MusicCast).",
-      "fr": "Appareil supprimé de Home Audio (pas de MusicCast).",
-      "zh-Hant": "已從 Home Audio 移除裝置（未從 MusicCast 移除）。"
+      "en": "Device removed from Concento Linux (not MusicCast).",
+      "de": "Gerät aus Concento Linux entfernt (nicht aus MusicCast).",
+      "fr": "Appareil supprimé de Concento Linux (pas de MusicCast).",
+      "zh-Hant": "已從 Concento Linux 移除裝置（未從 MusicCast 移除）。"
     },
     "Opdracht verzonden.": {
       "nl": "Opdracht verzonden.",

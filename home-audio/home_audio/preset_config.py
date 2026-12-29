@@ -8,7 +8,7 @@ from .types import Configuration, Error, JsonObject, Preset, PresetRoom
 if TYPE_CHECKING:
     from .devices import DeviceController
 
-ICONS = ("sun", "music", "radio", "home", "moon", "record")
+ICONS = ("sun", "music", "radio", "home", "moon", "record", "tv")
 SLOTS = tuple(f"preset_{n}" for n in range(1, 7))
 
 # Only translate historical storage keys; no room names or default presets.

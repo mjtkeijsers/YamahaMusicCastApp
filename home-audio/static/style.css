@@ -319,15 +319,15 @@
 .mood-grid:not(:empty) { margin-bottom: 9px; }
 .preset-grid .preset, .mood-grid .preset {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    grid-template-rows: 22px 18px;
+    grid-template-columns: 36px minmax(0, 1fr) 20px;
+    grid-template-rows: 20px 17px;
     column-gap: 12px;
     row-gap: 2px;
     align-items: center;
-    min-height: 74px;
-    padding: 15px 16px;
+    min-height: 60px;
+    padding: 10px 12px;
 }
-.preset-grid .preset-icon, .mood-grid .preset-icon { grid-row: 1 / span 2; }
+.preset-grid .preset-icon, .mood-grid .preset-icon { grid-row: 1 / span 2; width:36px;height:28px;object-fit:contain; }
 .preset-grid .preset b, .mood-grid .preset b,
 .preset-grid .preset small, .mood-grid .preset small {
     grid-column: 2;
@@ -337,10 +337,22 @@
     white-space: nowrap;
     text-overflow: ellipsis;
 }
-.preset.mood.active {
+.preset.vinyl:not(.active) { background:var(--panel);border-color:var(--line); }
+.preset-grid .preset.active, .mood-grid .preset.active {
     background: var(--selected-bg);
     border-color: var(--selected-border);
 }
+.preset[aria-pressed]::after {
+    content:"✓";grid-row:1 / span 2;grid-column:3;
+    width:19px;height:19px;border-radius:50%;display:grid;place-items:center;
+    font-size:12px;font-weight:800;line-height:1;
+    visibility:hidden;background:var(--green);color:var(--on-accent);
+}
+.preset[aria-pressed="true"]::after {visibility:visible}
+.preset-icon-picker {display:flex;align-items:center;gap:12px}
+.preset-icon-picker .preset-icon {width:40px;height:32px;object-fit:contain}
+.preset-icon-picker select {flex:1;min-width:0}
+
 
 #radioPanel[hidden] {
     display: none;
@@ -674,7 +686,7 @@ header.settings-section #connection {margin:0 0 0 28px}
 
 .heading .settings-gear {
     display:block;flex:0 0 20px;width:20px;height:20px;
-    color:var(--green);
+    color:#deb263;
 }
 
 /* Expanded sections use the full dashboard width without an outer card. */

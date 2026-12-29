@@ -85,6 +85,8 @@ async function action(data,path='/api/action',progress=''){
         }
         if(!progress&&!powerAction)toast(j.message);
         if(path==='/api/vinyl-art'){state.vinyl_art=j.revision;renderNowPlaying(target())}
+        if(data.action==='activate_preset')rememberPresetChoice(data.id);
+        else if(data.action==='whole'||data.action==='vinyl')rememberPresetChoice(data.action);
         await refresh(true);
         if(progress&&!powerAction)toast(j.message);
         return true;
@@ -1117,9 +1119,26 @@ function roomMuteButton(d,active) {
 }
 
 const presetSlots=Array.from({length:6},(_,i)=>'preset_'+(i+1));
-const presetIcons={sun:'☀',music:'♫',radio:'≋',home:'⌂',moon:'☾',record:'▣'};
+const presetIcons={sun:'☀',music:'♫',radio:'≋',home:'⌂',moon:'☾',record:'▣',tv:'▣'};
+function presetIconURL(id) {
+    return '/preset-icons/'+(Object.hasOwn(presetIcons,id)||id==='resync'?id:'music')+'.png';
+}
+function presetArtwork(id) {
+    const image=el('img','preset-icon');
+    image.src=presetIconURL(id);image.alt='';image.setAttribute('aria-hidden','true');
+    return image;
+}
+let lastPresetChoice=null;
+function rememberPresetChoice(id) {
+    lastPresetChoice=id;
+    try{localStorage.setItem('home-audio-preferred-preset',id)}catch{}
+}
+function preferredPresetChoice() {
+    try{return localStorage.getItem('home-audio-preferred-preset')||lastPresetChoice}catch{return lastPresetChoice}
+}
+
 function presetIconName(id) {
-    const keys={sun:'Zon',music:'Music',radio:'Radio',home:'Huis',moon:'Maan',record:'Vinyl'};
+    const keys={sun:'Zon',music:'Music',radio:'Radio',home:'Huis',moon:'Maan',record:'Vinyl',tv:'Televisie'};
     return t(keys[id]||id);
 }
 function presetDevice(id) {
@@ -1130,7 +1149,7 @@ function presetSource(src,d) {
     return src==='cd' && d?.inputs?.includes('line_cd') ? 'line_cd' : src;
 }
 function presetActive(p) {
-    if(state.dashboard_recovery_required)return false;
+    if(state.dashboard_recovery_required||!p.rooms.length)return false;
     const rooms=p.rooms.map(r=>presetDevice(r.device_id));
     if(!rooms.every(d=>d?.online && d.status?.power==='on'))return false;
     const m=rooms[0];
@@ -1149,17 +1168,37 @@ function presetDescription(p) {
     const src=title(p.rooms[0].source,first);
     return [src,...p.rooms.map(r=>presetDevice(r.device_id)?.name||t('Onbekende ruimte'))].join(' · ');
 }
-function renderListeningPresets() {
+function vinylPresetActive() {
+    if(!state.show_vinyl||state.dashboard_recovery_required)return false;
+    const a=state.devices.find(d=>d.ip===state.main);
+    const b=state.devices.find(d=>d.ip===state.satellite);
+    return Boolean(a?.online&&a.status?.power==='on'&&a.status?.input==='phono'&&
+        a.dist?.role==='none'&&(!state.satellite||(b?.online&&b.status?.power==='on'&&
+        ['cd','line_cd'].includes(b.status?.input)&&b.dist?.role==='none'))&&
+        state.devices.every(d=>d.ip===state.main||d.ip===state.satellite||
+            (d.online&&d.status?.power==='standby'&&d.dist?.role==='none')));
+}
+function activePresetTile() {
+    if(state.dashboard_recovery_required)return null;
+    const saved=(state.presets||[]).filter(presetActive).map(p=>p.id);
+    const vinyl=vinylPresetActive(), whole=Boolean(state.group_shortcuts?.whole?.active);
+    const choice=preferredPresetChoice();
+    if(saved.includes(choice)||(choice==='vinyl'&&vinyl)||(choice==='whole'&&whole))return choice;
+    if(vinyl)return 'vinyl';
+    if(saved.length===1)return saved[0];
+    if(!saved.length&&whole)return 'whole';
+    return null;
+}
+function renderListeningPresets(selected=activePresetTile()) {
     const container=$('customPresets');
     container.replaceChildren();
     for(const p of [...(state.presets||[])].sort((a,b)=>presetSlots.indexOf(a.id)-presetSlots.indexOf(b.id))) {
-        const active=presetActive(p);
+        const active=selected===p.id;
         const b=btn('', 'preset mood'+(active?' active':''),()=>action({action:'activate_preset',id:p.id},'/api/action',t('Preset {name} activeren…',{name:p.name})));
         b.setAttribute('aria-pressed',String(active));
         b.disabled=!p.rooms.every(r=>presetDevice(r.device_id)?.online);
         const description=presetDescription(p);
-        b.append(el('span','preset-icon',presetIcons[p.icon]||'♫'),el('b',null,p.name),
-            el('small',null,description));
+        b.append(presetArtwork(p.icon),el('b',null,p.name),el('small',null,description));
         b.title=description;
         container.append(b);
     }
@@ -1188,7 +1227,9 @@ function editPreset(id) {
     $('presetMessage').hidden=true;
     editingPreset={id,rooms:p?JSON.parse(JSON.stringify(p.rooms)):[]};
     $('presetName').value=p?.name||'';
-    options($('presetIcon'),Object.entries(presetIcons).map(([v,t])=>[v,t+' '+presetIconName(v)]),p?.icon||'music');
+    options($('presetIcon'),Object.keys(presetIcons).map(v=>[v,presetIconName(v)]),p?.icon||'music');
+    const setIconPreview=()=>{$('presetIconPreview').src=presetIconURL($('presetIcon').value)};
+    $('presetIcon').onchange=setIconPreview;setIconPreview();
     $('presetForm').hidden=false;
     $('presetSlots').hidden=true;
     if(!editingPreset.rooms.length)editingPreset.rooms.push({device_id:'',source:''});
@@ -1322,7 +1363,7 @@ function collectSpeakerNames() {
     return result;
 }
 
-function renderGroupShortcuts() {
+function renderGroupShortcuts(selected=activePresetTile()) {
     const shortcuts=state.group_shortcuts||{};
     const observed=state.power_context;
     const active=device(shortcuts.active_leader);
@@ -1331,8 +1372,8 @@ function renderGroupShortcuts() {
     }) : t('Alle spelers');
     $('wholeSubtitle').textContent=description;
     $('whole').title=description;
-    $('whole').classList.toggle('active',Boolean(shortcuts.whole?.active));
-    $('whole').setAttribute('aria-pressed',String(Boolean(shortcuts.whole?.active)));
+    $('whole').classList.toggle('active',selected==='whole');
+    $('whole').setAttribute('aria-pressed',String(selected==='whole'));
     for(const [kind,id] of [['whole','whole'],['resync','repair']]){
         const plan=shortcuts[kind];
         const control=$(id);
@@ -1349,7 +1390,8 @@ function render(){
  if ($('settings').open) renderVinylArtSettings();
  $('vinyl').hidden=!state.show_vinyl;
  $('vinylSubtitle').textContent=state.satellite?t('PHONO + CD via RCA'):'PHONO';
- renderListeningPresets();
+ const selectedPreset=activePresetTile();
+ renderListeningPresets(selectedPreset);
  renderMaster();
  let ds=state.devices,m=target(),on=ds.filter(d=>d.online&&d.status?.power==='on');
  $('demo').hidden=!state.demo;$('connection').textContent=ds.length?t('{active} actief · {online} bereikbaar',{active:on.length,online:ds.filter(d=>d.online).length}):t('Nog geen apparaten');
@@ -1395,23 +1437,11 @@ function render(){
  }
 const vinylMain = device(state.main);
 const vinylSat = device(state.satellite);
-
-const vinylActive = Boolean(
-    vinylMain?.online &&
-    vinylMain.status?.power === 'on' &&
-    vinylMain.status?.input === 'phono' &&
-    vinylMain.dist?.role === 'none' &&
-    (!state.satellite || (vinylSat?.online && vinylSat.status?.power === 'on' &&
-        ['cd','line_cd'].includes(vinylSat.status?.input) && vinylSat.dist?.role === 'none')) &&
-    ds.every(d=>d.ip===state.main || d.ip===state.satellite ||
-        (d.online && d.status?.power==='standby' && d.dist?.role==='none'))
-);
-
+const vinylActive = selectedPreset==='vinyl';
 $('vinyl').classList.toggle('active',vinylActive);
 $('vinyl').setAttribute('aria-pressed',String(vinylActive));
 
-
-renderGroupShortcuts();
+renderGroupShortcuts(selectedPreset);
 $('vinyl').disabled=!vinylMain?.online|| (Boolean(state.satellite) && !vinylSat?.online);
 $('vinyl').onclick=()=>action({action:'vinyl'},'/api/action',t('Preset {name} activeren…',{name:t('Vinyl')}));
 

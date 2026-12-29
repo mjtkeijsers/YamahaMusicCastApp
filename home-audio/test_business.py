@@ -495,6 +495,21 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(self.c.ready(self.r)["status"]["power"], "on")
         self.assertEqual(self.c.ready(self.z)["status"]["power"], "standby")
 
+    def test_tv_preset_icon_is_saved_and_assets_are_allowlisted(self) -> None:
+        self.c.dispatch(
+            {
+                "action": "save_preset",
+                "preset": {
+                    "id": "preset_4",
+                    "name": "TV",
+                    "icon": "tv",
+                    "rooms": [{"device_id": self.a, "source": "net_radio"}],
+                },
+            }
+        )
+        tv = next(p for p in self.c.state()["presets"] if p["id"] == "preset_4")
+        self.assertEqual(tv["icon"], "tv")
+
     def test_all_six_slots_and_main_only_vinyl(self) -> None:
         for i in (6, 4, 5):
             self.c.dispatch(

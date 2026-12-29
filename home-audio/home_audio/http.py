@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .controller import Controller
 from .i18n import browser_catalogue, localize_response
+from .preset_config import ICONS
 from .radio_artwork import RadioArtworkCache
 from .radio_search import verified_radio_search
 from .room_names import NameEditError, refresh_room_names
@@ -132,6 +133,15 @@ def make_handler(
                 "/classic-silver.png": ("classic-silver.png", "image/png"),
                 "/classic-blue.png": ("classic-blue.png", "image/png"),
             }
+            files.update(
+                {
+                    f"/preset-icons/{icon}.png": (
+                        f"preset-icons/{icon}.png",
+                        "image/png",
+                    )
+                    for icon in (*ICONS, "resync")
+                }
+            )
             if path in files:
                 name, ctype = files[path]
                 return self.send((ROOT / "static" / name).read_bytes(), ctype=ctype)
@@ -219,7 +229,7 @@ def main() -> None:
     args = p.parse_args()
     c = Controller(args.demo, args.config)
     print(
-        f"Home Audio: http://127.0.0.1:{args.port} | "
+        f"Concento Linux: http://127.0.0.1:{args.port} | "
         + (
             "DEMO"
             if args.demo

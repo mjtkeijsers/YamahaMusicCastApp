@@ -1,8 +1,8 @@
-# Home Audio — Installation and usage guide
+# Concento Linux — Installation and usage guide
 
-**Development version: 4.1.0.dev2** · [Project overview and screenshots](../README.md)
+**Development version: 4.1.0.dev3** · [Project overview and screenshots](../README.md)
 
-Home Audio is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
+Concento Linux is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
 ## Requirements
 
@@ -72,14 +72,14 @@ The blue icon and a persistent live-test banner distinguish the development serv
 1. Connect the iPhone to the same normal home Wi-Fi (not an isolated guest network).
 2. Open `http://192.168.1.63:8765` in Safari, replacing the IP address as appropriate.
 3. Use Share → Add to Home Screen; choose Open as Web App if offered.
-4. Open Home Audio from its Classic Silver Hi-Fi icon with the small penguin badge. In demo and live-test modes the receiver icon has a blue background, both on the Home Screen and in browser tabs. If the Home Screen icon is cached, remove only that shortcut and add it again.
+4. Open Concento Linux from its Classic Silver Hi-Fi icon with the small penguin badge. In demo and live-test modes the receiver icon has a blue background, both on the Home Screen and in browser tabs. If the Home Screen icon is cached, remove only that shortcut and add it again.
 
 The server must remain available. This is a local web app, not an offline or native iOS application. Music continues playing on Yamaha devices even if the web app closes.
 
 ## Device configuration
 
 1. Power on the Yamahas and enable Network Standby where supported.
-2. Scroll down to Home Audio & Settings (gear icon). Select **Discover devices** to discover devices using SSDP multicast (UDP 1900).
+2. Scroll down to Concento Linux & Settings (gear icon). Select **Discover devices** to discover devices using SSDP multicast (UDP 1900).
 3. If discovery misses a device, enter its local IPv4 address manually.
 4. Give each device a unique, recognisable room name.
 5. Assign Main (turntable input) and Satellite (RCA cable to the second receiver), and save the settings.
