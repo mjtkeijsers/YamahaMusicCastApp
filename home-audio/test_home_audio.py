@@ -107,10 +107,10 @@ class Tests(unittest.TestCase):
 
     def test_home_screen_and_browser_icon_match_server_mode(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            for demo, live_test, icon, version in (
-                (False, False, "concento.png", 1),
-                (True, False, "concento-blue.png", 1),
-                (False, True, "concento-blue.png", 1),
+            for demo, live_test, prefix in (
+                (False, False, "concento"),
+                (True, False, "concento-blue"),
+                (False, True, "concento-blue"),
             ):
                 with self.subTest(demo=demo, live_test=live_test):
                     controller = Controller(demo, Path(tmp) / "config.json")
@@ -123,13 +123,22 @@ class Tests(unittest.TestCase):
                     try:
                         with urllib.request.urlopen(base) as response:
                             page = response.read().decode()
-                        url = f"/{icon}?v={version}"
+                        url = f"/{prefix}.png?v=1"
                         self.assertIn(f'rel="apple-touch-icon" href="{url}"', page)
-                        self.assertIn(f'rel="icon" type="image/png" href="{url}"', page)
                         self.assertNotIn(
-                            "concento.png"
+                            "/concento.png?v=1"
                             if demo or live_test
-                            else "concento-blue.png",
+                            else "/concento-blue.png?v=1",
+                            page,
+                        )
+                        self.assertNotIn(
+                            "/concento-tab"
+                            if demo or live_test
+                            else "/concento-blue-tab",
+                            page,
+                        )
+                        self.assertIn(
+                            f'rel="icon" type="image/x-icon" href="/{prefix}-tab.ico?v=1"',
                             page,
                         )
                         self.assertEqual(
@@ -142,8 +151,45 @@ class Tests(unittest.TestCase):
                                 response.headers["Content-Type"], "image/png"
                             )
                             self.assertEqual(
-                                response.read(), (ROOT / "static" / icon).read_bytes()
+                                response.read(),
+                                (ROOT / "static" / f"{prefix}.png").read_bytes(),
                             )
+                        for size in (16, 32):
+                            icon = f"{prefix}-tab-{size}.png"
+                            self.assertIn(
+                                f'rel="icon" type="image/png" sizes="{size}x{size}" href="/{icon}?v=1"',
+                                page,
+                            )
+                            with urllib.request.urlopen(
+                                base + f"/{icon}?v=1"
+                            ) as response:
+                                self.assertEqual(
+                                    response.headers["Content-Type"], "image/png"
+                                )
+                                data = response.read()
+                                self.assertEqual(
+                                    data, (ROOT / "static" / icon).read_bytes()
+                                )
+                                self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+                                self.assertEqual(
+                                    int.from_bytes(data[16:20], "big"), size
+                                )
+                                self.assertEqual(
+                                    int.from_bytes(data[20:24], "big"), size
+                                )
+                        ico = (ROOT / "static" / f"{prefix}-tab.ico").read_bytes()
+                        self.assertEqual(ico[:6], b"\x00\x00\x01\x00\x02\x00")
+                        self.assertEqual(ico[6:8], bytes((16, 16)))
+                        self.assertEqual(ico[22:24], bytes((32, 32)))
+                        for icon_path in (f"/{prefix}-tab.ico?v=1", "/favicon.ico"):
+                            with urllib.request.urlopen(base + icon_path) as response:
+                                self.assertEqual(
+                                    response.headers["Content-Type"], "image/x-icon"
+                                )
+                                self.assertEqual(
+                                    response.headers["Cache-Control"], "no-store"
+                                )
+                                self.assertEqual(response.read(), ico)
                     finally:
                         srv.shutdown()
                         srv.server_close()

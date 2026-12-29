@@ -58,7 +58,7 @@ Completed parity milestone: [4.1.0 plan and owner retest checklist](docs/4.1.0-p
 - Five languages: Dutch, English, German, French and Traditional Chinese. See the [language section in the user manual](home-audio/README.md#interface-language).
 - Four colour themes: Classic Green, Ice Blue, Soft Red and Classic Silver.
 - Collapsible dashboard sections, with Now Playing always visible. Language, theme and section preferences are saved per browser or installed web app.
-- Responsive layout and iPhone Home Screen support, with the gold Concento iOS artwork for production. A matching blue Concento icon distinguishes demo and explicit live-test mode.
+- Responsive layout and iPhone Home Screen support, with the gold Concento iOS artwork for production. A matching blue Concento icon distinguishes demo and explicit live-test mode. Dedicated 16×16 and 32×32 tab icons and an ICO fallback improve browser compatibility.
 - Gold preset artwork, verified selection checkmarks, browser-local preset tile ordering, fixed Save/Cancel actions and direct preset-room reordering.
 - Isolated simulated demo sessions from Settings, with separate example players and presets; no real-player commands.
 - Forgetting a player also removes it from saved presets; a forgotten leader requires explicit reconfiguration.

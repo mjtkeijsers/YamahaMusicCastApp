@@ -56,9 +56,7 @@ class DemoSessionTests(unittest.TestCase):
             live.config = Path(temp) / "config.json"
             live.state()
             original = live.config.read_bytes()
-            server = ThreadingHTTPServer(
-                ("127.0.0.1", 0), make_handler(live, live_test=True)
-            )
+            server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(live))
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             base = f"http://127.0.0.1:{server.server_port}"
@@ -102,10 +100,24 @@ class DemoSessionTests(unittest.TestCase):
                         b'rel="apple-touch-icon" href="/concento-blue.png?v=1"', page
                     )
                     self.assertIn(
-                        b'rel="icon" type="image/png" href="/concento-blue.png?v=1"',
+                        b'rel="icon" type="image/x-icon" href="/concento-blue-tab.ico?v=1"',
                         page,
                     )
+                    for size in (16, 32):
+                        self.assertIn(
+                            f'sizes="{size}x{size}" href="/concento-blue-tab-{size}.png?v=1"'.encode(),
+                            page,
+                        )
                     self.assertNotIn(b"/concento.png?v=1", page)
+                    self.assertNotIn(b"/concento-tab", page)
+                # Embedded demo has blue assets even when opened from production.
+                with urlopen(base + "/favicon.ico") as r:
+                    gold_icon = r.read()
+                with urlopen(base + one + "/favicon.ico") as r:
+                    blue_icon = r.read()
+                with urlopen(base + "/concento-blue-tab.ico?v=1") as r:
+                    self.assertEqual(blue_icon, r.read())
+                self.assertNotEqual(gold_icon, blue_icon)
 
                 with patch("home_audio.player_power.time.sleep", return_value=None):
                     post(
