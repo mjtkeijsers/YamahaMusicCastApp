@@ -19,7 +19,7 @@ function setup(storage=new Map(), unavailable=false) {
     const context=vm.createContext({
         document:{querySelectorAll:()=>sections.map(s=>s.button),
             getElementById:id=>id===recent.id?recent:sections.find(s=>s.id===id).content},
-        localStorage:{getItem:key=>{if(unavailable)throw Error('blocked');return storage.get(key)},
+        uiStorage:{getItem:key=>{if(unavailable)throw Error('blocked');return storage.get(key)},
             setItem:(key,value)=>{if(unavailable)throw Error('blocked');storage.set(key,value)}}
     });
     vm.runInContext(code,context);
@@ -120,7 +120,7 @@ test('a single verified selection is highlighted, preferring the last successful
     const b={ip:'b',device_id:'2',online:true,status:{power:'on',input:'mc_link'},dist:{role:'client',group_id:'group'}};
     const rooms=[{device_id:'1',source:'net_radio'},{device_id:'2',source:''}];
     const state={devices:[a,b],presets:[{id:'preset_1',rooms},{id:'preset_2',rooms}],group_shortcuts:{whole:{active:true}}};
-    const storage=new Map(),context=vm.createContext({state,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}});
+    const storage=new Map(),context=vm.createContext({state,uiStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}});
     vm.runInContext(code,context);
     assert.equal(context.activePresetTile(),null);
     context.rememberPresetChoice('preset_2');

@@ -22,7 +22,7 @@ function setup() {
     const requests=[];
     const context=vm.createContext({
         $,el:node,btn:(label,cls,fn)=>Object.assign(node('button',cls,label),{onclick:fn}),
-        URL,TextEncoder,t:key=>key, document:{querySelectorAll:()=>[],addEventListener:(name,fn)=>listeners[name]=fn},
+        URL,TextEncoder,apiPath:s=>s,t:key=>key, document:{querySelectorAll:()=>[],addEventListener:(name,fn)=>listeners[name]=fn},
         state:{power_context:'snapshot',source_menus:{ip:'192.168.99.4'}},target:()=>({ip:'192.168.99.4',online:true,dist:{role:'none'},status:{power:'on',input:'net_radio'}}),
         nowPlaying:null,token:'token',busy:false,volumeDragging:false,volumeFlight:null,
         setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id),refreshNowPlaying:()=>{},

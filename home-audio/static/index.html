@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#131719"><link rel="apple-touch-icon" href="/classic-linux.png?v=1"><link rel="icon" type="image/png" href="/classic-linux.png?v=1"><link rel="stylesheet" href="/style.css?v=4.1.0.dev5"><meta name="apple-mobile-web-app-title" content="Concento Linux"><title>Concento Linux</title></head>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#131719"><link rel="apple-touch-icon" href="/classic-linux.png?v=1"><link rel="icon" type="image/png" href="/classic-linux.png?v=1"><link rel="stylesheet" href="/style.css?v=4.1.0.dev6"><meta name="apple-mobile-web-app-title" content="Concento Linux"><title>Concento Linux</title></head>
 <body><main>
 
-<div id="demo" class="demo" hidden data-i18n="Demomodus · geen echte apparaten verbonden">Demomodus · geen echte apparaten verbonden</div>
+<div id="demo" class="demo" hidden><span data-i18n="Demomodus · geen echte apparaten verbonden">Demomodus · geen echte apparaten verbonden</span><button id="exitDemo" hidden type="button" data-i18n="Demomodus afsluiten">Demomodus afsluiten</button></div>
 <div id="liveTest" class="live-test" hidden data-i18n="Live test · opdrachten bedienen echte spelers">Live test · opdrachten bedienen echte spelers</div>
 <section class="hero"><div class="hero-top"><div class="record">
     <div id="artFallback">♫</div>
@@ -134,6 +134,13 @@
 <h3 id="presetsSettingsTitle" data-i18n="Presets">Presets</h3>
 <p data-i18n="Presets worden direct opgeslagen.">Presets worden direct opgeslagen.</p><div id="settingsPresetSlots"></div>
 </section>
+<section class="settings-group" aria-labelledby="aboutTitle">
+<h3 id="aboutTitle" data-i18n="Over">Over</h3>
+<p>Concento Linux <span aria-hidden="true">·</span> <span data-i18n="Versie">Versie</span> <b id="appVersion">4.1.0.dev6</b></p>
+<p data-i18n="Verken drie gesimuleerde ruimtes zonder echte spelers.">Verken drie gesimuleerde ruimtes zonder echte spelers.</p>
+<button id="startDemo" type="button" data-i18n="Open demomodus">Open demomodus</button>
+<button id="exitDemoSettings" hidden type="button" data-i18n="Demomodus afsluiten">Demomodus afsluiten</button>
+</section>
 </div>
 <div class="dialog-actions"><button id="cancelSettings" type="button" data-i18n="Annuleren">Annuleren</button><button class="primary" id="save" type="button" data-i18n="Opslaan">Opslaan</button></div>
 </dialog>
@@ -153,5 +160,5 @@
 </div>
 <div class="dialog-actions"><button id="cancelPreset" type="button" data-i18n="Annuleren">Annuleren</button><button id="savePreset" type="button" class="primary" data-i18n="Opslaan">Opslaan</button></div>
 </dialog>
-<dialog id="operationProgress" aria-modal="true" aria-labelledby="operationProgressMessage"><div class="operation-progress-content"><span class="operation-spinner" aria-hidden="true"></span><p id="operationProgressMessage" role="status" aria-live="polite"></p></div></dialog><div id="toast" role="status" aria-live="polite" hidden></div><script src="/translations.js"></script><script src="/i18n.js"></script><script src="/room-order.js"></script><script src="/preset-layout.js"></script><script src="/app.js?v=4.1.0.dev5"></script></body></html>
+<dialog id="operationProgress" aria-modal="true" aria-labelledby="operationProgressMessage"><div class="operation-progress-content"><span class="operation-spinner" aria-hidden="true"></span><p id="operationProgressMessage" role="status" aria-live="polite"></p></div></dialog><div id="toast" role="status" aria-live="polite" hidden></div><script src="/translations.js"></script><script src="/i18n.js"></script><script src="/room-order.js"></script><script src="/preset-layout.js"></script><script src="/app.js?v=4.1.0.dev6"></script></body></html>
 

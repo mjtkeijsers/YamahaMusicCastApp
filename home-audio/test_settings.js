@@ -38,8 +38,8 @@ function setup(){
     return {context,state,$,calls,edits};
 }
 
-test('Settings has four focused sections, six preset slots and empty-list guidance',()=>{
-    for(const id of ['appearanceTitle','roomsSettingsTitle','vinylSettingsTitle','presetsSettingsTitle']){
+test('Settings has focused sections, About, six preset slots and empty-list guidance',()=>{
+    for(const id of ['appearanceTitle','roomsSettingsTitle','vinylSettingsTitle','presetsSettingsTitle','aboutTitle']){
         assert.match(html,new RegExp('aria-labelledby="'+id+'"'));
     }
     assert.match(html,/id="settingsPresetSlots"/);

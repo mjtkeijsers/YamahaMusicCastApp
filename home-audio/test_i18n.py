@@ -66,6 +66,7 @@ class Markup(HTMLParser):
         if (
             any(char.isalpha() for char in text)
             and not any(marked for _, marked in self.stack)
+            and not re.fullmatch(r"\d+\.\d+\.\d+(?:\.dev\d+)?", text)
             and text
             not in {
                 "Home Audio",
@@ -83,6 +84,14 @@ class Markup(HTMLParser):
 
 
 class TranslationTests(unittest.TestCase):
+    def test_about_version_matches_package_version(self) -> None:
+        project = (ROOT.parent / "pyproject.toml").read_text()
+        match = re.search(r'^version = "([^"]+)"$', project, re.MULTILINE)
+        assert match is not None
+        version = match.group(1)
+        page = (ROOT / "static" / "index.html").read_text()
+        self.assertIn(f'id="appVersion">{version}</b>', page)
+
     def test_complete_catalogue_and_placeholders(self) -> None:
         for section in CATALOGUE.values():
             for key, translations in section.items():

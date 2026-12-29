@@ -1,10 +1,12 @@
 import argparse
 import json
+import re
 import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from .controller import Controller
+from .demo_session import DemoSessions
 from .i18n import browser_catalogue, localize_response
 from .preset_config import ICONS
 from .radio_artwork import RadioArtworkCache
@@ -19,7 +21,9 @@ from .volume_steps import step_volumes
 def make_handler(
     controller: Controller, *, live_test: bool = False
 ) -> type[BaseHTTPRequestHandler]:
-    token = secrets.token_urlsafe(32)
+    live_controller = controller
+    live_token = secrets.token_urlsafe(32)
+    demos = DemoSessions()
     radio_art = RadioArtworkCache()
 
     class Handler(BaseHTTPRequestHandler):
@@ -40,6 +44,7 @@ def make_handler(
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
             self.wfile.write(data)
 
@@ -53,10 +58,51 @@ def make_handler(
             except Error:
                 return False
 
+        def page(self, *, embedded_demo: bool = False) -> None:
+            page = (ROOT / "static" / "index.html").read_bytes()
+            if embedded_demo or live_controller.demo or live_test:
+                page = page.replace(b"/classic-linux.png?v=1", b"/classic-blue.png?v=1")
+            if live_test and not live_controller.demo and not embedded_demo:
+                page = page.replace(
+                    b'id="liveTest" class="live-test" hidden',
+                    b'id="liveTest" class="live-test"',
+                )
+            if embedded_demo:
+                page = page.replace(
+                    b'id="demo" class="demo" hidden', b'id="demo" class="demo"'
+                )
+                page = page.replace(b'id="exitDemo" hidden', b'id="exitDemo"')
+                page = page.replace(
+                    b'id="exitDemoSettings" hidden', b'id="exitDemoSettings"'
+                )
+                page = page.replace(b'id="startDemo"', b'id="startDemo" hidden')
+            return self.send(page, ctype="text/html; charset=utf-8")
+
+        def route(self, path: str) -> tuple[Controller, str, str, str | None] | None:
+            # Unknown/expired demo routes fail closed: NEVER route to live.
+            if path.startswith("/demo/"):
+                match = re.fullmatch(r"/demo/([A-Za-z0-9_-]{32})(/.*)", path)
+                if match is None:
+                    return None
+                key, endpoint = match.groups()
+                session = demos.get(key)
+                if session is None:
+                    return None
+                return session.controller, session.token, endpoint, key
+            return live_controller, live_token, path, None
+
         def do_GET(self) -> None:
             if not self.allowed_host():
                 return self.send({"error": "Open via het lokale IP-adres."}, 403)
             path = urlsplit(self.path).path
+            if re.fullmatch(r"/demo/[A-Za-z0-9_-]{32}/", path):
+                # Even an expired demo page shows the explicit Exit button;
+                # every API request in that namespace still fails closed.
+                return self.page(embedded_demo=True)
+            route = self.route(path)
+            if route is None:
+                return self.send({"error": "Demomodus verlopen."}, 404)
+            controller, token, path, demo_key = route
 
             if path == "/api/now-playing":
                 try:
@@ -80,6 +126,8 @@ def make_handler(
                 except Exception as e:
                     return self.send({"error": str(e)}, 400)
             if path == "/api/radio-artwork":
+                if demo_key is not None:
+                    return self.send({"error": "Niet gevonden"}, 404)
                 try:
                     query = parse_qs(urlsplit(self.path).query)
                     image, mime = radio_art.get(query.get("url", [""])[0])
@@ -107,19 +155,7 @@ def make_handler(
                     browser_catalogue(), ctype="application/javascript; charset=utf-8"
                 )
             if path == "/":
-                page = (ROOT / "static" / "index.html").read_bytes()
-                if controller.demo or live_test:
-                    # Select both icons before any JavaScript runs, including
-                    # Safari's Add to Home Screen flow.
-                    page = page.replace(
-                        b"/classic-linux.png?v=1", b"/classic-blue.png?v=1"
-                    )
-                if live_test and not controller.demo:
-                    page = page.replace(
-                        b'id="liveTest" class="live-test" hidden',
-                        b'id="liveTest" class="live-test"',
-                    )
-                return self.send(page, ctype="text/html; charset=utf-8")
+                return self.page()
             files = {
                 "/i18n.js": ("i18n.js", "application/javascript; charset=utf-8"),
                 "/app.js": ("app.js", "application/javascript; charset=utf-8"),
@@ -152,17 +188,26 @@ def make_handler(
             return self.send({"error": "Niet gevonden"}, 404)
 
         def do_POST(self) -> None:
+            if not self.allowed_host():
+                return self.send({"error": "Niet toegestaan"}, 403)
+            route = self.route(self.path)
+            if route is None:
+                return self.send({"error": "Demomodus verlopen."}, 404)
+            controller, token, path, demo_key = route
             if (
-                not self.allowed_host()
-                or self.path
+                path
                 not in (
                     "/api/action",
                     "/api/vinyl-art",
                     "/api/radio-search",
                     "/api/volume-step",
                     "/api/volume-drag",
+                    "/api/demo/start",
+                    "/api/demo/exit",
                 )
                 or self.headers.get("X-Home-Token") != token
+                or (path == "/api/demo/start" and demo_key is not None)
+                or (path == "/api/demo/exit" and demo_key is None)
             ):
                 return self.send({"error": "Niet toegestaan"}, 403)
             origin = self.headers.get("Origin")
@@ -170,11 +215,18 @@ def make_handler(
                 return self.send({"error": "Onjuiste origin"}, 403)
             try:
                 n = int(self.headers.get("Content-Length", 0))
-                artwork = self.path == "/api/vinyl-art"
+                artwork = path == "/api/vinyl-art"
                 limit = MAX_ART_REQUEST if artwork else 32000
                 if not 0 < n < limit:
                     raise Error("Ongeldige aanvraag.")
                 b = json.loads(self.rfile.read(n))
+                if path == "/api/demo/start":
+                    key = demos.create(self.headers.get("X-Home-Language", "nl"))
+                    return self.send({"path": f"/demo/{key}/"})
+                if path == "/api/demo/exit" and demo_key is not None:
+                    with controller.lock:
+                        demos.close(demo_key)
+                    return self.send({"message": "Demomodus afgesloten."})
                 with controller.lock:
                     if artwork:
                         if not isinstance(b, dict) or "image" not in b:
@@ -195,15 +247,15 @@ def make_handler(
                             "message": msg,
                             "revision": art_revision(controller.cfg),
                         }
-                    elif self.path in ("/api/volume-step", "/api/volume-drag"):
+                    elif path in ("/api/volume-step", "/api/volume-drag"):
                         if not isinstance(b, dict):
                             raise Error("Ongeldige aanvraag.")
                         result = step_volumes(
                             controller,
                             b.get("rooms"),
-                            drag=self.path == "/api/volume-drag",
+                            drag=path == "/api/volume-drag",
                         )
-                    elif self.path == "/api/radio-search":
+                    elif path == "/api/radio-search":
                         if not isinstance(b, dict):
                             raise Error("Ongeldige aanvraag.")
                         result = verified_radio_search(controller, b)

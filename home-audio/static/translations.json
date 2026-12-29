@@ -1120,6 +1120,55 @@
       "fr": "Lune",
       "zh-Hant": "月亮"
     },
+    "Over": {
+      "nl": "Over",
+      "en": "About",
+      "de": "Über",
+      "fr": "À propos",
+      "zh-Hant": "關於"
+    },
+    "Versie": {
+      "nl": "Versie",
+      "en": "Version",
+      "de": "Version",
+      "fr": "Version",
+      "zh-Hant": "版本"
+    },
+    "Open demomodus": {
+      "nl": "Open demomodus",
+      "en": "Open demo mode",
+      "de": "Demomodus öffnen",
+      "fr": "Ouvrir le mode démo",
+      "zh-Hant": "開啟示範模式"
+    },
+    "Demomodus afsluiten": {
+      "nl": "Demomodus afsluiten",
+      "en": "Exit demo mode",
+      "de": "Demomodus verlassen",
+      "fr": "Quitter le mode démo",
+      "zh-Hant": "離開示範模式"
+    },
+    "Verken drie gesimuleerde ruimtes zonder echte spelers.": {
+      "nl": "Verken drie gesimuleerde ruimtes zonder echte spelers.",
+      "en": "Explore three simulated rooms without real players.",
+      "de": "Drei simulierte Räume ohne echte Player erkunden.",
+      "fr": "Explorez trois pièces simulées sans lecteurs réels.",
+      "zh-Hant": "探索三個模擬房間，無需實體播放器。"
+    },
+    "Demomodus verlopen.": {
+      "nl": "Demomodus verlopen.",
+      "en": "Demo session expired.",
+      "de": "Demositzung abgelaufen.",
+      "fr": "Session de démo expirée.",
+      "zh-Hant": "示範工作階段已過期。"
+    },
+    "Demomodus niet beschikbaar.": {
+      "nl": "Demomodus niet beschikbaar.",
+      "en": "Demo mode unavailable.",
+      "de": "Demomodus nicht verfügbar.",
+      "fr": "Mode démo indisponible.",
+      "zh-Hant": "示範模式無法使用。"
+    },
     "Verplaats ruimte {n}": {
       "nl": "Verplaats ruimte {n}",
       "en": "Move room {n}",
@@ -1458,6 +1507,27 @@
     }
   },
   "server": {
+    "Demomodus verlopen.": {
+      "nl": "Demomodus verlopen.",
+      "en": "Demo session expired.",
+      "de": "Demositzung abgelaufen.",
+      "fr": "Session de démo expirée.",
+      "zh-Hant": "示範工作階段已過期。"
+    },
+    "Demomodus niet beschikbaar.": {
+      "nl": "Demomodus niet beschikbaar.",
+      "en": "Demo mode unavailable.",
+      "de": "Demomodus nicht verfügbar.",
+      "fr": "Mode démo indisponible.",
+      "zh-Hant": "示範模式無法使用。"
+    },
+    "Demomodus afgesloten.": {
+      "nl": "Demomodus afgesloten.",
+      "en": "Demo mode exited.",
+      "de": "Demomodus beendet.",
+      "fr": "Mode démo quitté.",
+      "zh-Hant": "已離開示範模式。"
+    },
     "Radio-afbeelding niet beschikbaar.": {
       "nl": "Radio-afbeelding niet beschikbaar.",
       "en": "Radio artwork unavailable.",

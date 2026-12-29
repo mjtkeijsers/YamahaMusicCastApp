@@ -64,3 +64,27 @@ test('favourites limit and room name sync feedback cover all five locales',()=>{
         assert.ok(Object.values(catalogue[section][key]).every(value=>typeof value==='string'&&value.length>0));
     }
 });
+
+test('demo API paths and preferences are isolated from the real browser namespace',()=>{
+    const live=new Map([['home-audio-language','de'],['home-audio-theme','silver']]),session=new Map();
+    const store=map=>({getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k),key:i=>[...map.keys()][i],get length(){return map.size}});
+    const base='/demo/'+('A'.repeat(32)),context=vm.createContext({
+        location:{pathname:base+'/'},HOME_TRANSLATIONS:catalogue,
+        document:{documentElement:{},querySelectorAll:()=>[]},
+        localStorage:store(live),sessionStorage:store(session),Headers,fetch:(url,opts)=>({url,opts})
+    });
+    vm.runInContext(fs.readFileSync(require.resolve('./static/i18n.js'),'utf8'),context);
+    assert.equal(vm.runInContext('language',context),'de');
+    for(const endpoint of ['/api/state?refresh_names=1','/api/action','/api/volume-drag','/api/radio-list?ip=test','/api/vinyl-art','/api/demo/exit']){
+        assert.equal(context.apiFetch(endpoint).url,base+endpoint);
+    }
+    context.setLanguage('fr');
+    vm.runInContext("uiStorage.setItem('home-audio-theme','red');uiStorage.setItem('home-audio-preset-order','test')",context);
+    assert.equal(live.get('home-audio-language'),'de');
+    assert.equal(live.get('home-audio-theme'),'silver');
+    assert.equal(live.has('home-audio-preset-order'),false);
+    assert.equal(session.size,3);
+    context.clearDemoStorage();
+    assert.equal(session.size,0);
+    assert.equal(live.size,2);
+});

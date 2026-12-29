@@ -837,3 +837,7 @@ header.settings-section.dashboard-card #connection {margin-bottom:4px}
     #settings .dialog-heading,#presetEditor .dialog-heading,.dialog-scroll,.dialog-actions {padding-left:12px;padding-right:12px}
 }
 @media(prefers-reduced-motion:reduce) {.preset-room-edit.shifting{transition:none}}
+
+#demo {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#demo[hidden],#exitDemo[hidden],#startDemo[hidden],#exitDemoSettings[hidden] {display:none!important}
+#exitDemo {font-size:13px;min-height:44px}

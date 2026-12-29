@@ -1,6 +1,6 @@
 # Concento Linux — Installation and usage guide
 
-**Development version: 4.1.0.dev5** · [Project overview and screenshots](../README.md)
+**Development version: 4.1.0.dev6** · [Project overview and screenshots](../README.md)
 
 Concento Linux is a local web interface for Yamaha MusicCast devices. It uses the Yamaha Extended Control (YXC) API directly over HTTP. The Ubuntu host serves the interface and sends control requests; it does not relay or process music.
 
@@ -342,3 +342,13 @@ realistic parameters. New static UI text, direct controller errors, missing tran
 and placeholder mismatches are checked by `make test`. Review dynamic GUI text and
 all five translations as part of every UI change. Test long labels at iPhone width.
 
+
+
+### Try the interface without Yamaha hardware
+
+Open **Settings → About → Open demo mode** for a temporary, browser-scoped
+review session with three simulated rooms and two listening presets. It has
+its own in-memory controller and isolated browser preferences; it does not
+send commands to or modify the real household. Choose **Exit demo mode** to
+return to the original dashboard. The existing command-line `--demo` is
+also available for a standalone synthetic server.

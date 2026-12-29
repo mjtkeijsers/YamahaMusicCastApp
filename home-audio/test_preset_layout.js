@@ -45,7 +45,7 @@ function setup(){
         $,busy:false,radioEditing:false,t:x=>x,
         normalizedPresetOrder,visiblePresetOrder,moveVisiblePreset,presetDragDestination,
         activePresetTile:()=>null,
-        localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>{writes++;storage.set(k,v)}},
+        uiStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>{writes++;storage.set(k,v)}},
         document:{activeElement:null,addEventListener:(type,fn,capture)=>{listeners['document:'+type+':'+(capture===true?'capture':'normal')]=fn}},
         window:{scrollY:0,innerHeight:900,scrollBy(){}},
         setTimeout:fn=>{lastTimer=fn;return 1},clearTimeout(){},

@@ -44,7 +44,7 @@ async function refresh(force=false,refreshNames=false){
     const task=(async()=>{
         try{
             let r=await apiFetch(refreshNames?'/api/state?refresh_names=1':'/api/state',{cache:'no-store'});
-            if(!r.ok)throw Error(t('Server niet bereikbaar'));
+            if(!r.ok)throw Error(t(demoBase&&r.status===404?'Demomodus verlopen.':'Server niet bereikbaar'));
             const previous=sourceSignature(state);
             state=await r.json();token=state.token;
             if($('settings')?.open)reconcileSettingsNames();
@@ -661,7 +661,7 @@ function radioArtworkURL(logo){
         if(url.hostname!=='static.airable.io'||url.username||url.password||
             !['http:','https:'].includes(url.protocol)||url.port||!url.pathname.startsWith('/'))return '';
         url.protocol='https:';
-        return '/api/radio-artwork?url='+encodeURIComponent(url.href);
+        return apiPath('/api/radio-artwork?url='+encodeURIComponent(url.href));
     }catch(e){return ''}
 }
 function appendRadioLogo(button,logo) {
@@ -1131,10 +1131,10 @@ function presetArtwork(id) {
 let lastPresetChoice=null;
 function rememberPresetChoice(id) {
     lastPresetChoice=id;
-    try{localStorage.setItem('home-audio-preferred-preset',id)}catch{}
+    try{uiStorage.setItem('home-audio-preferred-preset',id)}catch{}
 }
 function preferredPresetChoice() {
-    try{return localStorage.getItem('home-audio-preferred-preset')||lastPresetChoice}catch{return lastPresetChoice}
+    try{return uiStorage.getItem('home-audio-preferred-preset')||lastPresetChoice}catch{return lastPresetChoice}
 }
 
 function presetIconName(id) {
@@ -1195,13 +1195,13 @@ let presetEditing=false,presetGesture=null,presetOrder=null,presetOutsideTap=fal
 const presetSpecials={};
 function loadPresetOrder() {
     if(presetOrder)return presetOrder;
-    try{presetOrder=normalizedPresetOrder(JSON.parse(localStorage.getItem('home-audio-preset-order')||'null'))}
+    try{presetOrder=normalizedPresetOrder(JSON.parse(uiStorage.getItem('home-audio-preset-order')||'null'))}
     catch{presetOrder=normalizedPresetOrder(null)}
     return presetOrder;
 }
 function savePresetOrder(order) {
     presetOrder=order;
-    try{localStorage.setItem('home-audio-preset-order',JSON.stringify(order))}catch{}
+    try{uiStorage.setItem('home-audio-preset-order',JSON.stringify(order))}catch{}
 }
 function renderListeningPresets(selected=activePresetTile()) {
     if(presetEditing||presetGesture)return;
@@ -1696,7 +1696,7 @@ $('vinyl').onclick=()=>action({action:'vinyl'},'/api/action',t('Preset {name} ac
 
 }
 function vinylArtURL() {
-    return state.vinyl_art ? '/api/vinyl-art?v='+encodeURIComponent(state.vinyl_art) : '';
+    return state.vinyl_art ? apiPath('/api/vinyl-art?v='+encodeURIComponent(state.vinyl_art)) : '';
 }
 
 function renderVinylArtSettings() {
@@ -1782,7 +1782,7 @@ function initColourTheme() {
     const selector = $('themeSelect');
     let theme = 'green';
     try {
-        const saved = localStorage.getItem(key);
+        const saved = uiStorage.getItem(key);
         if (themes.includes(saved)) theme = saved;
     } catch { /* Default theme when storage is unavailable. */ }
     function apply(value) {
@@ -1799,7 +1799,7 @@ function initColourTheme() {
         }
         theme = selector.value;
         apply(theme);
-        try { localStorage.setItem(key, theme); }
+        try { uiStorage.setItem(key, theme); }
         catch { /* Appearance still works for the current page. */ }
     });
 }
@@ -1931,16 +1931,40 @@ $('save').onclick=async()=>{
         '/api/action',t('Instellingen opslaan…'))){render();$('settings').close()}
 };
 $('refresh').onclick=async()=>{const settling=cancelVolumeGesture();if(settling)await settling;refresh(true,true)};
+async function openDemo(){
+    if(busy||demoBase||!token)return;
+    busy=true;
+    try{
+        const settling=cancelVolumeGesture();if(settling)await settling;
+        const response=await apiFetch('/api/demo/start',{method:'POST',
+            headers:{'Content-Type':'application/json','X-Home-Token':token},body:'{}'});
+        const data=await response.json();
+        if(!response.ok||!/^\/demo\/[A-Za-z0-9_-]{32}\/$/.test(data.path||''))throw Error(data.error||t('Demomodus niet beschikbaar.'));
+        location.assign(data.path);
+    }catch(error){busy=false;toast(error.message,true)}
+}
+async function exitDemo(){
+    if(busy||!demoBase)return;
+    busy=true;
+    try{
+        const settling=cancelVolumeGesture();if(settling)await settling;
+        await apiFetch('/api/demo/exit',{method:'POST',
+            headers:{'Content-Type':'application/json','X-Home-Token':token},body:'{}'});
+    }catch{/* An expired or disconnected demo is still safe to leave. */}
+    finally{clearDemoStorage();location.replace('/')}
+}
+$('startDemo').onclick=openDemo;
+$('exitDemo').onclick=$('exitDemoSettings').onclick=exitDemo;
 // Dashboard disclosure preferences belong to the browser, not the server.
 function initDashboardSections() {
     function restore(id, fallback) {
         try {
-            const value=localStorage.getItem('home-audio-section-'+id);
+            const value=uiStorage.getItem('home-audio-section-'+id);
             return value==='open' ? true : value==='closed' ? false : fallback;
         } catch { return fallback; }
     }
     function remember(id, open) {
-        try { localStorage.setItem('home-audio-section-'+id,open?'open':'closed'); }
+        try { uiStorage.setItem('home-audio-section-'+id,open?'open':'closed'); }
         catch { /* The controls still work if storage is unavailable. */ }
     }
     for (const button of document.querySelectorAll('.section-toggle')) {
