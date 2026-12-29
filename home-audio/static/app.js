@@ -1149,7 +1149,7 @@ function presetSource(src,d) {
     return src==='cd' && d?.inputs?.includes('line_cd') ? 'line_cd' : src;
 }
 function presetActive(p) {
-    if(state.dashboard_recovery_required||!p.rooms.length)return false;
+    if(state.dashboard_recovery_required||!p.rooms?.[0]?.source)return false;
     const rooms=p.rooms.map(r=>presetDevice(r.device_id));
     if(!rooms.every(d=>d?.online && d.status?.power==='on'))return false;
     const m=rooms[0];
@@ -1164,6 +1164,7 @@ function presetActive(p) {
             d.dist.group_id===m.dist.group_id);
 }
 function presetDescription(p) {
+    if(!p.rooms?.[0]?.source)return t('Preset opnieuw configureren');
     const first=presetDevice(p.rooms[0].device_id);
     const src=title(p.rooms[0].source,first);
     return [src,...p.rooms.map(r=>presetDevice(r.device_id)?.name||t('Onbekende ruimte'))].join(' · ');
@@ -1218,7 +1219,7 @@ function renderListeningPresets(selected=activePresetTile()) {
         const active=selected===p.id;
         const b=btn('', 'preset mood'+(active?' active':''),()=>action({action:'activate_preset',id:p.id},'/api/action',t('Preset {name} activeren…',{name:p.name})));
         b.setAttribute('aria-pressed',String(active));
-        b.disabled=!p.rooms.every(r=>presetDevice(r.device_id)?.online);
+        b.disabled=!p.rooms?.[0]?.source||!p.rooms.every(r=>presetDevice(r.device_id)?.online);
         const description=presetDescription(p);
         b.append(presetArtwork(p.icon),el('b',null,p.name),el('small',null,description));
         b.title=description;
@@ -1393,7 +1394,7 @@ function renderPresetSlotRows(container,onEdit,onRemove) {
     for(const [i,id] of presetSlots.entries()) {
         const p=(state.presets||[]).find(x=>x.id===id);
         const row=el('div','preset-slot');
-        row.append(btn(p ? (presetIcons[p.icon]||'♫')+'  '+p.name : t('+ Nieuwe preset {n}',{n:i+1}),'',()=>onEdit(id)));
+        row.append(btn(p ? (presetIcons[p.icon]||'♫')+'  '+p.name+(!p.rooms?.[0]?.source?' · '+t('Preset opnieuw configureren'):'') : t('+ Nieuwe preset {n}',{n:i+1}),'',()=>onEdit(id)));
         if(p)row.append(btn(t('Verwijder'),'text-btn',()=>onRemove(id)));
         container.append(row);
     }
@@ -1873,9 +1874,9 @@ function settings(draft=null){
         input.onblur=()=>reconcileSettingsNames();
         input.oninput=()=>input.removeAttribute('aria-invalid');
         const remove=btn(t('Vergeet'),'',async()=>{
-            if(!confirm(t('Verwijder dit apparaat alleen uit Home Audio?')))return;
+            if(!confirm(t('Apparaat vergeten en uit presets verwijderen?')))return;
             const savedDraft=captureSettingsDraft();
-            if(await action({action:'forget',ip:d.ip}))settings(savedDraft);
+            if(await action({action:'forget',ip:d.ip,device_id:d.device_id}))settings(savedDraft);
         });
         row.append(input,remove);label.append(row);$('nameFields').append(label);
     }

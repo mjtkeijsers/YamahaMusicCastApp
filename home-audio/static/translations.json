@@ -1120,6 +1120,27 @@
       "fr": "Lune",
       "zh-Hant": "月亮"
     },
+    "Voeg vergeten apparaten handmatig opnieuw toe.": {
+      "nl": "Voeg vergeten apparaten handmatig opnieuw toe.",
+      "en": "Add forgotten devices again manually.",
+      "de": "Vergessene Geräte manuell wieder hinzufügen.",
+      "fr": "Rajoutez manuellement les appareils oubliés.",
+      "zh-Hant": "請手動重新新增已忘記的裝置。"
+    },
+    "Apparaat vergeten en uit presets verwijderen?": {
+      "nl": "Apparaat vergeten en uit presets verwijderen?",
+      "en": "Forget this device and remove it from presets?",
+      "de": "Gerät vergessen und aus Presets entfernen?",
+      "fr": "Oublier cet appareil et le retirer des préréglages ?",
+      "zh-Hant": "忘記此裝置並從預設中移除？"
+    },
+    "Preset opnieuw configureren": {
+      "nl": "Preset opnieuw configureren",
+      "en": "Reconfigure preset",
+      "de": "Preset neu konfigurieren",
+      "fr": "Reconfigurer le préréglage",
+      "zh-Hant": "重新設定預設"
+    },
     "Over": {
       "nl": "Over",
       "en": "About",
@@ -1507,6 +1528,20 @@
     }
   },
   "server": {
+    "Configureer deze preset opnieuw.": {
+      "nl": "Configureer deze preset opnieuw.",
+      "en": "Reconfigure this preset.",
+      "de": "Dieses Preset neu konfigurieren.",
+      "fr": "Reconfigurez ce préréglage.",
+      "zh-Hant": "請重新設定此預設。"
+    },
+    "Apparaat kon niet worden vergeten.": {
+      "nl": "Apparaat kon niet worden vergeten.",
+      "en": "Could not forget the device.",
+      "de": "Gerät konnte nicht entfernt werden.",
+      "fr": "Impossible d’oublier l’appareil.",
+      "zh-Hant": "無法忘記此裝置。"
+    },
     "Demomodus verlopen.": {
       "nl": "Demomodus verlopen.",
       "en": "Demo session expired.",

@@ -49,6 +49,8 @@ class Configuration(_RequiredConfiguration, total=False):
     vinyl_art: str
     speaker_names: dict[str, dict[str, str]]
     standby_selection: JsonObject
+    forgotten_device_ids: list[str]
+    forgotten_addresses: list[str]
 
 
 class YamahaTransport(Protocol):

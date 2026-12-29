@@ -2,6 +2,7 @@ import concurrent.futures
 import json
 import threading
 import time
+from copy import deepcopy
 from pathlib import Path
 from typing import cast
 
@@ -127,10 +128,15 @@ class DeviceController:
         }
         return meta
 
-    def add(self, ip: str) -> str:
+    def add(self, ip: str, *, from_discovery: bool = False) -> str | None:
         ip = local_ip(ip)
         m = self.probe(ip)
         old_id = m.get("device_id")
+        if from_discovery and (
+            old_id in self.cfg.get("forgotten_device_ids", [])
+            or ip in self.cfg.get("forgotten_addresses", [])
+        ):
+            return None
         if old_id:
             for prev, record in list(self.cfg["devices"].items()):
                 if prev != ip and record.get("device_id") == old_id:
@@ -160,8 +166,64 @@ class DeviceController:
             self.cfg["devices"][ip] = {"name": m["room"]}
         self.cfg["devices"][ip]["device_id"] = old_id
         self.meta[ip] = m
+        if not from_discovery:
+            # Only an explicit Add may restore an excluded physical identity.
+            if old_id in self.cfg.get("forgotten_device_ids", []):
+                self.cfg["forgotten_device_ids"] = [
+                    identity
+                    for identity in self.cfg.get("forgotten_device_ids", [])
+                    if identity != old_id
+                ]
+            if ip in self.cfg.get("forgotten_addresses", []):
+                self.cfg["forgotten_addresses"] = [
+                    address
+                    for address in self.cfg.get("forgotten_addresses", [])
+                    if address != ip
+                ]
         self.save()
         return ip
+
+    def forget(self, ip: str, observed: object = None) -> str:
+        """Local configuration only. No wake, unlink, or other player request."""
+        self.known(ip)
+        identity = self.cfg["devices"][ip].get("device_id")
+        if observed is not None and observed != identity:
+            raise Error("Apparaat-ID gewijzigd; zoek apparaten opnieuw.")
+        previous = deepcopy(self.cfg)
+        self.cfg["devices"].pop(ip)
+        if identity:
+            excluded = self.cfg.setdefault("forgotten_device_ids", [])
+            if identity not in excluded:
+                excluded.append(identity)
+            # Retain saved preset name/icon and other room volumes. If the
+            # leader is gone, never silently select a replacement source.
+            for preset in self.cfg.get("presets", []):
+                rooms = preset["rooms"]
+                leader_removed = bool(rooms and rooms[0]["device_id"] == identity)
+                preset["rooms"] = [
+                    room for room in rooms if room["device_id"] != identity
+                ]
+                if leader_removed and preset["rooms"]:
+                    preset["rooms"][0]["source"] = ""
+            self.cfg.get("speaker_names", {}).pop(identity, None)
+        else:
+            # An old/offline record without a verified ID can only be excluded
+            # by its saved address until the user explicitly adds it again.
+            addresses = self.cfg.setdefault("forgotten_addresses", [])
+            if ip not in addresses:
+                addresses.append(ip)
+        for key in ("main", "satellite"):
+            if self.cfg[key] == ip:
+                self.cfg[key] = ""
+        self.cfg.pop("standby_selection", None)
+        try:
+            self.save()
+        except OSError:
+            self.cfg = previous
+            raise Error("Apparaat kon niet worden vergeten.") from None
+        self.meta.pop(ip, None)
+        self.volume_step_times.pop(identity or ip, None)
+        return "Apparaat uit overzicht verwijderd (niet uit MusicCast)."
 
     def status(self, ip: str) -> JsonObject:
         out: JsonObject = {

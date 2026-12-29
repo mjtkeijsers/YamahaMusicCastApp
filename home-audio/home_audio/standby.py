@@ -91,7 +91,8 @@ def _capture(
     matches = [
         p
         for p in controller.cfg.get("presets", [])
-        if p["rooms"][0]["device_id"] == identity
+        if p["rooms"]
+        and p["rooms"][0]["device_id"] == identity
         and source_for(p["rooms"][0]["source"], d) == source
         and {r["device_id"] for r in p["rooms"][1:]} == set(followers)
     ]

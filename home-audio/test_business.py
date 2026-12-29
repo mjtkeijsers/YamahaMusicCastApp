@@ -812,11 +812,90 @@ class BusinessTests(unittest.TestCase):
 
     def test_preset_never_rebinds_by_name_after_forget(self) -> None:
         self.c.state()
+        self.fake.calls.clear()
         self.c.dispatch({"action": "forget", "ip": self.z})
+        self.assertEqual(self.fake.calls, [])
         self.c.cfg["devices"][self.y]["name"] = "Bedroom soundbar"
-        with self.assertRaisesRegex(Error, "Ruimte niet uniek"):
+        self.assertEqual(self.c.cfg.get("presets", [])[0]["rooms"], [])
+        with self.assertRaisesRegex(Error, "Configureer deze preset opnieuw"):
             activate_preset(self.c, "preset_1")
-        self.assertEqual(self.fake.mutations("main/setPower"), [])
+        self.assertEqual(self.fake.calls, [])
+
+    def test_forget_follower_and_leader_update_presets_and_invalidate_resume(
+        self,
+    ) -> None:
+        self.c.cfg["speaker_names"] = {self.b: {"a": "Patio"}}
+        self.c.cfg["standby_selection"] = {
+            "kind": "manual",
+            "rooms": [{"device_id": self.b}],
+        }
+        self.c.last_activated_preset = self.c.cfg.get("presets", [])[1]
+        self.c.cfg["satellite"] = self.b
+        self.fake.calls.clear()
+        self.c.dispatch({"action": "forget", "ip": self.b, "device_id": self.b})
+        self.assertEqual(self.c.cfg["satellite"], "")
+        self.assertNotIn(self.b, self.c.cfg.get("speaker_names", {}))
+        self.assertNotIn("standby_selection", self.c.cfg)
+        self.assertIsNone(self.c.last_activated_preset)
+        p = self.c.cfg.get("presets", [])[1]
+        self.assertEqual([r["device_id"] for r in p["rooms"]], [self.a, self.y])
+        self.assertEqual(p["rooms"][0]["source"], "spotify")
+        p["rooms"][1]["volume"] = 33
+        self.c.dispatch({"action": "forget", "ip": self.a, "device_id": self.a})
+        self.assertEqual(self.c.cfg["main"], "")
+        self.assertEqual(
+            p["rooms"], [{"device_id": self.y, "source": "", "volume": 33}]
+        )
+        self.assertEqual(self.fake.calls, [])
+        with self.assertRaisesRegex(Error, "Configureer deze preset opnieuw"):
+            activate_preset(self.c, p["id"])
+        self.assertEqual(self.fake.calls, [])
+
+    def test_forgotten_identity_stays_excluded_after_ip_change_and_restart(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "config.json"
+            self.c.demo = False
+            self.c.config = path
+            self.c.dispatch({"action": "forget", "ip": self.z, "device_id": self.z})
+            moved = "192.168.99.17"
+            self.fake.demo.devices[moved] = self.fake.demo.devices.pop(self.z)
+            self.fake.overrides[moved, "system/getDeviceInfo"] = {
+                "model_name": "YAS-306",
+                "device_id": self.z,
+            }
+            live = Controller(False, path)
+            live.api = self.fake
+            with patch("home_audio.controller.discover", return_value=[self.a, moved]):
+                self.assertIn("1 Yamaha", live.dispatch({"action": "discover"}))
+            self.assertNotIn(moved, live.cfg["devices"])
+            self.assertIn(self.z, live.cfg.get("forgotten_device_ids", []))
+            live.dispatch({"action": "add", "ip": moved})
+            self.assertEqual(live.cfg["devices"][moved].get("device_id"), self.z)
+            self.assertNotIn(self.z, live.cfg.get("forgotten_device_ids", []))
+            self.assertEqual(live.cfg.get("presets", [])[0]["rooms"], [])
+
+    def test_forget_address_fallback_and_stale_identity_are_local(self) -> None:
+        self.fake.calls.clear()
+        with self.assertRaisesRegex(Error, "Apparaat-ID gewijzigd"):
+            self.c.dispatch({"action": "forget", "ip": self.r, "device_id": "wrong"})
+        self.c.cfg["devices"][self.r].pop("device_id", None)
+        self.c.dispatch({"action": "forget", "ip": self.r})
+        self.assertEqual(self.fake.calls, [])
+        self.assertIsNone(self.c.add(self.r, from_discovery=True))
+        self.assertNotIn(self.r, self.c.cfg["devices"])
+        self.assertEqual(self.c.add(self.r), self.r)
+        self.assertNotIn(self.r, self.c.cfg.get("forgotten_addresses", []))
+
+    def test_forget_failed_save_does_not_change_config(self) -> None:
+        before = json.dumps(self.c.cfg, sort_keys=True)
+        self.fake.calls.clear()
+        with patch.object(self.c, "save", side_effect=OSError("test failure")):
+            with self.assertRaisesRegex(Error, "Apparaat kon niet worden vergeten"):
+                self.c.dispatch({"action": "forget", "ip": self.a})
+        self.assertEqual(json.dumps(self.c.cfg, sort_keys=True), before)
+        self.assertEqual(self.fake.calls, [])
 
     def test_rename_and_preset_refuse_changed_identity(self) -> None:
         self.c.state()

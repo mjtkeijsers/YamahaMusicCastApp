@@ -53,26 +53,19 @@ class Controller(GroupController):
             ips = list(cast(Demo, self.api).devices) if self.demo else discover()
             with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
                 results = list(pool.map(self._try_probe, ips))
-            for ip, m in results:
-                if m:
-                    self.add(ip)
-            return (
-                f"{sum(m is not None for _, m in results)} Yamaha-apparaten gevonden."
+            found = sum(
+                self.add(ip, from_discovery=True) is not None for ip, m in results if m
             )
+            return f"{found} Yamaha-apparaten gevonden."
         if action == "add":
             self.add(b["ip"])
             return "Apparaat toegevoegd."
         if action == "settings":
             return save_settings(self, b)
         if action == "forget":
-            ip = self.known(b["ip"])
-            self.cfg["devices"].pop(ip)
-            self.meta.pop(ip, None)
-            for k in ("main", "satellite"):
-                if self.cfg[k] == ip:
-                    self.cfg[k] = ""
-            self.save()
-            return "Apparaat uit overzicht verwijderd (niet uit MusicCast)."
+            result = self.forget(b["ip"], b.get("device_id"))
+            self.last_activated_preset = None
+            return result
 
         if action == "playback":
             return playback(self, b)

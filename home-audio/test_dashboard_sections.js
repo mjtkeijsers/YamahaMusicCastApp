@@ -111,6 +111,12 @@ test('six slots and one-source preset state, with exclusive room membership',()=
     preset.rooms.pop();
     a.dist.role='none';b.status.power='standby';
     assert.equal(active(),true);
+    preset.rooms=[];
+    assert.equal(active(),false);
+    assert.equal(vm.runInContext('presetDescription(preset)',context),'Preset opnieuw configureren');
+    preset.rooms=[{device_id:'1',source:''}];
+    assert.equal(active(),false);
+    assert.equal(vm.runInContext('presetDescription(preset)',context),'Preset opnieuw configureren');
 });
 
 test('a single verified selection is highlighted, preferring the last successful choice',()=>{
